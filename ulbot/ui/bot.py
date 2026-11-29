@@ -383,11 +383,16 @@ class Bot:
             self.play(c, fl)
         self.g.click(*MOVE_BTNS[ch["dir"]])
         # 4. 看對手蓋了幾張牌，估計最後距離；移動點數不夠對抗就收回，改選換角或停留
-        n = 0
+        n = foe_n0                       # 對手通常在我方出牌前就蓋好了；再看一下有沒有加牌（連續 3 次不變就停）
+        same = 0
         for _ in range(8):
-            time.sleep(0.5)
+            time.sleep(0.4)
             g2 = self.gs.read() if self.gs is not None else None
-            n = max(n, (g2["foe_backs"] + len(g2["foe_table"])) if g2 else M.count_backs(self.g.screenshot()))
+            n2 = max(n, (g2["foe_backs"] + len(g2["foe_table"])) if g2 else M.count_backs(self.g.screenshot()))
+            same = same + 1 if n2 == n else 0
+            n = n2
+            if same >= 3:
+                break
         d = st["dist"] or 2
         pred = M.predict_distance(d, ch["dir"], ch["mp"], n, pref, hist)
         if n > 0 and pred != ch["target"] and ch["dir"] != "stay":
@@ -414,7 +419,7 @@ class Bot:
         self._last_move = {"d": d, "mine": mine, "n": n, "foe": fkey}
         if n > 0 and pred != ch["target"] and ch["dir"] != "stay":
             cards = [c for c in st["hand"] if not B.is_util(c)]
-            cur = M.chara_value(me, foe, pred, cards, st.get("my_hp"), st.get("foe_hp"))["value"] + (0.35 if hurt else 0)
+            cur = M.chara_value(me, foe, pred, cards, st.get("my_hp"), st.get("foe_hp"))["value"] + M.stay_heal(st, "stay")
             alt = [(M.chara_value(r["chara"], foe, pred, cards, r["hp"], st.get("foe_hp"))["value"] - 0.3, r)
                    for r in res if r["chara"]]
             best_alt = max(alt, key=lambda x: x[0]) if alt else None
@@ -517,6 +522,14 @@ class Bot:
         self.jr.write("check", phase=phase, screen=pts, sim=list(bp), ok=ok, feats=r.get("feats"),
                       plays=r.get("plays"))
 
+    def team_hp_ratio(self, qi: dict) -> float | None:
+        """任務中隊伍剩餘 HP 比例（Quest 場景的 chara1_hp..chara3_hp ÷ 角色卡最大 HP）。"""
+        hps = [h for h in (qi.get("hp") or []) if h is not None and h >= 0]
+        maxes = [c["hp"] for c in self.party if c]
+        if not hps or len(hps) != len(maxes) or not sum(maxes):
+            return None
+        return sum(hps) / sum(maxes)
+
     def walk_map_data(self) -> bool:
         """用遊戲資料選路（任務格子、相連關係、目前位置都直接讀）。成功走了一步回傳 True；資料不足回傳 False。"""
         from . import questdata as QD
@@ -528,11 +541,15 @@ class Bot:
             return False
         if not qi or not qi.get("quest_id"):
             return False
-        p = QD.plan(qi["quest_id"], qi["land"], qi["cleared"], self.prefer_rewards)
+        ratio = self.team_hp_ratio(qi)
+        p = QD.plan(qi["quest_id"], qi["land"], qi["cleared"], self.prefer_rewards, hp_ratio=ratio)
         desc = {k: QD.describe(v) or "空" for k, v in sorted(p["nodes"].items())}
         self.log(f"map(data): quest={qi['quest_id']} land={qi['land']} cleared={qi['cleared']} pos={p['pos']} "
                  f"nodes={desc} path={p['path']} next={p['next']}")
-        self.jr.write("map", quest=qi["quest_id"], land=qi["land"], pos=p["pos"], path=p["path"], next=p["next"])
+        self.jr.write("map", quest=qi["quest_id"], land=qi["land"], pos=p["pos"], path=p["path"], next=p["next"],
+                      hp_ratio=ratio, monster_cost=p.get("monster_cost"))
+        if ratio is not None and ratio < 0.5:
+            self.log(f"  隊伍 HP {ratio:.0%}：選路改成少打架優先（每場戰鬥成本 {p.get('monster_cost')}）")
         if not p["next"]:
             return False
         self.g.click(*p["next"])
@@ -669,7 +686,7 @@ class Bot:
                 self.g.click(*OK_BTN)
             self.log("  OK")
             done = key
-            time.sleep(1.0)
+            time.sleep(0.5)
         self.log("time limit")
         self.jr.write("quest", event="end", result="timeout")
         return "timeout"

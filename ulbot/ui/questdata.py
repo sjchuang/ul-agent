@@ -67,12 +67,21 @@ def graph(quest_id: int):
     return nodes, edges
 
 
-def cost(n: dict, prefer_rewards: bool = True) -> float:
-    """格子的成本（越低越好）：獎勵依偏好順序減分；有怪物 +0.1；High & Low +0.5。
+def monster_cost(hp_ratio: float | None) -> float:
+    """依隊伍剩餘 HP 決定「打一場」的成本（HP 在任務中延續）：
+    50% 以上 → 0.1（只在獎勵相同時比較）；30～50% → 5（寧可少拿寶石也少打一場）；
+    30% 以下 → 50（寧可少拿綠寶箱、寶石也少打一場，但藍、紅寶箱與 EXP 仍值得）。"""
+    if hp_ratio is None or hp_ratio >= 0.5:
+        return MONSTER_COST
+    return 5.0 if hp_ratio >= 0.3 else 50.0
+
+
+def cost(n: dict, prefer_rewards: bool = True, mcost: float = MONSTER_COST) -> float:
+    """格子的成本（越低越好）：獎勵依偏好順序減分；有怪物 +mcost；High & Low +0.5。
     prefer_rewards=False：只求少打架（每場 1.0，獎勵不計）。"""
     if not prefer_rewards:
         return 1.0 if n["monster"] else 0.0
-    c = -reward_weight(n.get("reward")) + (MONSTER_COST if n["monster"] else 0.0)
+    c = -reward_weight(n.get("reward")) + (mcost if n["monster"] else 0.0)
     if n.get("reward") == "highlow":
         c += HIGHLOW_COST
     return c
@@ -94,7 +103,7 @@ def locate(nodes: dict, land, n_cleared: int):
     return min(hits, key=lambda k: abs(k[0] - (n_cleared - 1)))
 
 
-def plan(quest_id: int, land, cleared=(), prefer_rewards: bool = True) -> dict:
+def plan(quest_id: int, land, cleared=(), prefer_rewards: bool = True, hp_ratio: float | None = None) -> dict:
     """回傳 {pos, path:[格子...], next:(x, y)|None, nodes}。path 是成本最低的走法（動態規劃）。
 
     cleared：Quest 場景的 quest_cleared（[{land_row, land_column}]，走過的格子，最後一個就是目前位置）。
@@ -107,12 +116,13 @@ def plan(quest_id: int, land, cleared=(), prefer_rewards: bool = True) -> dict:
     else:
         pos = locate(nodes, land, len(cleared))
     best: dict = {}
+    mc = monster_cost(hp_ratio)
 
     def solve(k):
         if k not in best:
             sub = [solve(n) for n in edges.get(k, [])]
             tail = min(sub, key=lambda x: x[0]) if sub else (0.0, [])
-            best[k] = (cost(nodes[k], prefer_rewards) + tail[0], [k] + tail[1])
+            best[k] = (cost(nodes[k], prefer_rewards, mc) + tail[0], [k] + tail[1])
         return best[k]
 
     starts = [k for k in nodes if k[0] == 0] if pos is None else edges.get(pos, [])
@@ -121,4 +131,4 @@ def plan(quest_id: int, land, cleared=(), prefer_rewards: bool = True) -> dict:
     cands = [solve(k) for k in starts]
     path = min(cands, key=lambda x: x[0])[1] if cands else []
     nxt = (COLS[path[0][1]], 120 + 72 * path[0][0] + 4) if path else None
-    return {"pos": pos, "path": path, "next": nxt, "nodes": nodes}
+    return {"pos": pos, "path": path, "next": nxt, "nodes": nodes, "monster_cost": mc}

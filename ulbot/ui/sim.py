@@ -9,6 +9,7 @@ from __future__ import annotations
 from functools import lru_cache
 
 from ..engine import db
+from ..engine.generated.consts import STATE_SEAL as C_STATE_SEAL
 from ..engine.card import ARW, DEF, MOVE, SPC, SWD
 from ..engine.duel import MultiDuel
 
@@ -137,6 +138,14 @@ def _distinct(ids: list[int], used: set) -> list[int]:
     return out
 
 
+def _apply_states(a, b, my_id: int, foe_id: int):
+    """身上的異常狀態（由 bot 從遊戲讀到）帶進引擎。"""
+    for e, cid in ((a, my_id), (b, foe_id)):
+        for idx, power, turn in STATES.get(cid, ()):
+            st = e.current_chara_card.status[idx]
+            st[0], st[1] = power, turn
+
+
 def _deal(duel, e, ids):
     from ..engine.card import ActionCard
     out = []
@@ -150,16 +159,25 @@ def _deal(duel, e, ids):
 def simulate_phase(my_id: int, foe_id: int, dist: int, i_attack: bool,
                    my_plays: list[tuple[int, bool]], foe_plays: list[tuple[int, bool]],
                    my_hp: int | None = None, foe_hp: int | None = None,
-                   my_rest: list[int] = (), samples: int = 24, seed: int = 1) -> dict:
-    """my_plays / foe_plays：[(ActionCard id, u 面朝上?)]。回傳 bp 與 HP 變化期望值。"""
+                   my_rest: list[int] = (), samples: int = 24, seed: int = 1,
+                   my_move_plays: list[tuple[int, bool]] = ()) -> dict:
+    """my_plays / foe_plays：[(ActionCard id, u 面朝上?)]。回傳 bp 與 HP 變化期望值。
+
+    my_move_plays：移動階段出的牌（移動牌與移動技能的條件牌）。有給的話會在引擎的移動階段實際出牌，
+    讓移動技能的效果（狀態、封印等）帶進之後的攻防；距離仍固定為 dist。
+    回傳另含 foe_sealed：移動階段後對手被封印的比例。
+    """
     my_max = db.get("CharaCards", my_id).hp
     foe_max = db.get("CharaCards", foe_id).hp
     used: set = set()
-    ids = _distinct([c for c, _ in my_plays] + list(my_rest), used)
+    ids = _distinct([c for c, _ in my_plays] + list(my_rest) + [c for c, _ in my_move_plays], used)
+    n_p, n_r = len(my_plays), len(list(my_rest))
     my_plays = [(i, u) for i, (_, u) in zip(ids, my_plays)]
-    my_rest = ids[len(my_plays):]
+    my_move_plays = [(i, u) for i, (_, u) in zip(ids[n_p + n_r:], my_move_plays)]
+    my_rest = ids[n_p:n_p + n_r]
     foe_plays = [(i, u) for i, (_, u) in zip(_distinct([c for c, _ in foe_plays], used), foe_plays)]
-    res = {"my_dhp": 0.0, "foe_dhp": 0.0, "bp": None, "feats": set(), "kill": 0.0, "dead": 0.0, "n": 0}
+    res = {"my_dhp": 0.0, "foe_dhp": 0.0, "bp": None, "feats": set(), "kill": 0.0, "dead": 0.0, "n": 0,
+           "foe_sealed": 0.0}
     for s in range(samples):
         d = MultiDuel([my_id], [foe_id], seed=seed + s,
                       hp1_set=[max(0, my_max - my_hp) if my_hp else 0],
@@ -170,11 +188,15 @@ def simulate_phase(my_id: int, foe_id: int, dist: int, i_attack: bool,
         a, b = d.alpha, d.beta
         a.distance = b.distance = dist
         d.start_turn_phase()
-        _deal(d, a, [cid for cid, _ in my_plays] + list(my_rest))
+        _deal(d, a, [cid for cid, _ in my_plays] + list(my_rest) + [cid for cid, _ in my_move_plays])
         _deal(d, b, [cid for cid, _ in foe_plays])
+        if my_move_plays:                                  # 移動技能會改狀態：狀態要在移動階段之前帶入
+            _apply_states(a, b, my_id, foe_id)
         for e in (a, b):
             e.move_phase_init_event()
         d.move_card_drop_phase()
+        for cid, up in my_move_plays:
+            a.move_card_add_action([cid], [up])
         for e in (a, b):
             e.set_direction_action(DIRECTION_STAY)
             e.init_done_action()
@@ -185,10 +207,9 @@ def simulate_phase(my_id: int, foe_id: int, dist: int, i_attack: bool,
         # 停留會回 1 HP、距離可能被被動改動：還原成指定的局面
         a.hit_points[0], b.hit_points[0] = hp0
         a.distance = b.distance = dist
-        for e, cid in ((a, my_id), (b, foe_id)):          # 身上的異常狀態（由 bot 從遊戲讀到）
-            for idx, power, turn in STATES.get(cid, ()):
-                st = e.current_chara_card.status[idx]
-                st[0], st[1] = power, turn
+        if not my_move_plays:
+            _apply_states(a, b, my_id, foe_id)
+        res["foe_sealed"] += b.current_chara_card.status[C_STATE_SEAL][1] > 0
         a.trap.clear()
         b.trap.clear()
         _apply_traps(a, b, my_id, foe_id)
@@ -218,7 +239,7 @@ def simulate_phase(my_id: int, foe_id: int, dist: int, i_attack: bool,
         res["dead"] += a.hit_points[0] <= 0
         res["n"] += 1
     n = res["n"]
-    for k in ("my_dhp", "foe_dhp", "kill", "dead"):
+    for k in ("my_dhp", "foe_dhp", "kill", "dead", "foe_sealed"):
         res[k] /= n
     return res
 

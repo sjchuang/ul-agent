@@ -41,14 +41,15 @@ def count_backs(im) -> int:
     return n
 
 
-def foe_threat(foe: dict | None, me: dict, d: int) -> float:
-    """對手在距離 d 對這個角色的威脅（預期傷害，粗估）：基本攻擊 + 該距離可用的攻擊技能。"""
+def foe_threat(foe: dict | None, me: dict, d: int, sealed: float = 0.0) -> float:
+    """對手在距離 d 對這個角色的威脅（預期傷害，粗估）：基本攻擊 + 該距離可用的攻擊技能。
+    sealed：對手被封印的機率（封印時技能發不出來）。"""
     if not foe:
         return 1.0
     pts = foe["atk"] + 4.0
-    for f in foe["feats"]:
+    for f in foe["feats"] if sealed < 1.0 else []:
         if f["phase"] == "attack" and d in f["dists"]:
-            pts += 0.6 * B.feat_bonus(f, 3)
+            pts += 0.6 * (1.0 - sealed) * B.feat_bonus(f, 3)
     return max(0.0, (pts - me["def"] - 2.0) / 3.0)
 
 
@@ -58,17 +59,26 @@ def foe_pref_distance(foe: dict | None, me: dict) -> int:
     return max((1, 2, 3), key=lambda d: (foe_threat(foe, me, d), -d))
 
 
-def chara_value(me: dict, foe: dict | None, d: int, cards: list, my_hp, foe_hp, exact: bool = True) -> dict:
-    """角色 me 拿這手牌在距離 d 的價值 = 我方攻擊的預期收益 − 對手的威脅 + 防守技能的緩解。"""
+def chara_value(me: dict, foe: dict | None, d: int, cards: list, my_hp, foe_hp, exact: bool = True,
+                move_plays: list | None = None) -> dict:
+    """角色 me 拿這手牌在距離 d 的價值 = 我方攻擊的預期收益 − 對手的威脅 + 防守技能的緩解。
+
+    move_plays：移動階段要出的牌（含移動技能的條件牌）。精算時放進引擎的移動階段，
+    技能效果（棍術、封印等）會反映在攻擊結果與對手威脅上。"""
     st = {"hand": cards, "dist": d}
     lite = dict(me, _nokeep=1)
     a = B.choose_battle(st, lite, "attack", True, None)
     atk_val, feats = a["pts"] / 3.0 - (foe["def"] / 3.0 if foe else 1.5), list(a["feats"])
-    if exact and foe and "id" in me and a["plays"]:
+    sealed = 0.0
+    mplays = [x for x in (sim.face_card(c, fl) for c, fl in (move_plays or [])) if x]
+    if exact and foe and "id" in me and (a["plays"] or mplays):
         try:
             plays = [x for x in (sim.face_card(c, fl) for c, fl in a["plays"]) if x]
-            r = sim.simulate_phase(me["id"], foe["id"], d, True, plays, [], my_hp, foe_hp, samples=12)
-            atk_val = -r["foe_dhp"] + r["my_dhp"] + 2.0 * r["kill"]
+            r = sim.simulate_phase(me["id"], foe["id"], d, True, plays, [], my_hp, foe_hp, samples=12,
+                                   my_move_plays=mplays)
+            if a["plays"]:
+                atk_val = -r["foe_dhp"] + r["my_dhp"] + 2.0 * r["kill"]
+            sealed = r.get("foe_sealed", 0.0)
         except Exception:  # noqa: BLE001
             pass
     if not a["plays"]:
@@ -76,12 +86,13 @@ def chara_value(me: dict, foe: dict | None, d: int, cards: list, my_hp, foe_hp, 
     used = {id(c) for c, _ in a["plays"]}
     rest = [c for c in cards if id(c) not in used]
     dv = B.choose_battle({"hand": rest, "dist": d}, lite, "defense", True, None)
-    threat = foe_threat(foe, me, d)
+    threat = foe_threat(foe, me, d, sealed)
     mitig = min(threat, max(0.0, (dv["pts"] - me["def"]) / 3.0))
     val = atk_val - threat + mitig
     if my_hp is not None and my_hp <= threat * 1.5 + 1:
         val -= 2.5                                    # 很可能被打死
-    return {"value": val, "atk": atk_val, "threat": threat, "feats": feats + [f"(守){n}" for n in dv["feats"]]}
+    return {"value": val, "atk": atk_val, "threat": threat, "sealed": sealed,
+            "feats": feats + [f"(守){n}" for n in dv["feats"]]}
 
 
 def movers(cards) -> list:
@@ -101,6 +112,14 @@ def hp_preserve(me_hp, me_max, r_hp, r_max) -> float:
     if mine > 0.5:
         return 0.0
     return 2.5 * max(0.0, theirs - mine)
+
+
+def stay_heal(st: dict, dir_: str) -> float:
+    """停留會回 1 HP。血越少，這 1 HP 越重要（HP 在任務中延續）。"""
+    hp, mx = st.get("my_hp"), st.get("my_max")
+    if dir_ != "stay" or not hp or not mx or hp >= mx:
+        return 0.0
+    return 0.35 + 0.9 * (1.0 - hp / mx)
 
 
 def plan_move(st: dict, me: dict, foe: dict | None, reserves: list[dict], exact: bool = True,
@@ -151,8 +170,11 @@ def plan_move(st: dict, me: dict, foe: dict | None, reserves: list[dict], exact:
                 break
         for use_feat in ([False, True] if fplay else [False]):
             rem = [c for c in rest if not use_feat or all(c is not p for p, _ in fplay)]
-            cv = chara_value(me, foe, target, rem, st.get("my_hp"), st.get("foe_hp"), exact)
-            score = cv["value"] + (2.0 if use_feat else 0.0) + (0.35 if (dir_ == "stay" and hurt) else 0.0) - 0.1 * len(used)
+            mplays = [(cards[i], fl) for i, fl in used.items()] + (fplay if use_feat else [])
+            cv = chara_value(me, foe, target, rem, st.get("my_hp"), st.get("foe_hp"), exact, move_plays=mplays)
+            # 移動技能的效果：精算時已經由引擎反映在攻擊與威脅上，只加一點點；沒有精算才用固定加分
+            feat_bonus = (0.3 if exact and "id" in me else 1.5) if use_feat else 0.0
+            score = cv["value"] + feat_bonus + stay_heal(st, dir_) - 0.1 * len(used)
             options.append({"kind": "move", "target": target, "score": score, "mp": got, "dir": dir_,
                             "plays": [(cards[i], fl) for i, fl in used.items()] + (fplay if use_feat else []),
                             "move_plays": [(cards[i], fl) for i, fl in used.items()],
