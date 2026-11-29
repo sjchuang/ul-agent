@@ -131,8 +131,11 @@ class Bot:
         self.set_states(st)
         cur = G.current(st["gs"]["foe"]) if st.get("gs") else None
         if cur and "id" in me:
+            others = [c for c in st["gs"]["foe"] if c and c is not cur]
             return {"my_id": me["id"], "foe_id": cur["id"], "my_hp": st.get("my_hp"), "foe_hp": st.get("foe_hp"),
-                    "foe_plays": [x for x in (sim.card_id(c) for c in st.get("foe_cards", [])) if x]}
+                    "foe_plays": [x for x in (sim.card_id(c) for c in st.get("foe_cards", [])) if x],
+                    # 對手只剩這一隻：打倒就結束戰鬥，手牌不會帶到下一場
+                    "foe_last": all((c.get("hp") or 0) <= 0 for c in others)}
         im = self.g.screenshot()
         x0, y0, x1, y1 = N.FOE_NAME_BOX
         key = (im[y0:y1, x0:x1].tobytes(), st.get("foe_max"))

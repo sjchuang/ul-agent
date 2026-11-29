@@ -336,7 +336,9 @@ def _exact_choice(groups: dict, cards, phase: str, d: int, ctx: dict, top: int =
             ctx.setdefault("errors", []).append(f"{type(e).__name__}: {e}")
             return None
         val = -r["foe_dhp"] + r["my_dhp"] + 3.0 * r["kill"] - 6.0 * r["dead"]
-        score = val + side
+        # side = 留牌成本與抽牌補償（都是「之後回合」才有意義）。對手只剩最後一隻時，打倒就結束戰鬥，
+        # 只有沒打倒的情況下這些才算數 → 乘上（1 − 擊倒機率）。
+        score = val + (side * (1.0 - r["kill"]) if ctx.get("foe_last") else side)
         if out is None or score > out["score"]:
             out = {"plays": [(c, o[0]) for c, o in zip(cards, combo) if o], "score": score, "feats": names,
                    "pts": total, "exact": {"bp": r["bp"], "foe_dhp": round(r["foe_dhp"], 2),

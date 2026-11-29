@@ -53,7 +53,8 @@ def redo(state: dict, dec: dict, exact: bool = False) -> dict:
     ctx = None
     if exact and dec.get("foe"):
         ctx = {"my_id": dec["me"], "foe_id": dec["foe"], "my_hp": state.get("my_hp"), "foe_hp": state.get("foe_hp"),
-               "foe_plays": [x for x in (sim.card_id(c) for c in st["foe_cards"]) if x], "samples": 12}
+               "foe_plays": [x for x in (sim.card_id(c) for c in st["foe_cards"]) if x], "samples": 12,
+               "foe_last": all((c.get("hp") or 0) <= 0 for c in (gs.get("foe") or []) if c and c.get("id") != dec["foe"])}
     return B.choose_battle(st, me, dec["phase"], dec.get("seg") == 3, dec.get("foe_pts"), ctx)
 
 
