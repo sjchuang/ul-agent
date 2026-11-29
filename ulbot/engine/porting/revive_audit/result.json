@@ -1,0 +1,2005 @@
+{
+ "results": [
+  {
+   "file": "b03",
+   "audit": {
+    "tests_before": "41 passed, 0 failed",
+    "tests_after": "41 passed, 0 failed",
+    "wording_only": 1,
+    "findings": [
+     {
+      "feat_no": 4,
+      "feat_ids": [
+       45
+      ],
+      "name": "Ex幻影劍舞",
+      "const": "FEAT_COMBO",
+      "difference": "原版：ATK+24（條件 近距離 劍1,劍3,劍5）。Revive：ATK+6，再加上場上劍卡張數×2 的攻擊力（條件 近距離 劍1,劍2,劍3）。pow 24→6 與條件已由清單自動覆寫，但「劍卡張數×2」的加成原本引擎沒有算。普通版（feat 43、44）說明相同，不受影響。",
+      "status": "fixed_code",
+      "change": "修改 /Users/brucechuang/unlight/ulbot/engine/ported/b03.py 的 use_combo_feat：在 `_db.USE_REVIVE` 且技能已發動且 ev.feats[C.FEAT_COMBO] == 45 時，額外 tmp_power += ev.owner.get_type_table_count(SWD) * 2。用 feat_id 而非 pow 判斷 Ex 版，不受 pow 覆寫影響。原版路徑不變（對照測試 41 過）。假設：「場上劍卡」解讀為自己出在場上、以劍面朝上的牌（與同檔 Sword Dance 的計算方式相同）；若遊戲實際也計入對手場上的劍卡，則數值會偏低，需實戰核對確認。Revive 實跑：角色卡 39（ATK 9）出劍1+劍2+劍3，連同 Ex霸王閃擊 +9，攻擊值 36 = 9+6+9+6+3×2；再多出一張劍5 時為 43 = 9+11+9+6+4×2，皆符合說明。對照組角色卡 35（feat 44，ATK+9）無額外加成，數值 28/33 正確。未寫 pow 覆寫檔（不需要）。",
+      "verified_by_run": true
+     }
+    ]
+   },
+   "verify": {
+    "tests": "python3 -m ulbot.engine.porting.testkit tests/test_b03.py → 41 passed, 0 failed（與修改前相同）。我沒有改動任何檔案。",
+    "reviews": [
+     {
+      "feat_no": 4,
+      "verdict": "correct",
+      "note": "Ex幻影劍舞（feat 45）的修正符合說明「ATK+6，再加上場上劍卡張數×2的攻擊力」。/Users/brucechuang/unlight/ulbot/engine/ported/b03.py 的 use_combo_feat 只在 USE_REVIVE、技能已發動、且 feat id 為 45 時加上「自己場上劍面朝上張數×2」；用 feat id 判斷，不受 pow 24→6 覆寫影響。Revive 實跑：角色卡 39（ATK 9）出劍1+劍2+劍3，攻擊值 36 = 9+6（牌）+9（Ex霸王閃擊）+6+3×2；再加一張劍5 為 43 = 9+11+9+6+4×2；出劍1+劍3+劍5 時依新條件不發動（27）。對照組角色卡 35（feat 44）為 28/33/22，無額外加成。原版模式：feat 45 仍是 +24、條件劍1,劍3,劍5（51/53），行為沒變。仍未確認的一點：「場上」是否也計入對手場上的劍卡，說明看不出來，遊戲資料表（data/revive/Feats.json）也沒有更多資訊。攻擊方出牌時對手場上通常沒有牌，但防守方出牌後若有劍面朝上的牌，兩種解讀的結果會不同，需實戰核對。"
+     }
+    ],
+    "missed": []
+   }
+  },
+  {
+   "file": "b04",
+   "audit": {
+    "tests_before": "45 passed, 0 failed",
+    "tests_after": "45 passed, 0 failed",
+    "wording_only": 5,
+    "findings": [
+     {
+      "feat_no": 8,
+      "const": "FEAT_FRENZY_EYES",
+      "feat_ids": [
+       215
+      ],
+      "name": "通往混沌的邀請",
+      "difference": "原版說明為「DEF+2，丟棄對手1張手牌」（原版程式實際上固定 DEF+3）；Revive 說明只有「丟棄對手1張手牌」，沒有 DEF 加值。同一 feat_no 的瘋狂眼窩 / Ex瘋狂眼窩（64、65、66）說明相同，仍為 DEF+3。",
+      "status": "fixed_code",
+      "change": "/Users/brucechuang/unlight/ulbot/engine/ported/b04.py 的 use_frenzy_eyes_feat：`_db.USE_REVIVE` 且 `ev.feats[C.FEAT_FRENZY_EYES] == 215` 時不加 tmp_power；棄牌張數仍用 pow=1。檔案開頭新增 `from .. import db as _db`。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 14,
+      "const": "FEAT_RED_FANG",
+      "feat_ids": [
+       1557,
+       1558,
+       1559
+      ],
+      "name": "強毒針",
+      "difference": "原版攻擊成功時對手得到「毒」3 回合；Revive 說明改為對手「麻痺」3 回合。ATK 加值 7/10/14 不變。註：技能名稱仍叫「強毒針」，不排除是遊戲說明誤植，這裡依說明實作，實戰核對若不符需改回。",
+      "status": "fixed_code",
+      "change": "/Users/brucechuang/unlight/ulbot/engine/ported/b04.py 的 use_red_fang_feat_damage：`_db.USE_REVIVE` 且 feat id 為 1557、1558、1559 時，改對 STATE_PARALYSIS 設 (1, 3回合) 並送出對應 buff 事件；其他 feat 與原版模式仍為 STATE_POISON。Revive 模式實跑角色卡 30135：對手回合結束身上是狀態 2（麻痺）3 回合，原版模式同情境是狀態 1（毒）。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 16,
+      "const": "FEAT_COUNTER_PREPARATION",
+      "feat_ids": [
+       55,
+       56,
+       57
+      ],
+      "name": "反擊的狼煙 / Ex反擊的狼煙",
+      "difference": "原版只在防禦失敗時抽「傷害值 + pow」張牌。Revive 新增附加效果：「如果這回合HP低於0，再抽3張」（55、56），Ex 版（57）為「HP低於3，再抽3張」。",
+      "status": "fixed_code",
+      "change": "/Users/brucechuang/unlight/ulbot/engine/ported/b04.py 的 use_counter_preparation_feat_damage：USE_REVIVE 時，若「目前 HP - tmp_damage」嚴格小於門檻（feat id 57 為 3，其餘為 0）就多抽 3 張。Ex 版實跑確認：受擊後 HP 剩 3 抽 7 張、剩 2 抽 10 張。兩點未確定：(1) 普通版「低於0」依字面用嚴格小於，所以只有溢傷（傷害超過剩餘 HP）才多抽，剛好歸零不多抽；若遊戲實際是「HP 歸零就多抽」，要把普通版門檻改成 `<= 0`。(2) 普通版分支沒有單獨實跑確認，因為角色死亡後紀錄即結束、看不到手牌；它和 Ex 版走同一段程式，只差門檻值。",
+      "verified_by_run": true
+     }
+    ]
+   },
+   "verify": {
+    "tests": "修改後重跑 `python3 -m ulbot.engine.porting.testkit tests/test_b04.py`：45 passed, 0 failed（與修改前相同）。另在原版模式實跑 feat 215、1557、55、57 的情境，行為與原版一致（215 仍 DEF+3、1557 仍為毒、反擊的狼煙不多抽）。",
+    "reviews": [
+     {
+      "feat_no": 8,
+      "verdict": "correct",
+      "note": "Revive 說明（215 通往混沌的邀請）只有「丟棄對手1張手牌」，64/65/66 仍為 DEF+3。程式只在 USE_REVIVE 且 feat id == 215 時跳過 +3，棄牌張數仍用 pow=1。實跑角色卡 1072（中距離、盾2 防禦）：Revive 模式防禦點 8、對手被棄 1 張；原版模式防禦點 11。沒有 pow 覆寫，也沒有依 pow 分辨版本的判斷。"
+     },
+     {
+      "feat_no": 14,
+      "verdict": "correct",
+      "note": "1557/1558/1559 強毒針的 Revive 說明明確寫「對手｢麻痺｣(3回合)」，ATK+7/10/14 不變；同一 feat_no 其他 19 個技能仍是中毒。程式只對這三個 id 在 USE_REVIVE 下改成 STATE_PARALYSIS (1, 3)。實跑 30135：Revive 模式對手狀態 2（麻痺）3 回合，原版模式狀態 1（毒）3 回合；一般的毒牙（角色卡 42、feat 52）兩種模式都還是毒。保留一點疑慮：技能名仍叫「強毒針」，遊戲資料只有繁中說明，無法用其他語言交叉確認是否誤植；依說明實作，實戰核對若不符要改回。"
+     },
+     {
+      "feat_no": 16,
+      "verdict": "corrected",
+      "note": "附加效果的結構正確（只在防禦失敗時、以「目前 HP - 本次傷害」判斷、Ex 版 57 門檻 3、其餘 0、多抽 3 張、全包在 USE_REVIVE 下），但比較運算子錯了：對方用嚴格小於，我改成 `<=`。依據是遊戲說明自己的用語慣例：同樣寫「HP低於0」的技能（異質者 FEAT_MISFIT、自我解剖/古老之棺 FEAT_DISSECTION、完美之死 FEAT_PERFECT_DEAD、往生極樂 FEAT_REGRETTABLE_JUDGMENT），引擎裡全部是 `tmp_damage >= hit_point`，也就是剛好歸零就算；「HP低於3以下」的修羅架勢也是 `<=`。對方的寫法會讓普通版只在溢傷時多抽、剛好致死時漏抽 3 張。修改檔案：/Users/brucechuang/unlight/ulbot/engine/ported/b04.py 的 use_counter_preparation_feat_damage。修改後實跑（Revive 模式，帶第二隻角色所以死亡後仍看得到手牌）：普通版（卡 43，傷害 6）受擊後 HP 1 抽 6 張、HP 剛好 0 抽 9 張、溢傷抽 9 張；Ex 版（卡 49，傷害 4、pow 3）受擊後 HP 4 抽 7 張、HP 3 抽 10 張、HP 2 抽 10 張。對方說普通版分支沒實跑過，這次已補跑。仍不確定的一點：Ex 版「低於3」在 HP 剛好等於 3 時算不算，是由普通版的慣例類推，沒有直接佐證；實戰核對若 HP 剛好 3 時抽牌數少 3 張，把 Ex 門檻改回嚴格小於。"
+     }
+    ],
+    "missed": []
+   }
+  },
+  {
+   "file": "b05",
+   "audit": {
+    "tests_before": "38 passed, 0 failed",
+    "tests_after": "38 passed, 0 failed",
+    "wording_only": 5,
+    "findings": [
+     {
+      "feat_no": 32,
+      "feat_ids": [
+       109,
+       110
+      ],
+      "name": "傷隨光逝",
+      "const": "FEAT_BODY_OF_LIGHT",
+      "difference": "原版：將受到的傷害固定為 2。Revive：將受到的傷害減少 2 點（最低 0）。",
+      "status": "fixed_code",
+      "change": "ulbot/engine/ported/b05.py 的 finish_body_of_light_feat：USE_REVIVE 時改為 tmp_damage = max(0, tmp_damage - pow)，原版分支不變。檔案開頭新增 `from .. import db as _db`。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 40,
+      "feat_ids": [
+       36
+      ],
+      "name": "Ex精神力吸收",
+      "const": "FEAT_DRAIN_SOUL",
+      "difference": "原版：隨機奪取對手手牌中最多 3 張特殊卡。Revive：奪取對手手牌中數值最大的 2 張特殊卡（普通版與天使之環仍是最多 3 張，不變）。",
+      "status": "fixed_code",
+      "change": "use_drain_soul_feat：USE_REVIVE 且 feat_id == 36 時，把對手手牌中的特殊卡依特殊面數值由大到小排序，奪取前 2 張，不走亂數。用 feat_id 判斷而不是 pow，因為 pow 3 不是 Ex 版獨有。同數值時依手牌順序取，說明沒寫平手規則，這是我的假設。實跑：對手手牌特1/特1/特2/特3，奪走的是特3 和特2。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 42,
+      "feat_ids": [
+       48
+      ],
+      "name": "Ex抽刀斷水計",
+      "const": "FEAT_ENLIGHTENED",
+      "difference": "原版：封印對手 2 回合。Revive：封印對手 1 回合。",
+      "status": "fixed_pow",
+      "change": "pow_b05.json 寫入 \"48\": 1（程式直接把 pow 當回合數，沒有依 pow 分辨 Ex 的判斷）。實跑：原版模式第 1 回合結束時對手還留有封印，Revive 模式第 1 回合結束時已經沒有。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 45,
+      "feat_ids": [
+       118
+      ],
+      "name": "治癒的波動",
+      "const": "FEAT_RECOVERY_WAVE",
+      "difference": "原版：隊伍全員 HP+2。Revive：隊伍全員 HP+3。",
+      "status": "fixed_pow",
+      "change": "pow_b05.json 寫入 \"118\": 3（程式直接把 pow 當回復量）。實跑：同一情境不發動時 HP 5，發動後 HP 8。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 51,
+      "feat_ids": [
+       344
+      ],
+      "name": "復甦的血脈",
+      "const": "FEAT_MISFIT",
+      "difference": "原版：致死時得到不死、自壞、ATK+6，持續 2 回合。Revive：持續 3 回合。",
+      "status": "fixed_pow",
+      "change": "pow_b05.json 寫入 \"344\": 3（程式把 pow 當三個狀態的回合數）。實跑致死情境：三個狀態都以 3 回合附加。另有一點沒有改：use_misfit_feat_damage 的 ATK 加值寫死 +7，但 344 和 204（不死的月）的說明是 ATK+6。這個落差原版說明就有，Revive 說明沒有變，不算 Revive 差異；實際是 6 還是 7 要靠實戰核對。",
+      "verified_by_run": true
+     }
+    ]
+   },
+   "verify": {
+    "tests": "python3 -m ulbot.engine.porting.testkit tests/test_b05.py → 38 passed, 0 failed（與修改前相同）。複核過程沒有改動 ulbot/engine/ported/b05.py 或 pow_b05.json。Revive 模式另用 /private/tmp/claude-501/-Users-brucechuang-unlight/96cc1760-5d93-476c-8088-8545e40f6ebe/scratchpad/b05_review2.py 實跑五項修正，結果都符合說明。",
+    "reviews": [
+     {
+      "feat_no": 32,
+      "verdict": "correct",
+      "note": "傷隨光逝 (109/110)：Revive 分支為 tmp_damage = max(0, tmp_damage - pow)，pow 2，符合「將受到的傷害減少2點」。Revive 實跑（角色 91，盾3 發動，對手攻擊命中數 0/1/2/3/8、防禦全失敗）：最終傷害 0/0/0/1/6，HP 對應扣減。原版分支仍是固定為 pow，包在 else 內，沒有變動。"
+     },
+     {
+      "feat_no": 40,
+      "verdict": "correct",
+      "note": "Ex精神力吸收 (36)：只在 USE_REVIVE 且 feat_id == 36 時走新分支，依特殊面數值由大到小奪 2 張。Revive 實跑（角色 30）：對手手牌 特1/特2/特3/移2背特3 奪走兩張特3；特1/特1/特2/特3 奪走特3 和特2；只有 1 張特殊卡時奪 1 張；沒有特殊卡時不奪。普通版 34（角色 25）在 Revive 下仍是隨機最多 3 張。原版路徑改為 elif，條件與亂數消耗不變。同數值時依手牌順序取是假設，說明沒寫平手規則。"
+     },
+     {
+      "feat_no": 42,
+      "verdict": "correct",
+      "note": "Ex抽刀斷水計 (48)：pow 覆寫 48→1，程式把 pow 直接當封印回合數，沒有用 pow 分辨 Ex 的判斷，其他檔案也沒有引用 FEAT_ENLIGHTENED。Revive 實跑（角色 40，條件已是 E3+，用 1 張特3 發動）：第 1 回合結束時對手已無封印，和普通版 46 的 1 回合行為一致。"
+     },
+     {
+      "feat_no": 45,
+      "verdict": "correct",
+      "note": "治癒的波動 (118)：pow 覆寫 118→3，程式把 pow 直接當回復量。Revive 實跑（角色 95，HP 上限 9，開場受傷 4）：5 +3，加上移動階段待機回復 1，回合結束 HP 9。Ex 版 120 仍是 +5，沒有被影響。"
+     },
+     {
+      "feat_no": 51,
+      "verdict": "correct",
+      "note": "復甦的血脈 (344)：pow 覆寫 344→3，程式把 pow 當三個狀態的回合數，沒有依 pow 分辨 Ex 的判斷。Revive 實跑（角色 1099 致死情境）：傷害歸 0，ATK+7、不死、自壞都以 3 回合附加（回合結束時剩餘 2/3/2，遞減方式和原版 pow 3 的 155 相同）。ATK 加值寫死 +7 與說明的 +6 不符，這點沒有改，見 missed。"
+     }
+    ],
+    "missed": [
+     "FEAT_MISFIT (51) 的 344 復甦的血脈、204 不死的月：Revive 說明寫 ATK+6，但 use_misfit_feat_damage 寫死 ATK+7（原版 Ruby chara_card.rb 也寫死 7，原版說明同樣寫 6）。這不是 Revive 新增的差異，無法確定營運版實際是 6 還是 7，所以沒有改，維持 unresolved。若實戰核對顯示 +6，可在 USE_REVIVE 下對 feat_id 204/344 改成 6。",
+     "抽查未回報的 feat_no：清單內的 31 解放、33 封印枷鎖、34 降魔之光、39 不屈之心、46 自爆，以及清單外屬於本檔的 27/28/29/30/35/41/43/44/47/48/49/50/52/53/324，逐一比對原版與 Revive 說明的數值和邏輯，沒有發現漏掉的差異。"
+    ]
+   }
+  },
+  {
+   "file": "b06",
+   "audit": {
+    "tests_before": "52 passed, 0 failed",
+    "tests_after": "52 passed, 0 failed",
+    "wording_only": 1,
+    "findings": [
+     {
+      "feat_no": 56,
+      "feat_ids": [
+       171
+      ],
+      "name": "Ex九個靈魂",
+      "const": "FEAT_NINE_SOUL",
+      "difference": "原版 HP+1+特殊÷2(尾數捨去)；Revive 說明改為尾數進位，特殊為奇數時多回 1 點。DEF+14 不變。",
+      "status": "fixed_code",
+      "change": "finish_nine_soul_feat：USE_REVIVE 且為 Ex（pow>10）時 add_num 由 2 改 3，即 1+ceil(特殊/2)。實跑特殊 1/2/3 分別回復 2/2/3。注意：這完全依說明文字，若遊戲只是統一用字而實際仍捨去，奇數時會多算 1。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 59,
+      "feat_ids": [
+       252,
+       253,
+       254
+      ],
+      "name": "殘虐傾向 / Ex殘虐傾向",
+      "const": "FEAT_RANDOM_CURSE",
+      "difference": "Revive 多了 ATK+2；異常狀態回合數（2/2/3）不變。同 feat_no 的詛咒之手、魔手、黑色魔手沒有 ATK 加值，只有用字差異。",
+      "status": "fixed_code",
+      "change": "use_random_curse_feat（原本是 pass）：USE_REVIVE 且 feat id 為 252/253/254 時 tmp_power += 2。實跑攻擊力 5+劍3+2=10。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 63,
+      "feat_ids": [
+       111
+      ],
+      "name": "Ex傷隨光逝",
+      "const": "FEAT_GUARD",
+      "difference": "原版將受到的傷害減少 2 點；Revive 改為「將受到的傷害固定為3」。",
+      "status": "fixed_code",
+      "change": "use_guard_feat_damage：USE_REVIVE 且 feat id 為 111 時 tmp_damage = 3，不再減 pow。實跑原傷害 4 與 0 都變成 3。未確定之處：原傷害低於 3（含 0）時我照字面也設為 3，遊戲實際可能只是上限 3，需實戰核對。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 64,
+      "feat_ids": [
+       263
+      ],
+      "name": "Ex律死擊",
+      "const": "FEAT_DEATH_CONTROL",
+      "difference": "Revive 的 ATK 加值由 15 降為 13（pow 已自動覆寫）。效果本身沒變，但原程式用 pow==15 / pow>=15 判斷 Ex，覆寫後會變成普通版（自壞 5 回合、不吸收）。",
+      "status": "fixed_code",
+      "change": "新增 _revive_death_control_damage，use_death_control_feat_damage 在 USE_REVIVE 時改走它，以 feat id 263 判斷 Ex：自壞 4 回合，對手已自壞時吸收 1 回合。實跑：新上自壞回合結束剩 4；吸收情境對手 3→1、自己維持 5。律死擊 261 仍為 5 回合。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 64,
+      "feat_ids": [
+       1376
+      ],
+      "name": "Ex隼鷹標槍",
+      "const": "FEAT_DEATH_CONTROL",
+      "difference": "原版 ATK+16（程式因 pow>=15 實際給 4 回合自壞）；Revive 為 ATK+7、自壞 5 回合，並新增「攻擊失敗時，使對手自壞縮短2回合」。",
+      "status": "fixed_code",
+      "change": "_revive_death_control_damage：1376 命中給 5 回合；未命中且對手已有自壞時縮短 2 回合。實跑：命中後剩 5；未命中 6→(移動階段 5)→3；普通版 1374 未命中不變。未確定之處：剩餘 2 回合以下時我比照 b15 的 use_blutkontamina_feat_damage 當作自壞發動（即死），說明沒有寫這個邊界。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 67,
+      "feat_ids": [
+       607
+      ],
+      "name": "惡魔之尾",
+      "const": "FEAT_LIBERATING_SWORD",
+      "difference": "Revive 的 ATK 加值由 8 降為 7（pow 已自動覆寫）。原程式用 pow==7 判斷 Ex解放劍的 ×1.5，覆寫後惡魔之尾會被誤算成 ×1.5。",
+      "status": "fixed_code",
+      "change": "use_liberating_sword_feat_damage：USE_REVIVE 時改用 feat id == 224 判斷 ×1.5。實跑 2 個異常狀態：607 造成 2 點，224 造成 3 點。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 68,
+      "feat_ids": [
+       228,
+       229
+      ],
+      "name": "一閃",
+      "const": "FEAT_ONE_SLASH",
+      "difference": "攻擊結束後的 ATK 增益由 +2/+3 改為 +3/+4（3 回合）。Ex一閃不變。",
+      "status": "fixed_pow",
+      "change": "pow_b06.json 寫入 228→3、229→4。pow 只用在增益數值，沒有等級判斷。實跑 228 得到 ATK+3。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 69,
+      "feat_ids": [
+       231,
+       232
+      ],
+      "name": "十閃",
+      "const": "FEAT_TEN_SLASH",
+      "difference": "攻擊結束後的 DEF 增益由 +2/+3 改為 +3/+4（3 回合）；1 點傷害不變。Ex十閃不變。",
+      "status": "fixed_pow",
+      "change": "pow_b06.json 寫入 231→3、232→4。實跑 231 得到 DEF+3。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 70,
+      "feat_ids": [
+       236
+      ],
+      "name": "Ex百閃",
+      "const": "FEAT_HANDLED_SLASH",
+      "difference": "原版 ATK/DEF 都有增加時骰 5 次；Revive 改為 ATK 再 +10、骰 2 次。基本 ATK+6 不變。普通百閃只有發動條件不同（已自動處理）。",
+      "status": "fixed_code",
+      "change": "pow_b06.json 寫入 236→2（骰 2 次）；use_handled_slash_feat 在 USE_REVIVE 且 feat id 為 236、ATK_UP 與 DEF_UP 都存在時 tmp_power 再 +10。實跑：有增益時攻擊力 33（9+劍6+增益2+6+10）、骰 2 次；無增益時 21、骰 1 次。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 71,
+      "feat_ids": [
+       237
+      ],
+      "name": "修羅架勢",
+      "const": "FEAT_CURSE_CARE",
+      "difference": "原版要這場戰鬥的傷害讓 HP 歸 0 以下才給對手 ATK-3/DEF-3；Revive 改為 HP 3 以下就發動（3 回合）。Ex修羅架勢（HP4 以下、回復 3、ATK/DEF-7、MOV-1）不變。",
+      "status": "fixed_code",
+      "change": "reset_flags：USE_REVIVE 且非 Ex 時 dead_line = 3。curse_care_debuffaring：USE_REVIVE 時非 Ex 也接受 actuate_ex，所以防禦前 HP 已在 3 以下也算。curse_care_healing：USE_REVIVE 且非 Ex 直接 return，否則門檻提高後普通版會誤回 3 HP。實跑：受傷後 HP3 有減益；防禦前 HP3 且未受傷有減益、不回復；HP4 與 HP5 沒有。未確定之處：說明沒寫「防禦前已在 3 以下且這次沒受傷」算不算，我比照 Ex 版當作會發動。",
+      "verified_by_run": true
+     }
+    ]
+   },
+   "verify": {
+    "tests": "python3 -m ulbot.engine.porting.testkit tests/test_b06.py → 52 passed, 0 failed（與對方修改前相同）。複核過程我沒有改動 b06.py 或 pow_b06.json，所以這個結果就是最終狀態。Revive 情境用對方留下的腳本重跑（/private/tmp/claude-501/-Users-brucechuang-unlight/96cc1760-5d93-476c-8088-8545e40f6ebe/scratchpad/b06_revive.py，需加 PYTHONPATH=/Users/brucechuang/unlight），十項的事件紀錄都和回報一致。",
+    "reviews": [
+     {
+      "feat_no": 56,
+      "verdict": "correct",
+      "note": "Ex九個靈魂(171)：USE_REVIVE 且 pow>10 時 add_num=3，即 1+ceil(特殊/2)，符合說明「HP+1+特殊÷2(尾數進位)」。實跑特殊 1/2/3 回復 2/2/3。171 的 pow 仍是 14，Ex 判斷沒有被覆寫影響；普通版 169/170 不受影響。仍有的疑慮：若遊戲只是統一用字而實際仍捨去，特殊為奇數時會多算 1，只能靠實戰核對。"
+     },
+     {
+      "feat_no": 59,
+      "verdict": "correct",
+      "note": "殘虐傾向 252/253/254：USE_REVIVE 時 use_random_curse_feat 加 tmp_power 2，實跑攻擊力 5+劍3+2=10。回合數 2/2/3 仍由 pow 提供，未變。同 feat_no 的詛咒之手(183/184)、魔手(297-299)、黑色魔手(302) 說明沒有 ATK 加值，以 feat id 排除是對的。"
+     },
+     {
+      "feat_no": 63,
+      "verdict": "correct",
+      "note": "Ex傷隨光逝(111)：USE_REVIVE 時 tmp_damage=3，符合字面「將受到的傷害固定為3」；其他 feat id 仍走減 pow。實跑原傷害 4 與 0 都變成 3。未解的語意：原傷害低於 3（含攻擊完全落空）時是否也變 3，說明沒寫，遊戲資料裡也沒有其他「傷害固定」的技能可類比。維持字面解讀，對持有者（布雷茲 97-100）的評估偏保守。需實戰核對。"
+     },
+     {
+      "feat_no": 64,
+      "verdict": "correct",
+      "note": "Ex律死擊(263)：改以 feat id 判斷，新上自壞 4 回合；對手已有自壞時吸收 1 回合，流程與原版 pow==15 分支逐行相同。實跑：新上後回合結束剩 4；吸收情境對手 3→1、自己維持 5；律死擊 261 仍為 5 回合。ATK+13/+6 由 pow 自動覆寫。原版路徑在 elif 分支，未變。"
+     },
+     {
+      "feat_no": 64,
+      "verdict": "correct",
+      "note": "Ex隼鷹標槍(1376)：命中給 5 回合；未命中且對手已有自壞時縮短 2 回合；普通版 1374 未命中不變、對手無自壞時無效果，實跑皆符合。剩餘 2 回合以下時直接觸發自壞，寫法與 b15 的 use_blutkontamina_feat_damage（原版「縮短2回合」的既有實作）相同，我認為這個類比合理，但說明沒有寫這個邊界。"
+     },
+     {
+      "feat_no": 67,
+      "verdict": "correct",
+      "note": "惡魔之尾(607)：Revive 下 607 與 224 的 pow 都是 7，改用 feat id==224 判斷 ×1.5 是必要的。實跑 2 個異常狀態：607 造成 2 點、224 造成 3 點。原版仍用 pow==7。"
+     },
+     {
+      "feat_no": 68,
+      "verdict": "correct",
+      "note": "一閃：pow_b06.json 的 228→3、229→4 已生效（db.feat_conditions 讀到 3/4）。pow 只用於增益數值。實跑 228 得到 ATK+3（3 回合）。Ex一閃 230 仍為 7。"
+     },
+     {
+      "feat_no": 69,
+      "verdict": "correct",
+      "note": "十閃：231→3、232→4 已生效，實跑 231 得到 DEF+3，1 點傷害不變。Ex十閃 233 仍為 7。"
+     },
+     {
+      "feat_no": 70,
+      "verdict": "correct",
+      "note": "Ex百閃(236)：pow 覆寫為 2（多骰 1 次，共 2 次），加上 USE_REVIVE 且 ATK_UP、DEF_UP 都存在時 tmp_power 再 +10。實跑：有增益時攻擊力 33、骰 2 次；無增益時 21、骰 1 次。百閃R(329) 是另一個 feat_no，不受這個 pow 覆寫影響。"
+     },
+     {
+      "feat_no": 71,
+      "verdict": "correct",
+      "note": "修羅架勢(237)：USE_REVIVE 且非 Ex 時 dead_line=3、減益接受 actuate_ex、且不回復。實跑：受傷後 HP3 有 ATK-3/DEF-3（3 回合）；防禦前 HP 已在 3 以下且未受傷也有減益、不回復；HP4、HP5 沒有。Ex(239，pow 7) 行為不變。USE_REVIVE=False 時三處條件都退化成原式。「防禦前已在 3 以下且這次沒受傷」算發動是比照 Ex 版同句型的既有實作，說明本身沒有寫明。"
+     },
+     {
+      "feat_no": 325,
+      "verdict": "correct",
+      "note": "抽查（對方未回報）：Ex十三隻眼(174) 說明少了「每次攻擊只會發動一次」，多了「並加算傷害」。現有程式本來就是傷害 3 以下再骰一次並加算，pow 24 未變，不需修改。"
+     }
+    ],
+    "missed": [
+     "b06.py 內沒有找到漏掉的差異。清單只收錄說明有差異的 feat_no，對方未回報的只有 325；我另外直接比對 data/revive/Feats.json 與原版 Feats.csv，檢查了這個檔案其餘的 54、55、57、58、60、61、62、65、66：說明與 pow 都只有標點或用字差異。328（八閃）、329（百閃R）在兩邊資料都沒有對應的技能可比對。",
+     "不在本檔可解範圍、僅回報：Revive 的 Feats.json 有 22 個原版沒有的技能 id（1732-1753，如空靈之網、讚嘆外套、聖槍射擊、開闊眼界、致命衝撞、致命格擋、櫻花草、黃花九輪草、附生荊 1750/1751、藍鈴花）。它們不在 feat_conditions 裡，沒有 feat_no 對應，引擎遇到會當作不存在。其中附生荊 1750/1751 的說明與 feat_no 55 的 897 相同，其餘多半是新效果。要處理得動 db 與產生的條件表，屬於引擎核心。"
+    ]
+   }
+  },
+  {
+   "file": "b07",
+   "audit": {
+    "tests_before": "53 passed, 0 failed",
+    "tests_after": "53 passed, 0 failed",
+    "wording_only": 6,
+    "findings": [
+     {
+      "feat_no": 84,
+      "feat_ids": [
+       287
+      ],
+      "name": "Ex溶魂之雨",
+      "const": "FEAT_SOLVENT_RAIN",
+      "difference": "原版：自己與對手出的牌合計 10 張以上 ATK 再 +10、15 張以上再 +15。Revive：門檻改為合計 11 張以上 +10、16 張以上 +15。基礎 ATK+10 與隨機 2 人「自壞」(3回合) 不變。普通版（285）說明相同，仍是只算自己的牌、10/15 張。",
+      "status": "fixed_code",
+      "change": "/Users/brucechuang/unlight/ulbot/engine/ported/b07.py 的 use_solvent_rain_feat：Ex 版（pow == 7）在 db.USE_REVIVE 開啟時，門檻由 10/15 改為 11/16；原版路徑不變。pow 沒有被覆寫（revive_pow 為 null，未寫 pow_b07.json），所以 pow == 7 的 Ex 判斷仍有效。Revive 模式實跑：角色卡 180 出 5 張、對手防禦 5 張（合計 10 張），攻擊值 21（無加成）；同情境原版模式為 31（+10）。合計 11 張與 16 張的加成情境沒有實跑到（對手第 6 張牌沒有成功打出）。",
+      "verified_by_run": true
+     }
+    ]
+   },
+   "verify": {
+    "tests": "python3 -m ulbot.engine.porting.testkit tests/test_b07.py：53 passed, 0 failed（與修改前相同）。複核過程沒有改動任何專案檔案；pow_b07.json 不存在，也不需要。",
+    "reviews": [
+     {
+      "feat_no": 84,
+      "verdict": "correct",
+      "note": "修正正確，未改動。ulbot/engine/ported/b07.py 的 use_solvent_rain_feat 只在 pow == 7（Ex，287）且 db.USE_REVIVE 時把門檻改成 11/16；普通版 285 仍是只算自己的牌、10/15 張，符合 Revive 說明。原版 Ruby（chara_card.rb:8318）是 cnt >= 10 / >= 15，原版路徑不變。pow 沒有覆寫，pow == 7 的 Ex 判斷（含 finish 裡的自壞 2 人 3 回合）仍有效。\n\n補跑了對方沒跑到的 11 張與 16 張情境（角色卡 180，先用 Ex雪光抽牌把手牌加到 11 張，對手防禦 4 或 5 張）。Revive 模式攻擊值：合計 9 張 21、10 張 21、11 張 31（+10）、14 張 40、15 張 40/41（只有 +10）、16 張 56（+25）。原版模式同情境：10 張 31、15 張 55/56、16 張 56。14 張以上的情境同時發動了另一個技能 284，兩種模式都有，不影響門檻比較。腳本：/private/tmp/claude-501/-Users-brucechuang-unlight/96cc1760-5d93-476c-8088-8545e40f6ebe/scratchpad/b07_review2.py"
+     },
+     {
+      "feat_no": 73,
+      "verdict": "correct",
+      "note": "抽查（對方未回報）：恍惚／風之咒縛。DEF+pow、防禦成功時對手麻痺 2 回合，原版與 Revive 說明只有標點差異，程式相符，無需修改。"
+     },
+     {
+      "feat_no": 76,
+      "verdict": "correct",
+      "note": "抽查：超級女主角。ATK+6、DEF+4、MOV+1 持續 pow 回合，說明效果相同；只有發動條件不同，已由 revive_cond 自動處理。"
+     },
+     {
+      "feat_no": 79,
+      "verdict": "correct",
+      "note": "抽查：貪食者。ATK+移動×pow，Ex（pow 6）在對手恐怖（程式裡的 STATE_STONE）時改為 ×8，後退 1 格；與 Revive 說明一致。"
+     },
+     {
+      "feat_no": 80,
+      "verdict": "correct",
+      "note": "抽查：甦醒者。再生加對手恐怖持續 pow 回合，Ex（pow 5）另有 HP+1、ATK+4、DEF+4；與 Revive 說明一致。"
+     },
+     {
+      "feat_no": 81,
+      "verdict": "correct",
+      "note": "抽查：雪光。抽 2 張，對手 HP 為最大值時再抽 2 張；與 Revive 說明一致。Revive 模式實跑時 Ex雪光（278）在對手滿血下確實抽到 4 張。"
+     },
+     {
+      "feat_no": 85,
+      "verdict": "correct",
+      "note": "抽查：知覺之門。HP-1，自身隨機獲得一種狀態（pow 回合）；說明只有用字差異，無需修改。"
+     }
+    ],
+    "missed": []
+   }
+  },
+  {
+   "file": "b08",
+   "audit": {
+    "tests_before": "60 passed, 0 failed",
+    "tests_after": "60 passed, 0 failed",
+    "wording_only": 6,
+    "findings": [
+     {
+      "feat_no": 95,
+      "feat_ids": [
+       353
+      ],
+      "name": "灼熱的吐息",
+      "const": "FEAT_FIRE_BREATH",
+      "difference": "原版對對戰隊伍全體造成 3 點傷害；Revive 改為 2 點。",
+      "status": "fixed_pow",
+      "change": "寫入 /Users/brucechuang/unlight/ulbot/engine/porting/revive_audit/pow_b08.json：{\"353\": 2}。finish_fire_breath_feat 直接用 _pow 當傷害值，沒有靠 pow 分辨等級，程式不用改。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 100,
+      "feat_ids": [
+       364,
+       366
+      ],
+      "name": "裝甲解除 / Ex裝甲解除",
+      "const": "FEAT_PURGE",
+      "difference": "原版「封印」「移動力+1」持續 9 回合；Revive 改為 3 回合，且 Ex 版是 MOV+2（普通版仍 MOV+1）。HP 回復量與 Ex 的近距離直接傷害不變。",
+      "status": "fixed_code",
+      "change": "finish_purge_feat：USE_REVIVE 時回合數改 3，pow==9（Ex）時 MOVE_UP 值為 2。實跑：364 回合結束時封印與 MOV+1 各剩 2 回合，第 3 回合結束消失；366 為 MOV+2。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 108,
+      "feat_ids": [
+       388,
+       390
+      ],
+      "name": "操偶師 / Ex操偶師",
+      "const": "FEAT_PUPPET_MASTER",
+      "difference": "Revive 新增 DEF+2；原版沒有任何防禦加值。奪牌效果不變。",
+      "status": "fixed_code",
+      "change": "原版規則表對此技能沒有 dp_calc_resolve 的 hook，而 generated/rules.py 不能動。改在 b08.py 內定義一條本地 Rule（after owner dp_calc_resolve，goal 為 use_end?）與新函式 use_puppet_master_feat_revive_def（tmp_power += 2）；check_puppet_master_feat 在 USE_REVIVE 且 feat id 為 388/390 時先註冊這條 hook 再做 _check。只限這兩個 id，同 feat_no 的 389 與怪物版 1524-1526 不在 Revive 資料內，不加值。實跑角色 215：防禦點 9 變 11。注意：這個 hook 的 priority 為 0、排在同事件其他 after hook 之後，若同時發動會對防禦力做乘法或覆寫的技能，加算順序未驗證。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 112,
+      "feat_ids": [
+       402
+      ],
+      "name": "ExS.S.S",
+      "const": "FEAT_SSS",
+      "difference": "原版自己「混沌」5 回合；Revive 改為「混沌」3 回合，另外抽 5 張卡。",
+      "status": "fixed_code",
+      "change": "finish_sss_feat：USE_REVIVE 且 pow==5 時混沌回合數改 3，並抽 5 張（比照 use_after_jack_pot_feat 的 draw_cards_event、dealed_event、special_dealed_event 寫法）。pow 保持 5 當作 Ex 的辨識，沒有寫 pow 覆寫。實跑角色 230：回合結束混沌剩 2 回合，手牌由 2 張變 7 張；普通版 400 不受影響。抽牌是否受手牌上限限制未驗證。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 115,
+      "feat_ids": [
+       410
+      ],
+      "name": "Ex煉獄",
+      "const": "FEAT_HELL_FIRE",
+      "difference": "ATK+15 改為 ATK+13（pow 已自動覆寫）。追加傷害仍是一半傷害尾數進位，但程式用 pow==15 判斷進位，pow 覆寫成 13 後會變成捨去。",
+      "status": "fixed_code",
+      "change": "use_hell_fire_feat_damage：進位條件改為 pow==15 或（USE_REVIVE 且 pow==13）。Revive 模式下此 feat_no 沒有其他 pow 13 的技能。實跑角色 238：造成 5 點傷害時，後排角色受到 3 點追加傷害（進位）。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 116,
+      "feat_ids": [
+       413
+      ],
+      "name": "Ex眩彩",
+      "const": "FEAT_BLINDNESS",
+      "difference": "原版對手手牌 2 張以下時攻擊力減半；Revive 改為 1 張以下。DEF+6 不變。",
+      "status": "fixed_code",
+      "change": "use_blindness_feat2：USE_REVIVE 時 Ex（pow>5）的 hands_limit 由 2 改為 1。實跑角色 239：對手剩 2 張手牌時攻擊力 7 不減半，剩 1 張時減半為 3。",
+      "verified_by_run": true
+     }
+    ]
+   },
+   "verify": {
+    "tests": "python3 -m ulbot.engine.porting.testkit tests/test_b08.py：60 passed, 0 failed（與修改前相同）。本輪複核沒有改動 b08.py 或 pow_b08.json。",
+    "reviews": [
+     {
+      "feat_no": 95,
+      "verdict": "correct",
+      "note": "pow_b08.json {\"353\": 2} 正確，db.feat_conditions() 在 Revive 模式下讀到 pow=2、原版仍是 3。實跑：Revive 模式對手隊伍 HP [7,3] 變 [5,1]（各 2 點），原版模式為 [4,0]（各 3 點）。finish_fire_breath_feat 不靠 pow 分辨等級，同 feat_no 其他技能說明相同。"
+     },
+     {
+      "feat_no": 100,
+      "verdict": "correct",
+      "note": "finish_purge_feat 的 Revive 分支符合說明：封印與 MOV UP 都是 3 回合，Ex（pow 9）為 MOV+2，普通版 MOV+1；HP 回復與 Ex 近距離直接傷害沒動。實跑 364：第 1、2 回合結束各剩 2、1 回合，第 3 回合結束消失；366 的 MOVE_UP 值為 2。USE_REVIVE=False 時 turn、mov 仍是 9、1。Revive 資料中此 feat_no 只有 364、366。"
+     },
+     {
+      "feat_no": 108,
+      "verdict": "correct",
+      "note": "動態掛的 hook（after owner dp_calc_resolve，priority 0）運作正確：add_hook 會去重，check 被多次呼叫也只加一次 +2；函式有 feats_enable 與 USE_REVIVE 雙重判斷。實跑角色 215：防禦點 11，拿掉加值後為 9，擲骰用的是 duel.bp 的 11。feats_enable 要到傷害後的 battle_phase_init 才清掉，所以 DEF+2 在算防禦時仍有效。priority 0 排在防禦上升/下降狀態（15）與混沌（30）之前，和一般 DEF+N 技能的順序一致。原版模式不會註冊這條 hook，RULES 表沒被動到。和對手會改寫防禦力的技能同時發動時的順序仍未驗證，說明也沒寫。"
+     },
+     {
+      "feat_no": 112,
+      "verdict": "correct",
+      "note": "finish_sss_feat：Revive 且 pow==5 時混沌 3 回合並抽 5 張，符合說明。Revive 資料中此 feat_no 只有 400（pow 3）和 402（pow 5），用 pow==5 辨識 Ex 不會誤判。實跑角色 230：回合結束混沌剩 2 回合，手牌 2 張變 7 張；普通版 400 手牌不變。抽牌寫法與 use_after_jack_pot_feat 相同。原版模式行為不變。"
+     },
+     {
+      "feat_no": 115,
+      "verdict": "correct",
+      "note": "Revive 模式 410 的 pow 為 13，use_hell_fire_feat 加 ATK+13；進位條件補上（USE_REVIVE 且 pow==13）是必要的。Revive 資料中此 feat_no 的 pow 為 7/8/13/6/9/4，沒有別的 13。實跑角色 238：造成 5 點傷害時，後排受到 3 點追加傷害（進位）。原版模式條件仍只有 pow==15。"
+     },
+     {
+      "feat_no": 116,
+      "verdict": "correct",
+      "note": "use_blindness_feat2：Revive 時 Ex（pow>5）的 hands_limit 由 2 改 1，普通版仍是 0，符合說明。實跑角色 239：對手剩 2 張手牌時攻擊力 7 不減半，剩 1 張時為 3。這個分支也會套到不在 Revive 資料內的怪物版 1569-1571、1695（pow 6/8）；這些技能在營運版不存在，影響不到實戰，所以沒改。"
+     }
+    ],
+    "missed": []
+   }
+  },
+  {
+   "file": "b09",
+   "audit": {
+    "tests_before": "54 passed, 0 failed",
+    "tests_after": "54 passed, 0 failed",
+    "wording_only": 10,
+    "findings": [
+     {
+      "feat_no": 120,
+      "const": "FEAT_SCHWAR_BLITZ",
+      "feat_ids": [
+       423,
+       424
+      ],
+      "name": "漆黑迅雷",
+      "difference": "原版普通版讓對手「MOV-1」持續 5 回合；Revive 普通版（423、424）改為 3 回合。Ex（425）仍是 5 回合，燦爛光刃（1367、1368）仍是 MOV-2、3 回合，這三個沒有變。",
+      "status": "fixed_code",
+      "change": "use_schwar_blitz_feat_damage：USE_REVIVE 且技能 id 為 423 或 424 時 turn 改為 3。Revive 實跑：423 回合結束時 MOV 減少剩 2 回合（3 回合扣 1），425 剩 4 回合。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 121,
+      "const": "FEAT_HI_ROUNDER",
+      "feat_ids": [
+       426,
+       428
+      ],
+      "name": "高地爆擊 / Ex高地爆擊",
+      "difference": "原版 ATK 加值和隨機固定傷害共用同一個 pow（都是 4）。Revive 兩者脫鉤：普通版 ATK+5、傷害 3；Ex 版 ATK+6、傷害 4。清單的 revive_pow（5、6）只對得上 ATK，直接套用會讓固定傷害變成 5 和 6。",
+      "status": "fixed_code",
+      "change": "use_hi_rounder_feat_const_damage：USE_REVIVE 時固定傷害改依技能 id 查表（426 為 3，428 為 4），ATK 仍用 pow。Revive 實跑：對手後排角色 426 少 3 點、428 少 4 點。沒有寫 pow 覆寫檔。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 131,
+      "const": "FEAT_REPPU",
+      "feat_ids": [
+       462
+      ],
+      "name": "Ex烈風",
+      "difference": "Revive 的 Ex 版多了「對手的移動力-2」（原版只有自己移動力+1 和強制對手換角）。因為對手同時被強制換角，這個差異實際只影響當回合的先攻判定。普通版（460、461）沒有變。",
+      "status": "unresolved",
+      "change": "沒有改。烈風唯一能動到移動力的掛點是 use_reppu_feat（自己的 mp_calc_resolve 之後），而 duel.determine_move 依序替雙方算移動力：自己是先算的那一方時，對手的 tmp_power 之後會被對手自己的 mp_calc 蓋掉，-2 就不見了。要正確實作得在 generated/rules.py 加一個「對手 mp_calc_resolve 之後」的掛點（類似 use_fox_zone_feat_event），超出 b09.py 的範圍。",
+      "verified_by_run": false
+     },
+     {
+      "feat_no": 132,
+      "const": "FEAT_ENPI",
+      "feat_ids": [
+       465
+      ],
+      "name": "Ex燕飛",
+      "difference": "擲 2 次骰子的條件，原版是對手 HP 在最大值-3 以上，Revive 收緊為最大值-2 以上。普通版（463、464）和無限的齒輪（502）仍是 HP 等於最大值，沒有變。",
+      "status": "fixed_code",
+      "change": "use_enpi_feat_damage：Ex（pow 7 以上）的門檻在 USE_REVIVE 時由 hp-3 改為 hp-2。Revive 實跑（對手最大 HP 9）：戰鬥時 HP 7 會擲兩次（44 顆骰），HP 6 只擲一次（22 顆骰）。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 134,
+      "const": "FEAT_CASABLANCA",
+      "feat_ids": [
+       598
+      ],
+      "name": "魂之行進（Lv3）",
+      "difference": "原版是隨機「MOV+1～2」持續 4 回合，已有移動上昇時再加 1～2。Revive 改為固定「MOV+2」持續 3 回合，已有移動上昇時固定再加 2。Ex卡薩布蘭卡之風（471）同樣是 pow 2，但仍是隨機 1～2、4 回合，所以不能用 pow 區分。",
+      "status": "fixed_code",
+      "change": "finish_casablanca_feat：USE_REVIVE 且技能 id 為 598 時 mov_up 固定 2、up_turn 為 3，不取亂數；其他情況維持原邏輯。Revive 實跑：無既有狀態時得到 MOV+2（回合結束剩 2 回合）；已有 MOV+1 時變成 MOV+3。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 137,
+      "const": "FEAT_ASIA",
+      "feat_ids": [
+       480
+      ],
+      "name": "Ex亞細亞的曙光",
+      "difference": "Revive 的 Ex 版在全體 5 點傷害之外，多了「對手暈眩（1 回合）」和「讓對手捨棄目前所有手牌，讓對手捨棄的牌回到手中」。原版只有全體 5 點傷害。普通版（478）沒有變。",
+      "status": "unresolved",
+      "change": "只完成一半。已在 finish_asia_feat 加上：USE_REVIVE 且技能 id 為 480 時，對手當前角色若還活著，給予 STATE_STOP 威力 1、1 回合；比照其他暈眩技能加了 instant_kill_guard 判斷，這一點說明沒有寫，是我依慣例加的。Revive 實跑確認第 5 回合發動、全體 -5、set_state 成功。捨棄手牌那一句沒有實作：看不出是捨棄後原牌回到對手手上、回到我方手上，還是重抽同張數，需要實戰觀察或更明確的說明。",
+      "verified_by_run": true
+     }
+    ]
+   },
+   "verify": {
+    "tests": "`python3 -m ulbot.engine.porting.testkit tests/test_b09.py`：54 passed, 0 failed，和對方修改前相同。這輪複核我沒有改動 /Users/brucechuang/unlight/ulbot/engine/ported/b09.py，也沒有新增 pow_b09.json；b09.py 內 5 處 Revive 分支都在 `_db.USE_REVIVE` 判斷下。",
+    "reviews": [
+     {
+      "feat_no": 120,
+      "verdict": "correct",
+      "note": "修正符合說明。Revive 實跑：423、424 回合結束時 MOV-1 剩 2 回合（3 回合扣 1），425 剩 4 回合，燦爛光刃 1367 仍是 MOV-2、剩 2 回合。未使用的 1369 維持原邏輯。"
+     },
+     {
+      "feat_no": 121,
+      "verdict": "correct",
+      "note": "修正符合說明。Revive 自動套用的 pow 是 426=5、428=6，只用在 ATK；固定傷害依技能 id 查表。實跑：對手後排（Revive 的 1049，HP 9）426 剩 6、428 剩 5，即 -3 與 -4。427 沒有任何 Revive 角色卡使用，仍走 pow。這個技能沒有用 pow 分辨普通版或 Ex 版的判斷，不需要 pow 覆寫檔。"
+     },
+     {
+      "feat_no": 131,
+      "verdict": "still_unresolved",
+      "note": "對方的分析成立，無法只在 b09.py 內完整修好。move_point 就是 tmp_power，duel.determine_move 依序替雙方呼叫 mp_calc_resolve；烈風唯一的移動力掛點在自己的 mp_calc_resolve 之後，自己是 entrants[0] 時，對手的 tmp_power 隨後會被對手自己的計算蓋掉。其餘掛點一個在 determine_move_phase 之前、一個在先攻已決定之後，都用不上。b09.py 內只做得到半套：自己是 entrants[1] 時直接扣對手 2 點。我沒有加，因為兩邊行為會不對稱，而且說明沒寫是否以 0 為下限。完整修法要在 generated/rules.py 加一個「對手 mp_calc_resolve 之後」的掛點（比照 use_fox_zone_feat_event）。由於對手同時被強制換角、移動量本來就是 0，這個差異只影響當回合的先攻判定。"
+     },
+     {
+      "feat_no": 132,
+      "verdict": "correct",
+      "note": "修正符合說明。Revive 實跑（1049 最大 HP 9），在技能的追加擲骰當下印出對手 HP：HP 8、7 會多擲一次，HP 6、5 不會。原版模式（最大 HP 10）HP 7 仍會多擲、HP 6 不會，行為沒變。pow 7 以上只有 465；502（pow 6）和 852（pow 5，Revive 沒有說明）仍是 HP 等於最大值才擲兩次，464 實跑也是如此。"
+     },
+     {
+      "feat_no": 134,
+      "verdict": "correct",
+      "note": "修正符合說明。Revive 實跑：598 無既有狀態時 MOV+2、回合結束剩 2 回合；已有 MOV+1 時變成 MOV+3。471 仍取亂數、4 回合（回合結束剩 3），597 仍是 +1、3 回合。598 在 Revive 下不再取亂數，只影響 Revive 模式的亂數序列。"
+     },
+     {
+      "feat_no": 137,
+      "verdict": "still_unresolved",
+      "note": "暈眩那一半正確，保留。Revive 實跑：我方先攻、第 5 回合發動 480 後，對手排好的攻擊牌打不出去（攻擊值 0）；用普通版 478 在第 3 回合做對照，對手攻擊值是 8。暈眩 1 回合會在當回合結束時倒數歸零，所以只有我方先攻時才擋得到對手的攻擊，這和引擎現有的暈眩技能（b12 的 dead_lock）一致。instant_kill_guard 判斷也和 b10、b12 的暈眩技能相同。「讓對手捨棄目前所有手牌，讓對手捨棄的牌回到手中」仍沒有實作：Revive 資料只有繁中說明，原版 CSV 的各語言說明都沒有這一句，看不出是對手重抽、牌回到我方，還是別的意思，需要實戰觀察。"
+     }
+    ],
+    "missed": [
+     "feat_no 128 慈悲的藍眼（447、448、449）可能有時機差異，沒有改。Revive 說明多了「戰鬥結束後，自己的聖痕增加2」，原版說明沒有這幾個字；原版程式在 determine_battle_point_phase 之後（擲骰前）就加聖痕。中距離同時滿足靜謐之背（MS:S3+,A3+）和藍眼（LM:S6+ 或 S7+）時，原版時機會讓靜謐之背當場吃到新增的聖痕，若 Revive 真的改到戰鬥後，追加傷害會少 2 到 3 點。無法確定是實際改動還是只補了說明文字；而且藍眼在 rules.py 沒有 battle_result 之後的掛點，b09.py 內修不了。建議列為待實戰核對。",
+     "抽查清單內其餘未回報的 feat_no（119、122、123、124、126、133、135、136、139），說明和程式一致，沒有實質差異。139 殘像劍 496 的「尾數捨去」改成「尾數進位」只是說明修正：程式造成 floor(HP/2) 的傷害，剩餘 HP 本來就是進位，和光輪波共用同一段。",
+     "不在清單內的 117、118、125、127、129、130、138 也對照了 Revive 說明，和程式一致。",
+     "feat 852（feat_no 132）和 547（feat_no 137）有 Revive 角色卡在用，但 data/revive/Feats.json 沒有它們的說明，無從比對，目前沿用原版邏輯。"
+    ]
+   }
+  },
+  {
+   "file": "b10",
+   "audit": {
+    "tests_before": "42 passed, 0 failed",
+    "tests_after": "42 passed, 0 failed",
+    "wording_only": 9,
+    "findings": [
+     {
+      "feat_no": 147,
+      "const": "FEAT_FIRE_PRIZON",
+      "feat_ids": [
+       534
+      ],
+      "name": "焰之牢獄",
+      "difference": "原版：捨棄對手手牌到剩下 5 張，再抽等量卡片。Revive：捨棄到剩下 6 張。",
+      "status": "fixed_pow",
+      "change": "程式的門檻就是 Feat.pow，所以沒改 b10.py，只在 /Users/brucechuang/unlight/ulbot/engine/porting/revive_audit/pow_b10.json 寫入 {\"534\": 6}。use_fire_prizon_feat 沒有用 pow 分辨等級的判斷，不受影響。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 149,
+      "const": "FEAT_DEAD_GUARD",
+      "feat_ids": [
+       537
+      ],
+      "name": "永凍之守",
+      "difference": "原版：受到「剩餘HP+1」以上的戰鬥傷害時傷害變 0，傷害剛好等於剩餘 HP 時不會擋、角色死亡。Revive：受到「剩餘HP」以上的傷害就變 0，剛好等於剩餘 HP 也會擋下。",
+      "status": "fixed_pow",
+      "change": "use_dead_guard_feat_damage 的判斷是 tmp_damage >= hit_point + pow，所以沒改 b10.py，只在 pow_b10.json 寫入 {\"537\": 0}。實跑角色 20008、受傷當下 HP 6、傷害 6：原版死亡，Revive 傷害變 0、HP 保留；HP 7 受 6 傷害時兩邊都照常扣血。",
+      "verified_by_run": true
+     }
+    ]
+   },
+   "verify": {
+    "tests": "python3 -m ulbot.engine.porting.testkit tests/test_b10.py → 42 passed, 0 failed（與修改前相同）。b10.py 沒有任何 USE_REVIVE 分支（grep 為 0），兩項修正都只在 /Users/brucechuang/unlight/ulbot/engine/porting/revive_audit/pow_b10.json（{\"534\": 6, \"537\": 0}），原版模式下 Feat.pow(534)=5、Feat.pow(537)=1 不變。",
+    "reviews": [
+     {
+      "feat_no": 147,
+      "verdict": "correct",
+      "note": "Revive 說明「捨棄對手手牌到剩下6張，然後抽與捨棄張數等量卡片」。use_fire_prizon_feat 的門檻就是 Feat.pow，沒有用 pow 分辨等級，覆寫 534→6 正確。我另外實跑 Revive 模式（20008 對 20011，對手用兩次吸魂）：對手 7 張時棄 1 張剩 6 張、自己抽 1 張；對手 6 張時不棄不抽。對方原本的實跑只涵蓋 6 張不棄的情況，7 張的情況是我補驗的。"
+     },
+     {
+      "feat_no": 149,
+      "verdict": "correct",
+      "note": "Revive 說明「受到剩餘HP以上的戰鬥傷害時，將戰鬥傷害變成0」。判斷式是 tmp_damage >= hit_point + pow，覆寫 537→0 即為「傷害 >= 剩餘HP」。db 用 int(v) 套用覆寫，0 不會被當成未設定（Revive 下 Feat.pow(537) 實際回傳 0）。實跑 20008 防禦、傷害 6：受傷當下 HP 6 時，原版死亡，Revive 傷害變 0 存活；HP 7、8 時兩邊都照常扣 6；HP 5 以下兩邊都擋下。pow 沒有其他用途。"
+     }
+    ],
+    "missed": []
+   }
+  },
+  {
+   "file": "b11",
+   "audit": {
+    "tests_before": "47 passed, 0 failed",
+    "tests_after": "47 passed, 0 failed",
+    "wording_only": 8,
+    "findings": [
+     {
+      "feat_no": 164,
+      "feat_ids": [
+       571
+      ],
+      "name": "Ex漆黑太陽",
+      "const": "FEAT_BLACK_SUN",
+      "difference": "原版：雙方受到特殊+4傷害，自身HP不會降到7以下。Revive：雙方受到與特殊同值的傷害；自身HP為8以上時，對手傷害再+2；自身HP不會低於4。",
+      "status": "fixed_code",
+      "change": "finish_black_sun_feat：USE_REVIVE 且技能 id 為 571 時走新分支（自傷 = min(特殊, HP-4)，對手 = 特殊 + (發動當下自身HP>=8 ? 2 : 0)）。「HP 8 以上」以自傷前的 HP 判定，這點是依說明推定的。實跑：HP15 自傷4、對手受6；HP6（特殊4）自傷2停在4、對手受4。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 167,
+      "feat_ids": [
+       578,
+       579,
+       580
+      ],
+      "name": "洋地黃 / Ex洋地黃",
+      "const": "FEAT_DIGITALE",
+      "difference": "原版：對手所有異常狀態延長2回合（Ex 3回合）。Revive：延長1回合（Ex 2回合），對手是怪物卡時才再延長1回合。ATK 加值不變。",
+      "status": "fixed_code",
+      "change": "use_digitale_feat_damage：USE_REVIVE 且對手 kind 不是怪物類（MONSTAR / BOSS_MONSTAR / PROFOUND_BOSS / RARE_MONSTER）時 add_num 減1。實跑：對怪物 +2、對玩家角色 +1、Ex 對玩家角色 +2。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 168,
+      "feat_ids": [
+       583
+      ],
+      "name": "Ex迷迭香",
+      "const": "FEAT_ROSMARINO",
+      "difference": "原版：與場上對手互換HP。Revive：與對戰隊伍中HP最高的角色互換HP（可能是後排角色）。",
+      "status": "fixed_code",
+      "change": "finish_rosmarino_feat：USE_REVIVE 且 id 583 時，從對手存活角色找HP最高者（同值優先場上角色，再取編號小的，這個順序是我定的，說明沒寫）；目標是後排時用 party_damaged_event / party_healed_event 互換，目標是場上角色時走原邏輯。實跑兩個方向都正確（己方5對後排9互換成9/5；己方12對後排4變成4/9，受最大HP上限）。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 172,
+      "feat_ids": [
+       595
+      ],
+      "name": "Ex夢幻",
+      "const": "FEAT_ILLUSION",
+      "difference": "Revive 新增：自身因此效果陣亡時，自己的「ATK上昇」「DEF上昇」「MOV上昇」「再生」狀態隨機給予隊伍其他成員（4-生存角色數×1回合）。原版沒有這段。",
+      "status": "unresolved",
+      "change": "沒有改。說明語意不夠明確：每個狀態是各自隨機給一人還是全給同一人、生存數算不算剛陣亡的自己、數值是否沿用，都無法確定。ATK 加值與即死部分和原版相同，引擎會算對。",
+      "verified_by_run": false
+     },
+     {
+      "feat_no": 179,
+      "feat_ids": [
+       629
+      ],
+      "name": "命運的鐵門",
+      "const": "FEAT_IRONGATE_OF_FATE",
+      "difference": "殺戮狀態時的回復量：原版3HP，Revive 2HP。",
+      "status": "fixed_pow",
+      "change": "pow_b11.json 寫入 {\"629\": 2}。實跑（角色卡337，殺戮中）：HP 9 變 11。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 179,
+      "feat_ids": [
+       631
+      ],
+      "name": "Ex命運的鐵門",
+      "const": "FEAT_IRONGATE_OF_FATE",
+      "difference": "原版：HP最低者即死，殺戮狀態時回復5HP。Revive：無條件HP+2；殺戮狀態時吸收對手HP 2（不會使對手HP歸0）；然後才讓自己以外HP最低者即死。",
+      "status": "fixed_code",
+      "change": "use_irongate_of_fate_feat_damage：USE_REVIVE 且 id 631 時，先 healed_event(2)，殺戮中再對場上對手造成 min(2, HP-1) 固定傷害並回復同值，之後才做即死判定，並跳過原本的 pow 回復。順序照說明排列，所以吸收會影響「HP最低」的判定。實跑：殺戮中己方 9 變 13、對手 7 變 5、後排HP3即死；非殺戮己方 9 變 11、對手不變。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 182,
+      "feat_ids": [
+       638
+      ],
+      "name": "『夢』",
+      "const": "FEAT_DREAM",
+      "difference": "原版：ATK+對手出牌數×3。Revive（只有 id 638）：ATK+(對手出牌數-1)×3，對手沒出牌時不加。639、640 的說明沒變，仍是 ×4、×5。",
+      "status": "fixed_code",
+      "change": "use_dream_feat：USE_REVIVE 且 id 638 時，張數改為 max(n-1, 0)。實跑：對手出1張加0、出2張加3；639 不受影響。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 183,
+      "feat_ids": [
+       641
+      ],
+      "name": "『萬物主宰』",
+      "const": "FEAT_ONE_ABOVE_ALL",
+      "difference": "自傷：原版為最大HP一半（捨去），Revive 為最大HP一半（尾數進位）。最大HP為奇數時多1點。",
+      "status": "fixed_code",
+      "change": "use_one_above_all_feat：USE_REVIVE 時自傷改為 (最大HP+1)//2。實跑：最大HP 9 的角色受5傷害（原版4）。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 183,
+      "feat_ids": [
+       643
+      ],
+      "name": "Ex『萬物主宰』",
+      "const": "FEAT_ONE_ABOVE_ALL",
+      "difference": "原版：奪取對手全部手牌，自傷為最大HP一半。Revive：奪取全部手牌，自傷固定5，並回收對手丟出的牌中數字最大的一張。",
+      "status": "unresolved",
+      "change": "只修了一半。自傷固定5已改（USE_REVIVE 且 id 643；實跑最大HP 12 的角色受5傷害）。「回收對手丟出的牌中數字最大的一張」沒有實作：技能在 determine_move_phase 之後才觸發，那時對手的移動牌已被 move_phase_init 丟進墓地，要在對手 move_phase_init_event 之前加新的事件掛勾（generated/rules.py，屬引擎核心）才拿得到。另外「數字最大」是看正面還是兩面取大也不明確。影響：沙盒會少算己方多拿的一張手牌。",
+      "verified_by_run": true
+     }
+    ]
+   },
+   "verify": {
+    "tests": "python3 -m ulbot.engine.porting.testkit tests/test_b11.py → 47 passed, 0 failed（與修改前相同）。Revive 模式另以純 Python 情境實跑驗證，腳本在 /private/tmp/claude-501/-Users-brucechuang-unlight/96cc1760-5d93-476c-8088-8545e40f6ebe/scratchpad/b11_review_c.py（另重跑了對方的 b11_revive_check.py）。本次只改了 /Users/brucechuang/unlight/ulbot/engine/ported/b11.py（Ex『萬物主宰』回收牌），pow_b11.json 未動。",
+    "reviews": [
+     {
+      "feat_no": 164,
+      "verdict": "correct",
+      "note": "Ex漆黑太陽(571)：分支只在 USE_REVIVE 且 id 571 時進入，原版路徑不變。實跑：HP6 時自傷停在4、對手受4（無加成）；HP8 以上時自傷4、對手受6。「HP 8 以上」以自傷前判定是推定，說明沒寫，維持對方做法。"
+     },
+     {
+      "feat_no": 167,
+      "verdict": "correct",
+      "note": "洋地黃(578/579/580)：Ex 判斷仍靠 pow==9，Revive 的 pow 沒被覆寫（6/7/9），判斷有效。實跑：對怪物 +2、對玩家角色 +1、Ex 對玩家角色 +2。怪物判定用原版 CSV 的 kind（1/6/7/11），Revive 資料只覆寫 HP/ATK/DEF，所以 kind 可用。"
+     },
+     {
+      "feat_no": 168,
+      "verdict": "correct",
+      "note": "Ex迷迭香(583)：實跑己方12對[場上3, 後排4] → 己方4、後排9（受最大HP上限）；場上角色最高時走原邏輯。同值優先場上角色（推定）。小缺口：目標是後排時沒有經過 attribute_damage，所以後排若有不死2狀態、或己方有即死防護時不會套用那些例外；屬罕見情況，未改。"
+     },
+     {
+      "feat_no": 172,
+      "verdict": "still_unresolved",
+      "note": "Ex夢幻(595)：維持未解決。陣亡時把 ATK上昇/DEF上昇/MOV上昇/再生 隨機分給隊友，說明沒寫每個狀態各自抽人還是全給同一人、數值是否沿用、「生存角色數」含不含自己，而且是隨機結果，沙盒本來就無法和伺服器一致。只在使用者自己是隊伍HP最低時才有影響；ATK 加值與即死部分引擎算得對。另：595 的 pow 5 仍會加進 ATK（原版也是說明沒寫但程式有加），Revive 說明無法判斷是否保留，未動。"
+     },
+     {
+      "feat_no": 179,
+      "verdict": "correct",
+      "note": "命運的鐵門(629)：pow_b11.json {\"629\": 2} 正確，程式沒有用 pow 分辨等級，覆寫不影響其他判斷。Ex(631)：先 HP+2，殺戮中吸收 min(2, 對手HP-1)，再做即死，並跳過原本的 pow 回復；實跑殺戮中己方 +4、對手 7 變 5、後排HP3即死，非殺戮只 +2。原版路徑（rv_ex=False）與改前相同。"
+     },
+     {
+      "feat_no": 182,
+      "verdict": "correct",
+      "note": "『夢』(638)：USE_REVIVE 且 id 638 時張數改為 max(n-1,0)。實跑對手出1張加0、出2張加3；639 仍是 ×4 全額。"
+     },
+     {
+      "feat_no": 183,
+      "verdict": "resolved_now",
+      "note": "『萬物主宰』(641) 尾數進位、Ex(643) 自傷固定5 都正確。Ex 的「回收對手丟出的牌中數字最大的一張」已在 b11.py 內補上，不需動引擎核心：check_one_above_all_feat 在 USE_REVIVE 且 id 643 時，於對手的 move_phase_init_event 之前掛一個只做記錄的 hook（新函式 rv_one_above_all_keep_foe_table），記下對手移動階段丟出的牌；use_one_above_all_feat 自傷後把其中一張從墓地取回手牌。「丟出的牌」對照其他 Revive 說明（B.P.A、讚嘆外套）確認是指打到場上的牌。推定的部分：「數字最大」比照 Ex叫化盛宴(b12) 用兩面取大、同值取後出的那張；手牌張數一定正確，同值時取回哪一張可能和遊戲不同。實跑：對手出 31、35 兩張，己方奪走手牌 3 張並取回 35；對手沒出牌時不取回；641 不受影響。原版模式不會掛 hook。"
+     }
+    ],
+    "missed": []
+   }
+  },
+  {
+   "file": "b12",
+   "audit": {
+    "tests_before": "66 passed, 0 failed",
+    "tests_after": "66 passed, 0 failed",
+    "wording_only": 4,
+    "findings": [
+     {
+      "feat_no": 186,
+      "feat_ids": [
+       652,
+       653
+      ],
+      "name": "原子之心",
+      "const": "FEAT_ATOM_HEART",
+      "difference": "原版普通版有 DEF+1 / DEF+2；Revive 的說明只剩「使對戰對手的必殺技效果全部無效」，沒有 DEF 加值（Ex 654 仍是 DEF+3，未變）。",
+      "status": "fixed_pow",
+      "change": "在 ulbot/engine/porting/revive_audit/pow_b12.json 寫入 652→0、653→0。use_atom_heart_feat 直接加 pow，程式裡沒有用 pow 分辨等級，不需改程式。同 feat_no 的 1705-1707 不在清單內，未動。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 194,
+      "feat_ids": [
+       678,
+       679,
+       680
+      ],
+      "name": "紅蓮車輪 / Ex紅蓮車輪",
+      "const": "FEAT_RED_WHEEL",
+      "difference": "原版自己的「能力降低」固定 +1；Revive 改為 +1~2（隨機）。Ex 的發動條件變更已由 revive_cond 自動處理。",
+      "status": "fixed_code",
+      "change": "use_red_wheel_feat_damage：USE_REVIVE 時 add = 1 + ev.rand(2)，呼叫 _state_down_add(ev, add, add)；原版仍是 (1, 1)。說明沒寫機率，1 和 2 各半是我的假設；會多消耗一次亂數。實跑 4 個 seed，回合數出現 1 與 2。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 198,
+      "feat_ids": [
+       690,
+       691,
+       692
+      ],
+      "name": "時間爆彈 / Ex時間爆彈",
+      "const": "FEAT_TIME_BOMB",
+      "difference": "質數回合的固定傷害：普通版原版 3 點、Revive 2 點；Ex 原版 4 點、Revive 3 點。ATK 加值（6/7，Ex 7 且質數回合再 +4）不變。",
+      "status": "fixed_code",
+      "change": "finish_time_bomb_feat：USE_REVIVE 時 d -= 1。pow 沒有覆寫，原有的 pow == 11 / pow > 7 的 Ex 判斷仍有效。實跑第 2 回合：690 對 HP7 的對手剩 5，692 剩 4。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 199,
+      "feat_ids": [
+       695
+      ],
+      "name": "Ex夜幕時分",
+      "const": "FEAT_IN_THE_EVENING",
+      "difference": "Revive 的 Ex 版在回復 HP 之外，新增「解除隊伍內的1個輕度負面狀態」。發動條件 W*1→W*3 已自動處理。",
+      "status": "fixed_code",
+      "change": "finish_in_the_evening_feat：USE_REVIVE 且 feat_id == 695 時呼叫新增的 _revive_cure_one_light_status。「輕度負面狀態」的範圍與選取順序是推定的：比照原版惡意贈禮（chara_card.rb 20836 BAD_STATUS_REVOVARE，註解寫明是輕度負面狀態）——移動降低/束縛優先，其次麻痺/ATK降/DEF降/毒/封印/黑暗，再來狂暴/石化；出場角色優先，只解除一個。清單已複製進 b12.py，沒有引用 b18。實跑：同時有麻痺和束縛時解除束縛、麻痺保留；普通版 693 不解除。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 200,
+      "feat_ids": [
+       1401,
+       1402,
+       1403
+      ],
+      "name": "落花星",
+      "const": "FEAT_FINAL_WALTZ",
+      "difference": "「自壞」回合數：原版 4/3/2，Revive 5/4/3。對手已處於「自壞」時，原版縮短 3 回合，Revive 只縮短 1 回合。終局的圓舞曲 696-698 只有用字差異，行為不變。",
+      "status": "fixed_pow",
+      "change": "pow_b12.json 寫入 1401→5、1402→4、1403→3。另改程式 use_final_waltz_feat_damage：USE_REVIVE 且 feat_id 在 (1401, 1402, 1403) 且對手已自壞時，剩餘 <= 1 直接觸發死亡，否則只減 1。用 feat_id 判斷，因為覆寫後的 pow 5 會和 697/698 重疊。實跑：新上自壞為 5 回合；已有 4 只減 1；剩 1 時對手死亡；698 仍然減 3。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 203,
+      "feat_ids": [
+       707
+      ],
+      "name": "Ex恩仇的鎮魂曲",
+      "const": "FEAT_REQUIEM_OF_REVENGE",
+      "difference": "第 18 回合的全體傷害：原版 10 點，Revive 9 點。Revive 另新增「攻擊結束後，給予對戰對手猛毒（1回合）」。發動條件 E3+→E2+ 已自動處理。普通版 705 沒有差異。",
+      "status": "fixed_pow",
+      "change": "pow_b12.json 寫入 707→9（ATK+5 寫死在程式裡，不受影響）。另改程式 finish_requiem_of_revenge_feat：USE_REVIVE 且 feat_id == 707 時對對手 set_state(STATE_POISON2, 1, 1) 並送出 on_buff_event。時機是近似的：這個檔案只有 determine_battle_point_phase 後的掛點，猛毒在傷害計算前就掛上，而不是說明寫的「攻擊結束後」；要完全對齊得在 generated/rules.py 新增事件掛點，超出本檔範圍。實跑：回合結束時對手有猛毒 1 回合；第 18 回合對手全體受到傷害。",
+      "verified_by_run": true
+     }
+    ]
+   },
+   "verify": {
+    "tests": "python3 -m ulbot.engine.porting.testkit tests/test_b12.py → 66 passed, 0 failed（與修改前相同）。複核沒有改動 /Users/brucechuang/unlight/ulbot/engine/ported/b12.py 和 /Users/brucechuang/unlight/ulbot/engine/porting/revive_audit/pow_b12.json。Revive 模式的情境腳本：/private/tmp/claude-501/-Users-brucechuang-unlight/96cc1760-5d93-476c-8088-8545e40f6ebe/scratchpad/b12_review.py 與 /private/tmp/claude-501/-Users-brucechuang-unlight/96cc1760-5d93-476c-8088-8545e40f6ebe/scratchpad/b12_review2.py。",
+    "reviews": [
+     {
+      "feat_no": 186,
+      "verdict": "correct",
+      "note": "652/653 的 Revive 說明確實沒有 DEF 加值，pow 覆寫為 0 正確。use_atom_heart_feat 只做 tmp_power += pow，沒有用 pow 分辨等級。實跑：652 的防禦值 = 基本 8 + 盾牌 3 = 11，沒有額外加值；Ex 654 仍然 +3。同 feat_no 的 1705-1707 不在清單內，維持原 pow。"
+     },
+     {
+      "feat_no": 194,
+      "verdict": "correct",
+      "note": "說明「自己的能力降低 +1~2」，程式在 USE_REVIVE 下 add = 1 + rand(2)，原版分支仍是 (1, 1)。實跑 4 個 seed 出現 1 與 2；已有能力降低 3 回合時累加為 5。各半機率是假設，說明沒寫；Revive 模式多消耗一次亂數，不影響原版。ATK 加值 12/13/18 未變。"
+     },
+     {
+      "feat_no": 198,
+      "verdict": "correct",
+      "note": "質數回合固定傷害在 USE_REVIVE 下減 1（普通 2、Ex 3），符合說明。pow 未覆寫，pow == 11 與 pow > 7 的 Ex 判斷仍有效。實跑第 2 回合：690 讓 HP7 的對手剩 5，692 剩 4，Ex 的 ATK+7 再 +4 正常。"
+     },
+     {
+      "feat_no": 199,
+      "verdict": "correct",
+      "note": "只有 695 會解除狀態，693 不會（實跑確認）。「輕度負面狀態」的範圍是推定，但依據合理：Revive 的惡意贈禮（1202/1203）說明用了完全相同的措辭「隊伍內的1個輕度負面狀態」，程式的清單、分層洗牌、出場角色優先、只處理一個，都和原版 Ruby use_renovate_atrandom_feat_damage 的平常分支一致。實跑：同時有束縛和麻痺時解除束縛、麻痺保留。若實戰核對發現解除的狀態種類不同，要回頭調整 REVIVE_LIGHT_BAD_STATUS。"
+     },
+     {
+      "feat_no": 200,
+      "verdict": "correct",
+      "note": "1401/1402/1403 的 pow 覆寫 5/4/3 符合說明；已自壞時只縮短 1 回合。用 feat_id 判斷是必要的，因為覆寫後的 pow 5 與 697/698 重疊。實跑：新上自壞為 5 回合（1403 為 3）；已有時只減 1；剩 1 時直接死亡；698 仍然縮短 3。Revive 分支沒有處理 status_update 為 False 的 Raid 情形，沙盒用不到，可接受。696-698 行為未變。"
+     },
+     {
+      "feat_no": 203,
+      "verdict": "correct",
+      "note": "707 的 pow 覆寫 9 正確，ATK+5 寫死不受影響；猛毒 1 回合只對 707 生效，705 不受影響（實跑第 18 回合 705 仍是 5 點）。實跑：回合結束時對手有猛毒 [1,1]；第 18 回合 HP 7 和 9 的對手全滅，這個情境分不出 9 點和 10 點，9 點是從 db 的 pow 確認的。時機仍是近似：猛毒在 determine_battle_point_phase 之後、傷害計算之前就掛上，不是說明寫的「攻擊結束後」。猛毒本身在之後的狀態更新才作用，一般情況結果相同；只有對手有依賴自身狀態的技能或被動時才可能有差。要完全對齊得在 generated/rules.py 新增掛點，超出本檔範圍。"
+     }
+    ],
+    "missed": []
+   }
+  },
+  {
+   "file": "b13",
+   "audit": {
+    "tests_before": "56 passed, 0 failed",
+    "tests_after": "56 passed, 0 failed",
+    "wording_only": 10,
+    "findings": [
+     {
+      "feat_no": 207,
+      "feat_ids": [
+       719
+      ],
+      "name": "Ex秘密苦藥",
+      "const": "FEAT_SECRET_MEDICINE",
+      "difference": "原版：回復其他隊友 20HP。Revive：回復 10HP，成長狀態（美味牛奶發動中）時額外回復 3HP（共 13），手牌上限 +1 不變。",
+      "status": "fixed_code",
+      "change": "pow_b13.json 寫入 719 -> 10；finish_secret_medicine_feat 在 USE_REVIVE 且技能 id 為 719、FEAT_DELICIOUS_MILK 發動中時回復量 +3。「額外回復3HP」的對象說明沒寫明，因自己會死亡，解讀為隊友回復量 +3。實跑：無成長狀態回復 10；成長狀態回復 13（成長狀態是在腳本裡強制開啟的，因為同一回合湊不出 6 張牌，不是實際打出美味牛奶）。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 214,
+      "feat_ids": [
+       732
+      ],
+      "name": "Ex祝善之意",
+      "const": "FEAT_GOOD_WILL",
+      "difference": "原版：DEF+4，棍術防禦狀態時回復 3HP。Revive：DEF+4 不變，回復量改為 2HP。",
+      "status": "fixed_code",
+      "change": "finish_good_will_feat：USE_REVIVE 且技能 id 為 732 時回復量固定為 2。不能用 pow 覆寫，因為 DEF 加值是 pow+1，改 pow 會讓 DEF 變成 +3。實跑角色 419（棍術防禦狀態）：healed_event(2)。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 215,
+      "feat_ids": [
+       735
+      ],
+      "name": "Ex極致復仇",
+      "const": "FEAT_GREAT_VENGEANCE",
+      "difference": "原版：ATK+12，棍術攻擊狀態時對手隊伍隨機一人受同值傷害。Revive：ATK+9（已由 revive_pow 處理），棍術攻擊狀態時攻擊力再追加「自身隊伍死亡角色數 x2」。",
+      "status": "fixed_code",
+      "change": "use_great_vengeance_feat：USE_REVIVE、技能 id 為 735、棍術攻擊狀態時 tmp_power 加上 2 x 己方 HP<=0 的角色數。Revive 下普通版 733 與 Ex 版 735 的 pow 都是 9，所以用技能 id 分辨。實跑角色 420：死亡 0/1/2 人時攻擊力為 56/60/64。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 216,
+      "feat_ids": [
+       738
+      ],
+      "name": "Ex無縫天衣",
+      "const": "FEAT_INNOCENT_SOUL",
+      "difference": "原版：HP-3、抽 5 張。Revive：另外新增「光彩陸離發動時，移動力+1」。",
+      "status": "fixed_code",
+      "change": "finish_innocent_soul_feat 在 USE_REVIVE 且技能 id 為 738 時記下回合數（ev.revive_innocent_soul_turn）；use_infallible_deed_feat（同檔，feat 217）在 USE_REVIVE 且同回合有記號時 tmp_power 再 +1。用回合記號是因為無縫天衣的 feats_enable 在移動力計算前就被清掉。解讀為「同一回合兩個技能都發動時」移動力 +1。實跑角色 428：Ex光彩陸離移動力 2 變 3，並強制對手換角。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 227,
+      "feat_ids": [
+       771
+      ],
+      "name": "Ex幸福的理由",
+      "const": "FEAT_FORTUNATE_REASON",
+      "difference": "原版：手牌上限 -1（上限大於 1 時），之後 4 回合事件卡變機會5。Revive：手牌上限 4 張以上時才 -1，機會5 改為 3 回合。",
+      "status": "fixed_code",
+      "change": "pow_b13.json 寫入 771 -> 3；finish_fortunate_reason_feat 在 USE_REVIVE 且技能 id 為 771 時，上限 >=4 才減 1（原版條件 >1 改寫成等價的 >=2，行為不變）。實跑角色 450：replace_event_cards 的張數為 3，之後連續 3 回合抽到機會5；手牌上限的 4 張門檻只靠讀程式確認，沒有跑到上限 3 的邊界情境。",
+      "verified_by_run": true
+     }
+    ]
+   },
+   "verify": {
+    "tests": "複核並小改後重跑 `python3 -m ulbot.engine.porting.testkit tests/test_b13.py`：56 passed, 0 failed（與修改前相同）。Revive 模式的驗證腳本在 /private/tmp/claude-501/-Users-brucechuang-unlight/96cc1760-5d93-476c-8088-8545e40f6ebe/scratchpad/b13_review.py、/private/tmp/claude-501/-Users-brucechuang-unlight/96cc1760-5d93-476c-8088-8545e40f6ebe/scratchpad/b13_review2.py、/private/tmp/claude-501/-Users-brucechuang-unlight/96cc1760-5d93-476c-8088-8545e40f6ebe/scratchpad/b13_review3.py（執行時要加 PYTHONPATH=/Users/brucechuang/unlight）。",
+    "reviews": [
+     {
+      "feat_no": 207,
+      "verdict": "correct",
+      "note": "Ex秘密苦藥(719)：pow 覆寫 20->10，成長狀態（FEAT_DELICIOUS_MILK 發動中，和原版判斷手牌上限 +1 用的是同一個旗標）時回復量 +3，分支在 USE_REVIVE 且 id==719 之下；普通版 717 不受影響。實跑角色 410：無成長狀態 party_healed_event(1, 10)，成長狀態 (1, 13)。成長狀態是腳本強制開啟的，不是實際打出美味牛奶。「額外回復3HP」的對象說明沒寫，自己會死亡，解讀為隊友回復量 +3 合理，但仍是解讀。"
+     },
+     {
+      "feat_no": 214,
+      "verdict": "correct",
+      "note": "Ex祝善之意(732)：USE_REVIVE 且 id==732 時回復量固定 2，DEF 仍是 pow+1=4。不用 pow 覆寫是對的，否則 DEF 會變 +3。對方的腳本實跑角色 419（棍術防禦狀態）：healed_event(2)。730/731 與原版路徑不變。"
+     },
+     {
+      "feat_no": 215,
+      "verdict": "correct",
+      "note": "Ex極致復仇(735)：USE_REVIVE、id==735、棍術攻擊狀態（status[STICK] 回合>0 且值==1）時 tmp_power 加 2 x 己方 HP<=0 的角色數。普通版 733 在 Revive 下 pow 也是 9，用 id 分辨正確；隨機一人同值傷害的部分說明沒變，程式也沒動。實跑角色 420：死亡 0 人攻擊力 56、死亡 2 人 64。死亡 1 人的 60 我沒有重看輸出，沿用對方的數字。"
+     },
+     {
+      "feat_no": 216,
+      "verdict": "correct",
+      "note": "Ex無縫天衣(738)：finish 時記下回合數，同回合 use_infallible_deed_feat 再 +1，兩處都在 USE_REVIVE 下。實跑角色 428：同回合 738+741 時移動力 3 並強制對手換角；第 1 回合 738、第 2 回合單獨 741 時移動力仍是 2，不會跨回合殘留。「光彩陸離發動時，移動力+1」解讀為同回合兩技能都發動；另一種讀法（只要持有 Ex無縫天衣，光彩陸離就永遠 +1）無法從說明排除，實戰核對若不一致要回頭看這裡。"
+     },
+     {
+      "feat_no": 227,
+      "verdict": "correct",
+      "note": "Ex幸福的理由(771)：pow 覆寫 4->3（機會5 三回合），手牌上限門檻在 USE_REVIVE 且 id==771 時為 >=4，否則 >=2（與原版 >1 等價）。對方沒跑到的邊界我補跑了：強制手牌上限 5->4、4->3、3->3、2->2、1->1，符合「4張以上時減1」。feat 227 沒有用 pow 分辨等級的程式，覆寫不影響其他判斷。"
+     },
+     {
+      "feat_no": 212,
+      "verdict": "corrected",
+      "note": "無上之怒不在對方回報內，是先前改的。use_ferreous_anger_feat_damage 用 `_pow(...) in (10, 6)` 判斷 Ex，其中 6 沒有包在 USE_REVIVE 下。原版 feat 212 的 pow 只有 7/8/10，所以行為沒差，但不符合硬性規則，改成 `== (6 if _db.USE_REVIVE else 10)`。Revive 實跑角色 417(726)：無棍術攻擊力 22；棍術攻擊狀態 52，並解除對手中毒；棍術防禦狀態解除自身中毒。724/725/726 三個等級的說明都是「ATK再+4」，不分等級加 4 正確。"
+     }
+    ],
+    "missed": [
+     "沒有發現漏掉的效果差異。清單 16 個 feat_no 中對方沒回報的 11 個（208、209、210、212、213、217、218、219、221、224、229）逐條對過說明，除了 212（已處理）以外都只有用字或標點不同。221 Ex 的 pow==10 與 229 Ex 的 pow==6 在 Revive 下 pow 沒變，等級判斷仍有效。",
+     "b13.py 裡不在清單上的 feat 211、220、222、223、225、226、228 也對過原版與 data/revive/Feats.json 的說明，效果文字相同；225 的 pow==10、226 的 pow==2 判斷在 Revive 下仍有效。",
+     "Ex污濁的嘆息(756) 的 Revive 發動條件格式特殊（require 的 type 是 [0,1]、quantity 3、num 2），仍沿用原版條件。這屬於條件轉換，不在這個檔案能處理的範圍，是已知的未解項目。"
+    ]
+   }
+  },
+  {
+   "file": "b14",
+   "audit": {
+    "tests_before": "34 passed, 0 failed",
+    "tests_after": "34 passed, 0 failed",
+    "wording_only": 8,
+    "findings": [
+     {
+      "feat_no": 231,
+      "const": "FEAT_WIL_NUM",
+      "feat_ids": [
+       781,
+       783
+      ],
+      "name": "Wil-846 / Ex Wil-846",
+      "difference": "普通版(781)：直接傷害由 2 點改為 1 點。Ex 版(783)：原版程式實際造成 3 點（pow=3），Revive 說明為 2 點；且原版把雙方所有 ATK/DEF/MOV 上昇與下降狀態都變為強度 9，Revive 只把自己的「上昇」與對手的「下降」變為 9（自己的下降、對手的上昇不再被強化）。",
+      "status": "fixed_code",
+      "change": "pow 覆寫檔 pow_b14.json 寫入 {\"781\":1,\"783\":2}。finish_wil_num_feat 在 _db.USE_REVIVE 且 feat id == 783 時，自己只處理 _WIL_NUM_UP_STATES（ATK/DEF/MOV 上昇），對手只處理下降狀態。未確定之處：Ex 說明寫「2點傷害」而非「直接傷害」，仍照原實作當作直接傷害處理。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 242,
+      "const": "FEAT_CLAIOMH_SOLAIS",
+      "feat_ids": [
+       825
+      ],
+      "name": "Ex渦騎劍閃",
+      "difference": "Revive 的 Ex 版 ATK+11（原版 +16），每張劍卡 +5（原版 pow=16 時程式實際為每張 +6）；新增效果：對手為「咒縛」狀態時，每張劍卡再 +1。",
+      "status": "fixed_code",
+      "change": "pow 11 已由既有覆寫處理，(11//8+4)=5 自動符合每張 +5。use_claiomh_solais_feat 在 _db.USE_REVIVE 且 feat id == 825 且對手 STATE_BIND 有效時，再加上劍卡張數。實跑：2 張劍卡，無咒縛 ATK 37、有咒縛 ATK 39。「劍卡攻擊力再+1」解讀為每張劍卡 +1。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 246,
+      "const": "FEAT_SILVER_BULLET",
+      "feat_ids": [
+       837
+      ],
+      "name": "Ex哀切的殘光",
+      "difference": "Ex 版「不死」由 3 回合改為 2 回合；新增：使用時若自己已是「不死」狀態，HP-3 不會使 HP 歸 0（最多扣到剩 1）。",
+      "status": "fixed_code",
+      "change": "pow_b14.json 寫入 {\"837\":2}（回合數）。finish_silver_bullet_feat 在 _db.USE_REVIVE 且 feat id == 837 且使用前 STATE_UNDEAD 有效時，自傷改為 min(3, HP-1)，為 0 時不呼叫 damaged_event。實跑：不死中 HP2 使用後剩 1；非不死 HP2 使用仍死亡。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 249,
+      "const": "FEAT_SHEEP_SONG",
+      "feat_ids": [
+       844
+      ],
+      "name": "Ex徬徨夢羽",
+      "difference": "Ex 版低機率使對手骰數變為 0 時，原版完全回復自己 HP，Revive 改為只回復 HP3。",
+      "status": "fixed_code",
+      "change": "finish_sheep_song_feat 在 pw > 4 且骰數歸 0 的分支，_db.USE_REVIVE 時改為 healed_event(3)。實跑 299 個亂數種子：約 9.4% 觸發，觸發時 HP 多回 3 而非回滿。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 250,
+      "const": "FEAT_DREAM_OF_OVUERYA",
+      "feat_ids": [
+       847
+      ],
+      "name": "Ex綿羊幻夢",
+      "difference": "原版 Ex：抽 2 張，HP 4 以上抽 4 張。Revive Ex：抽「提出卡牌數」張（上限 4），HP 4 以上再多抽 2 張（最多 6 張）；HP-1 不變。",
+      "status": "fixed_code",
+      "change": "finish_dream_of_ovuerya_feat 在 _db.USE_REVIVE 且 feat id == 847 時，draw = min(len(owner.table), 4)，HP >= pow 再 +2。實跑：出 2 張抽 4、出 3 張抽 5、出 5 張抽 6、HP3 出 3 張抽 3。未處理：說明最後一句「此效果不會使自己HP低於0」語意不明（字面上無效果；若意思是 HP1 時不會致死則引擎仍會判定死亡），採保守做法維持原本 HP-1 可致死。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 253,
+      "const": "FEAT_BLACK_ARTS",
+      "feat_ids": [
+       858
+      ],
+      "name": "Ex超越者的邪法",
+      "difference": "Ex 版 DEF+7 改為 DEF+6。pow 覆寫成 6 後，原程式用 pow == 7 判斷 Ex 的地方失效，阻止換角機率會從 (50+10×詛咒)% 掉回 (50+5×詛咒)%。",
+      "status": "fixed_code",
+      "change": "finish_black_arts_feat 在 _db.USE_REVIVE 時改以 pow >= 6 判斷 Ex（alpha=10）。實跑 300 個種子、詛咒 3：Ex 阻止換角約 78%（預期 80%），普通版約 64%（預期 65%）；DEF 上昇強度為 6。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 254,
+      "const": "FEAT_BLASPHEMY_CURSE",
+      "feat_ids": [
+       861
+      ],
+      "name": "Ex冒瀆的詛咒",
+      "difference": "原版 Ex 造成詛咒值傷害並回復後，完全解除對手的「詛咒」；Revive Ex 改為只讓「詛咒」減少 2。",
+      "status": "fixed_code",
+      "change": "use_blasphemy_curse_feat_damage 在 _db.USE_REVIVE 且 feat id == 861 且詛咒 > 2 時，詛咒值改為減 2 並送 on_buff_event；詛咒 2 以下仍照原本解除。實跑：詛咒 5 → 傷害 5、回復 5、剩詛咒 3；詛咒 2 → 解除。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 255,
+      "const": "FEAT_END_OF_END",
+      "feat_ids": [
+       864
+      ],
+      "name": "Ex終焉之果",
+      "difference": "Revive 說明 Ex 版為「對手詛咒數量×6」的攻擊力，但引擎（忠實移植原版 Ruby）不分普通/Ex 一律 ×5。原版說明同樣寫 ×6，所以這不是 Revive 改動造成的文字差異，而是原版程式與說明本來就不一致。",
+      "status": "unresolved",
+      "change": "未修改。無法確定 Revive 是否已把程式修成符合說明的 ×6，還是沿用原版程式的 ×5。若要改，只需在 use_end_of_end_feat 於 USE_REVIVE 且 feat id == 864 時改用 ×6；建議以實戰核對（對手有詛咒時的 ATK 數字）確認後再改。",
+      "verified_by_run": false
+     }
+    ]
+   },
+   "verify": {
+    "tests": "python3 -m ulbot.engine.porting.testkit tests/test_b14.py：34 passed, 0 failed（複核修改後重跑，與修改前相同）。Revive 模式另以純 Python 情境實跑 231/242/246/249/250/253/254/255，結果見各項 note。複核腳本：/private/tmp/claude-501/-Users-brucechuang-unlight/96cc1760-5d93-476c-8088-8545e40f6ebe/scratchpad/b14_review.py、/private/tmp/claude-501/-Users-brucechuang-unlight/96cc1760-5d93-476c-8088-8545e40f6ebe/scratchpad/b14_review2.py。修改的檔案只有 /Users/brucechuang/unlight/ulbot/engine/ported/b14.py。",
+    "reviews": [
+     {
+      "feat_no": 231,
+      "verdict": "correct",
+      "note": "實跑確認：781 對手 HP 7→6（1 點）；783 對手 HP 7→5（2 點），自己 ATK上昇 變 9、自己 DEF下降 維持 2，對手 DEF下降 變 9、對手 ATK上昇 維持 2。普通版仍強化雙方全部狀態。pow 覆寫 781→1、783→2 沒有影響其他判斷（此技能不用 pow 分辨 Ex）。Ex 的 2 點仍當直接傷害處理（說明只寫「傷害」），這點無法由說明確認。"
+     },
+     {
+      "feat_no": 242,
+      "verdict": "correct",
+      "note": "pow 11 時 (11//8+4)=5，符合每張劍卡 ×5；實跑 2 張劍卡，無咒縛 ATK 37、有咒縛 39。「劍卡攻擊力再+1」採每張劍卡 +1 的解讀（另一種讀法是固定 +1），以說明文字看每張 +1 較合理，但實戰核對時值得留意。分支限定 feat id 825 且 USE_REVIVE。"
+     },
+     {
+      "feat_no": 246,
+      "verdict": "correct",
+      "note": "實跑：已不死、HP3 使用後剩 1；非不死、HP3 使用後死亡；已不死、HP 足夠時照扣 3。不死回合數為 2（pow 覆寫 837→2，pow 只用作回合數）。「不死狀態時」採「使用前已是不死」的解讀；技能本身是先扣血再給不死，所以第一次使用仍可能致死，這是解讀而非說明明寫的。"
+     },
+     {
+      "feat_no": 249,
+      "verdict": "correct",
+      "note": "分支在 pw > 4（只有 Ex 844 的 pow 5）且骰數歸 0 時才進入；實跑 299 個種子，28 次觸發，觸發時 HP 多回 3（5→8）而非回滿。USE_REVIVE=False 時走原本的完全回復。"
+     },
+     {
+      "feat_no": 250,
+      "verdict": "correct",
+      "note": "實跑：出 2 張抽 4、出 3 張抽 5、出 5 張抽 6、HP3 出 3 張抽 3，HP-1 不變。HP 判斷沿用原本順序（扣血前）。「此效果不會使自己HP低於0」仍未處理：字面上無效果，若實際意思是 HP1 時不致死，引擎目前仍會判死。"
+     },
+     {
+      "feat_no": 253,
+      "verdict": "corrected",
+      "note": "原修正在 USE_REVIVE 下用 pow >= 6 判斷 Ex，會把同 feat_no 的非 Ex 技能 1716（pow 6、條件 LMS:D1）也當成 Ex（alpha 10）。1716 目前沒有角色卡使用、也不在遊戲的技能表裡，所以不影響現有對戰，但判斷不精確。已改為 USE_REVIVE 且 feat id == 858 時 alpha=10，其餘維持原本的 pow == 7 判斷。實跑 300 個種子、詛咒 3：Ex 對手成功換角 65 次（阻止約 78%，預期 80%），普通版 109 次（阻止約 64%，預期 65%）；DEF 上昇強度 6。"
+     },
+     {
+      "feat_no": 254,
+      "verdict": "correct",
+      "note": "實跑：詛咒 5 → 對手受 5 點、自己回 5、剩詛咒 3；詛咒 2 → 解除。傷害與回復用的是減少前的詛咒值。限定 feat id 861 且 USE_REVIVE。"
+     },
+     {
+      "feat_no": 255,
+      "verdict": "resolved_now",
+      "note": "已在 use_end_of_end_feat 加上：USE_REVIVE 且 feat id == 864 時倍率用 6，其餘仍為 5。實跑詛咒 3：Revive Ex ATK 46（28+18）、原版模式 43、普通版 862 兩種模式都是 37。依據：任務指定說明是唯一事實來源；而且 Revive 的說明看起來有對照實際行為修訂過（例如 847 原版說明寫 HP-2、抽 5 張，原版程式是 HP-1、抽 4 張，Revive 說明改成了 HP-1），所以保留 ×6 較可能是實際行為。但這是推論：原版說明同樣寫 ×6 而程式是 ×5，無法排除 Revive 沿用舊程式。若實戰核對（對手有詛咒時的 ATK）顯示 ×5，移除這三行即可。"
+     }
+    ],
+    "missed": [
+     "沒有發現第一輪漏掉的真實差異。抽查了未回報的 230（只有條件不同）、239、240（Ex 咒縛傷害 +1 與程式一致）、241、244（普通版尾數捨去、Ex 進位，對應 pow 0/1 的 (dmg+pow)//2）、245、248、258，以及不在清單內但遊戲有的 243、251、252，說明與程式邏輯都一致。",
+     "範圍限制：清單只收原版與遊戲都有的技能 id。同 feat_no 的其他 id（782、824、836、863、1452 到 1469、1711 到 1722 等，多為怪物或租借卡用）不在遊戲技能表內，沒有 Revive 說明可對照，仍用原版行為。其中 1469（Ex 不死 3 回合）、1722（Ex 終焉之果，原版 ×5）、1457（Ex Wil，3 點）沒有套用 Revive 的 Ex 修正；目前都沒有角色卡使用，不影響對戰。"
+    ]
+   }
+  },
+  {
+   "file": "b15",
+   "audit": {
+    "tests_before": "38 passed, 0 failed",
+    "tests_after": "38 passed, 0 failed",
+    "wording_only": 3,
+    "findings": [
+     {
+      "feat_no": 271,
+      "feat_ids": [
+       911
+      ],
+      "name": "Ex曲惡的安寧",
+      "const": "FEAT_FEAT3",
+      "difference": "原版：超載時回復隊伍全員 2 點 HP，並且無條件「臨界」-1。Revive：Ex 版（911）的「臨界」-1 只在防禦失敗（受到傷害）時才扣；普通版（917）仍是無條件 -1。「隊伍全員」改寫成「自己 + 己方全待機角色」，實際回復對象相同，不算差異。",
+      "status": "fixed_code",
+      "change": "只改 /Users/brucechuang/unlight/ulbot/engine/ported/b15.py。finish_feat3_feat 在 USE_REVIVE 且 feat id 為 911 時不再立即扣「臨界」，改設 ev.feat3_revive_pending。新增 use_feat3_feat_revive_damage，在 damage_phase 之前檢查 duel.tmp_damage > 0 才扣 1。原版規則表沒有 feat3 的 damage_phase hook，所以在 check_feat3_feat 內於 USE_REVIVE 時動態註冊 Rule（做法同 b08 操偶師）。「防禦失敗」我解讀為該次防禦實際受到傷害（tmp_damage > 0）。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 278,
+      "feat_ids": [
+       949
+      ],
+      "name": "Ex蜂巢",
+      "const": "FEAT_BATAFLY_DEF",
+      "difference": "陷阱破壞對手手牌張數：原版 4 張，Revive 3 張。",
+      "status": "fixed_pow",
+      "change": "寫入 /Users/brucechuang/unlight/ulbot/engine/porting/revive_audit/pow_b15.json：{\"949\": 3}。b15.py 的 278 實作沒有用 pow 分辨 Ex 版，覆寫不影響其他判斷。Revive 模式實跑角色 518：陷阱觸發後對手手牌被破壞 3 張。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 278,
+      "feat_ids": [
+       949
+      ],
+      "name": "Ex蜂巢",
+      "const": "FEAT_BATAFLY_DEF",
+      "difference": "陷阱給予的「恐怖」回合數：原版 2 回合，Revive 的 Ex 版 5 回合（普通版 947/948 仍是 2 回合）。",
+      "status": "unresolved",
+      "change": "未解決。回合數寫死在 /Users/brucechuang/unlight/ulbot/engine/ported/b23.py 的 _open_trap（FEAT_BATAFLY_DEF 分支的 set_state(..., 1, 2)），不在我能改的 b15.py。實跑確認 Revive 模式下目前仍只給 2 回合。修法：在 b23.py 的該分支於 USE_REVIVE 且 status[TRAP_STATUS_POW] 來自 feat 949 時改用 5 回合；pow 覆寫後 947 與 949 的 pow 都是 3（948 也是 3），不能靠 pow 分辨，需由 b15.py 的 finish_batafly_def_feat 在 trap_status 多帶一個回合數欄位，b23.py 讀取。b23 不在這次的審核清單（b03–b21）內。",
+      "verified_by_run": true
+     }
+    ]
+   },
+   "verify": {
+    "tests": "python3 -m ulbot.engine.porting.testkit tests/test_b15.py → 38 passed, 0 failed（與修改前相同）。複核期間我沒有改動 /Users/brucechuang/unlight/ulbot/engine/ported/b15.py 或 /Users/brucechuang/unlight/ulbot/engine/porting/revive_audit/pow_b15.json。",
+    "reviews": [
+     {
+      "feat_no": 271,
+      "verdict": "correct",
+      "note": "修正符合說明，未改動。Revive 模式實跑角色 509（Ex曲惡的安寧 911 + 超載 912，起始「臨界」2）：超載且受到 2 點傷害時回合末「臨界」為 2（+1 後 -1），超載且未受傷時為 3（不扣）。普通版 917（角色 505）兩種情況都是 2，仍無條件 -1。未超載時只回自己 2 HP、不動「臨界」。USE_REVIVE=False 時 509/505/510 的結果與原邏輯一致，Revive 分支全在 _db.USE_REVIVE 之下；動態註冊的 hook 由 add_hook 去重，不會重複掛。Revive 資料中 feat_no 271 只有 909/910/911/917，以 id 911 判斷 Ex 版沒有遺漏。兩點保留：(1)「防禦失敗」解讀為 tmp_damage > 0，依據是同角色 Ex不善的信仰 的「防禦成功時」在原版程式是 tmp_damage <= 0，但這仍是解讀；(2) 檢查點在 damage_phase 之前、優先度 0，若對手另有技能也在這個時點改 tmp_damage，先後順序可能影響判定，這種組合沒測。"
+     },
+     {
+      "feat_no": 278,
+      "verdict": "correct",
+      "note": "手牌破壞張數的 pow 覆寫 {\"949\": 3} 正確。Revive 模式下 Feat.pow(949)=3，947=2、948=3 不變；實跑角色 518/519/520，陷阱觸發後對手手牌被破壞 3 張，原版模式仍是 4 張。278 的 pow 只用在陷阱的破壞張數（b15 的 TRAP_STATUS_POW → b23 的 _open_trap），b15/b16/b23 都沒有用它分辨 Ex 版，覆寫沒有副作用。"
+     },
+     {
+      "feat_no": 278,
+      "verdict": "still_unresolved",
+      "note": "Ex蜂巢（949）的「恐怖」5 回合仍未解決，確實無法只在 b15.py 內修好。回合數寫死在 /Users/brucechuang/unlight/ulbot/engine/ported/b23.py 的 _open_trap（FEAT_BATAFLY_DEF 分支的 set_state(..., 1, 2)）。Revive 實跑確認目前仍只給 2 回合（設 2，回合末剩 1）。pow 覆寫後 948 與 949 的 pow 都是 3，b23 無法用 pow 分辨；也不能靠設陷阱者當下的角色判斷，因為可能已換角。建議修法要同時改兩個檔：b15.py 的 finish_batafly_def_feat 在 USE_REVIVE 且 feat id 為 949 時於 trap_status 多帶一個回合數欄位，b23.py 在 USE_REVIVE 下讀該欄位（預設 2）。我沒有先在 b15 加這個欄位，因為單獨加不會生效。"
+     }
+    ],
+    "missed": [
+     "沒有發現對方漏掉的 Revive 差異。我用原版 Feats.csv 與 data/revive/Feats.json 重新比對了 feat_no 260–279 的全部說明，抽查 264 共鳴、265 引流、266 櫻花草、267 血統污染、269 奸佞的鐵鎚、270 不善的信仰、272 超載、276 蛛網、277 蝶舞：都只有標點或用字差異。265 的 W*4 與 272 Ex 的 E2+ 屬於自動處理的發動條件。",
+     "279 蟲笛／Ex蟲笛的說明由 DEF+4 改為 DEF+2，是真實差異，但歸在 b16.json 的清單，不屬於 b15，我沒有處理，請確認 b16 的審核有涵蓋。",
+     "277 Ex蝶舞（952）：原版與 Revive 的說明都寫 ATK 上限 20，但原版 Ruby（chara_card.rb 的 use_batafly_atk_feat）與移植版一律上限 16。這不是 Revive 專屬差異（兩版說明相同），我沒有改；若實戰核對出現 Ex蝶舞 4 張以上時 ATK 不一致，可在 USE_REVIVE 下把 952 的上限改為 20。"
+    ]
+   }
+  },
+  {
+   "file": "b16",
+   "audit": {
+    "tests_before": "58 passed, 0 failed",
+    "tests_after": "58 passed, 0 failed",
+    "wording_only": 4,
+    "findings": [
+     {
+      "feat_no": 279,
+      "feat_ids": [
+       953,
+       955
+      ],
+      "name": "蟲笛 / Ex蟲笛",
+      "const": "FEAT_BATAFLY_SLD",
+      "difference": "原版 DEF+4；Revive 的蟲笛與 Ex蟲笛都改為 DEF+2。無敵領域的回合數（2 / 4）沒有變。Ex 版的發動條件改動（特 1 以上改為特 2 以上）已由 revive_cond 自動處理。",
+      "status": "fixed_code",
+      "change": "/Users/brucechuang/unlight/ulbot/engine/ported/b16.py 的 use_batafly_sld_feat：原本寫死 tmp_power += 4，改為 `2 if _db.USE_REVIVE else 4`。pow 只用於領域回合數，沒有 Ex 判斷受影響。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 289,
+      "feat_ids": [
+       977,
+       985
+      ],
+      "name": "狂舞襲來的氣息",
+      "const": "FEAT_ROAD_OF_UNDERGROUND",
+      "difference": "下次移動階段結束時距離不變的直接傷害：feat 977 原版 6 點，Revive 4 點；feat 985 原版 4 點，Revive 6 點（981 維持 5 點）。麻痺 1 回合不變。清單的 revive_pow 是 null，所以引擎原本仍用原版數值。",
+      "status": "fixed_pow",
+      "change": "寫入 /Users/brucechuang/unlight/ulbot/engine/porting/revive_audit/pow_b16.json：{\"977\": 4, \"985\": 6}。程式未改：pow 只作為陷阱傷害值（TRAP_STATUS_POW），沒有依 pow 分辨等級的判斷。Revive 模式實跑 30030（feat 977）確認陷阱傷害由 6 變 4；985 的覆寫已確認載入為 6，但測試情境中對手在陷阱觸發前就死亡，沒有實際看到 6 點傷害。",
+      "verified_by_run": true
+     }
+    ]
+   },
+   "verify": {
+    "tests": "tests/test_b16.py 原版對照測試：58 passed, 0 failed（與修改前相同）。我沒有改動任何檔案。Revive 模式驗證腳本：/private/tmp/claude-501/-Users-brucechuang-unlight/96cc1760-5d93-476c-8088-8545e40f6ebe/scratchpad/b16_review2.py",
+    "reviews": [
+     {
+      "feat_no": 279,
+      "verdict": "correct",
+      "note": "修正正確。Revive 說明 953 蟲笛與 955 Ex蟲笛都是 DEF+2，領域回合數 2 / 4 不變。/Users/brucechuang/unlight/ulbot/engine/ported/b16.py 第 77 行 `2 if _db.USE_REVIVE else 4` 是檔案裡唯一的 Revive 分支，原版仍是 +4。實跑：515 的防禦值由原版 13 變 11，520 由 15 變 13，各少 2。pow 只當領域回合數用，沒有 Ex 判斷受影響。Revive 的角色卡只用 953 和 955；954 不在 Revive 資料表裡，也沒有角色卡使用，所以不會被誤套。"
+     },
+     {
+      "feat_no": 289,
+      "verdict": "correct",
+      "note": "修正正確。pow_b16.json {\"977\": 4, \"985\": 6} 與 Revive 說明一致（981 維持 5）。pow 只用在 finish_road_of_underground_feat 的 TRAP_STATUS_POW，沒有依 pow 分等級的判斷；麻痺 1 回合不變。對方沒實際看到的 985 我補跑了：對手換成 HP 100 的 30030，第 2 回合移動階段結束時陷阱傷害為 977 = 4 點（HP 97→94，含該怪每回合回 1）、981 = 5 點（95→91）、985 = 6 點（94→89）；原版模式 977 仍是 6 點（97→92）。"
+     }
+    ],
+    "missed": [
+     "抽查對方沒回報的 288、290、291、293（清單只有 6 個 feat_no，等於全查），沒有發現漏修的 Revive 差異。",
+     "288 顧忌的絕望：976 的 pow 5→3、984 的 pow 3→5 已由 revive_pow 自動套用，程式的每張加值是 3×pow，結果 +9 / +15 符合說明。實跑 30030（976）攻擊值由 34 變 26，30027（984）為 37。980 沒變。不需修改。",
+     "290 分裂幻影：程式算出 986 = +2 與 ×3、987 = +3 與 ×3、988 = +4 與 ×4，與 Revive 說明相同，無差異。只對照程式，沒有實跑。",
+     "291 夜雨磅礴：程式算出 989 = +2 與 ×3、990 = +4 與 ×3、991 = +6 與 ×4。原版說明把 Ex 寫成 ×3，但原版程式本來就是 ×4，Revive 說明只是把文字改對，無需修改。只對照程式，沒有實跑。",
+     "293 Ex墜落流星（997）未解決，我沒有改：說明寫上限是「對手的稀有度+3」，但原版 Ruby 和 Python 移植都只用對手稀有度當上限，沒有 +3，也沒用到 pow。原版說明和 Revive 說明文字相同，所以這不是 Revive 的改動，而是原版程式本來就和說明不符。Revive 伺服器是否真的有 +3 無法確認，建議靠實戰核對（角色卡 530）決定要不要在 USE_REVIVE 下加上。"
+    ]
+   }
+  },
+  {
+   "file": "b17",
+   "audit": {
+    "tests_before": "57 passed, 1 failed（修改前就失敗的是 test_invited_low_card_ties，Ruby/Python 不一致，與本次工作無關）",
+    "tests_after": "57 passed, 1 failed（同一個 test_invited_low_card_ties 失敗，其餘與修改前相同；python3 -c \"import ulbot.engine.ported.b17\" 正常）",
+    "wording_only": 6,
+    "findings": [
+     {
+      "feat_no": 321,
+      "feat_ids": [
+       1094
+      ],
+      "name": "Ex萬物之杖",
+      "const": "FEAT_LIFETIME_SOUND",
+      "difference": "原版 Ruby 實作：有存活的待機隊友時才 ATK+特殊×4（原版說明寫 ×5，但程式實際是 ×4），並吸取待機隊友中 HP 最高者的 HP；沒有待機隊友時完全沒有效果。Revive：ATK+特殊×5，不需要有待機隊友；有存活待機隊友時照舊吸取 HP（不會讓隊友歸 0）；沒有存活待機隊友時，自身受到 特殊÷2（尾數進位）的傷害，且不會讓自身 HP 歸 0。發動條件的變更（LM:A3+,E7-）已由 revive_cond 自動處理。普通版 1092、1093 效果未變。",
+      "status": "fixed_code",
+      "change": "只改 /Users/brucechuang/unlight/ulbot/engine/ported/b17.py，兩處都包在 `_db.USE_REVIVE and _pow(ev, C.FEAT_LIFETIME_SOUND) == 2` 之下（pow 2 = Ex 版，沒有 pow 覆寫，判斷不會失效）。use_lifetime_sound_feat：Ex 版不論有無待機隊友都加 特殊×5，其餘維持原本的 ×4。finish_lifetime_sound_feat：Ex 版在沒有存活待機隊友時，以 owner.damaged_event(min((特殊+1)//2, HP-1), IS_NOT_HOSTILE_DAMAGE) 對自身造成傷害。Revive 模式實跑角色卡 568（HP13/ATK5）：單人、特殊 2 時攻擊力 18、HP 13→12；特殊 5 時攻擊力 33、HP 13→10；HP 剩 2、特殊 5 時 HP 停在 1；帶隊友 531 時攻擊力 33、吸 5 點（自身 8→13、隊友 8→3）。普通版 565 單人時沒有加成，帶隊友時仍是 ×4。沒有寫 pow 覆寫檔。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 305,
+      "feat_ids": [
+       1025
+      ],
+      "name": "Ex你是在看哪裡!",
+      "const": "FEAT_DOKOWO",
+      "difference": "原版：只讓對手往相反方向移動。Revive 的 Ex 版多了「移動力+｢數值1卡片｣的出牌數×1」。普通版 1023、1024 說明相同，沒有這個加成。",
+      "status": "unresolved",
+      "change": "未修改。這個技能只有 check_dokowo_feat（出牌時）和 finish_dokowo_feat（determine_move_phase 之前，優先度 8）兩個掛點；移動力是在 determine_move 裡的 mp_calc_resolve 才重算（tmp_power 會被覆寫），所以在 b17.py 現有的函式裡加值會被洗掉。要修必須在 /Users/brucechuang/unlight/ulbot/engine/generated/rules.py 為這個技能新增一個掛在 owner 的 mp_calc_resolve 之後的事件（類似 use_kirigakure_feat_calc_event），並加進 CHARA_FEAT_EVENT_NO 的對應清單，再在 b17.py 寫 use_dokowo_feat：USE_REVIVE 且 pow == 2 時，tmp_power 加上移動桌面上數值 1 卡片的張數（可用 owner.get_type_point_table_count(BLNK, 1, True)，與 FEAT_KENGI 的算法相同）。這超出我被指定的檔案範圍。另外「數值1卡片」是只算移動卡還是所有打出的牌，說明沒有講清楚，需要實戰核對。目前影響：Revive 模式下 Ex 版（角色卡 538、539、540）的移動力會被低估，先後手判定和移動距離可能算錯。",
+      "verified_by_run": false
+     }
+    ]
+   },
+   "verify": {
+    "tests": "python3 -m ulbot.engine.porting.testkit tests/test_b17.py：57 passed, 1 failed。失敗的仍是 test_invited_low_card_ties（Ruby/Python 不一致），與對方回報的修改前結果相同；lifetime_sound 的四個原版對照測試全過。複核時我沒有修改任何檔案。",
+    "reviews": [
+     {
+      "feat_no": 321,
+      "verdict": "correct",
+      "note": "修正符合 Revive 說明，未改動。/Users/brucechuang/unlight/ulbot/engine/ported/b17.py 的兩處 Revive 分支都在 `_db.USE_REVIVE and _pow(...) == 2` 之下；USE_REVIVE=False 時走的 `elif len(hps) > 0: ×4` 與 Ruby（chara_card.rb 19471-19483，Ex 版也是 ×4）相同。pow 2 只有 1094，沒有 pow 覆寫檔，判斷不會失效。Revive 模式實跑角色卡 568（ATK5）：單人特殊 2 時攻擊力 18、自傷 1；單人特殊 5 時攻擊力 33、自傷 3；HP 2 時停在 1，HP 1 時不受傷；帶隊友 531 時攻擊力 33、吸 5 點（隊友 8→3）、無自傷；隊友已死亡時攻擊力 33、自傷 3。普通版 565 單人時無加成（攻擊力 7），帶隊友時 ×4（攻擊力 27）。兩點是依說明字面的解讀，實戰可再核對：隊友存活但 HP 只剩 1（吸取量 0）時不自傷；自傷時機與吸取相同（determine_battle_point_phase 之前），以非敵對固定傷害處理。"
+     },
+     {
+      "feat_no": 305,
+      "verdict": "still_unresolved",
+      "note": "確認無法只在 b17.py 內解決，未改動。這個技能只有 check_dokowo_feat（出牌時）和 finish_dokowo_feat（determine_move_phase 之前，優先度 8）兩個掛點；duel.determine_move 之後會呼叫 mp_calc_resolve，把 tmp_power 重設為 get_move_table_point()，所以在現有函式裡加的值會被洗掉。事件掛點全由 /Users/brucechuang/unlight/ulbot/engine/generated/rules.py 的表格註冊，必須在那裡新增一筆掛在 owner 的 mp_calc_resolve 之後的 use_dokowo_feat 事件（rules.py 裡 use_wit_feat_event、use_reppu_feat_event 是同樣的掛法），再在 b17.py 實作：USE_REVIVE 且 pow == 2 時，tmp_power 加上數值 1 卡片的張數。另外出牌時的 point_check(POINT_CHECK_MOVE) 直接呼叫 mp_calc 而不是 mp_calc_resolve，出牌中顯示的移動力要不要含加成也得動引擎核心。「數值1卡片」是只算移動卡還是所有打出的牌，說明沒有講清楚，需要實戰核對。目前影響：Revive 模式下 Ex 版（角色卡 538、539、540，feat 1025）的移動力會被低估，先後手判定和移動距離可能算錯。"
+     }
+    ],
+    "missed": [
+     "沒有發現漏掉的 Revive 差異。抽查了 304 劍術、306 看穿、308 憐憫惡魔之歌、309 通透之手、316 跳火圈、317 彈鋼琴、319 大鬧一番、320 白妙的幼山羊、322 永恆之白、323 豐收之吻、333 潛影迷霧；除了下一項 309 的疑點，其餘程式的數值與邏輯都和 Revive 說明一致，Revive 的 pow 和發動條件也與原版相同（只有 1094 的條件不同，已自動處理）。",
+     "非 Revive 差異、僅供實戰核對：309 通透之手 Lv3（feat 1037，pow 2）的說明是「吸收對戰對手的HP2」，但原版 Ruby 與移植版都是對手受 2 點傷害、自身只回復 1 點。此技能不在工作清單內（原版與 Revive 說明相同），所以沒有改；若實戰核對顯示回復 2 點，需在 USE_REVIVE 下把 use_through_hand_feat 的回復量改為 pow。",
+     "Revive 資料表中沒有說明的技能無法對照，未審：1017-1019、1028、1031、1047-1061、1064、1067、1070、1073、1076、1079、1082、1085、1100（多為怪物或復活版專用）。"
+    ]
+   }
+  },
+  {
+   "file": "b18",
+   "audit": {
+    "tests_before": "62 passed, 0 failed",
+    "tests_after": "62 passed, 0 failed",
+    "wording_only": 5,
+    "findings": [
+     {
+      "feat_no": 334,
+      "feat_ids": [
+       1130,
+       1131,
+       1132
+      ],
+      "name": "波環紋脈 / Ex波環紋脈",
+      "const": "FEAT_MIKAGAMI",
+      "difference": "原版：與對手出了完全相同的牌（種類與數值都相同）時 DEF+相同張數×5，防禦成功時反擊 相同張數+pow(3/4/5)。Revive：比對條件放寬為「上下數值相同」（Ex 1132 為「上下數值合計相同」）；DEF 加成改為 相同張數×2+2（1131、1132 為 +3）；反擊傷害改為 相同張數÷2（1131、1132 為 (相同張數+1)÷2），尾數進位。",
+      "status": "fixed_code",
+      "change": "ulbot/engine/ported/b18.py 的 same_card_q、use_mikagami_feat、finish_mikagami_feat 各加 USE_REVIVE 分支，以 ev.feats[C.FEAT_MIKAGAMI] 的技能 id 區分三個等級。實跑確認：572 一張相同 DEF 6→10、反擊 1；574 DEF 8→13、反擊 1；578 以合計相同命中 DEF 10→15；572 四組相同 DEF 16、反擊 2；沒有相同時不加成。有三處是我對說明的解讀，需實戰核對：(1)「上下數值相同」不看牌的種類，且沿用原版的正反對調也算相同；(2) 沒有相同的牌時不給 +2/+3 的固定加成；(3) 相同張數沿用原版的配對計數（我方每張牌 × 對手每張牌）。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 336,
+      "feat_ids": [
+       1138
+      ],
+      "name": "Ex厄毒邪雨",
+      "const": "FEAT_MERE_SHADOW",
+      "difference": "原版 Ex：潛影中攻擊力再 +15，程式實際破壞對手 3 張牌（pow>10）。Revive：潛影中再 +7，隨機破壞 1 張。",
+      "status": "fixed_pow",
+      "change": "pow_b18.json 寫入 1138: 7。pow 變 7 後，finish_mere_shadow_feat 的 `pow > 10` 判斷自然落到破壞 1 張，程式不用改。實跑 580（潛影中）兩個亂數種子都只破壞 1 張對手防禦牌。ATK 總值 26 沒有逐項拆解核對。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 337,
+      "feat_ids": [
+       1141
+      ],
+      "name": "鏤冰占命",
+      "const": "FEAT_SCAPULIMANCY",
+      "difference": "原版 1141：發給雙方同一種事件卡 3 張。Revive：2 張。",
+      "status": "fixed_pow",
+      "change": "pow_b18.json 寫入 1141: 2。實跑 30036，雙方各拿到 2 張特殊事件卡。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 341,
+      "feat_ids": [
+       1156
+      ],
+      "name": "Ex深邃狂怒",
+      "const": "FEAT_AVENGERS",
+      "difference": "Revive 的 Ex 版新增「防禦成功時，自己的攻擊力增加數值再 +1」。原版沒有這個效果。「可累積」原版程式本來就會累加，不算差異。",
+      "status": "fixed_code",
+      "change": "finish_avengers_feat 在擲骰前就執行，當下不知道防禦是否成功。USE_REVIVE 且技能 id 為 1156 時，在 ev 上記一個待判定旗標，並在 duel 的 battle_result_phase 掛一個模組層級的 finish listener（_avengers_ex_after_result，不是 lambda，可 deepcopy）。擲骰後若 tmp_damage <= 0，把自己的 ATK UP 數值 +1（上限 9，不消耗亂數）。原版模式不會掛這個 listener。實跑 588：對手 ATK 12，防禦成功 ATK UP 為 2，防禦失敗為 1；普通版 587 為 1。兩點是我的解讀：對手攻擊力不到 10（操想時 5）、沒有給 buff 時，不會單獨給 +1；+1 不延長回合數。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 342,
+      "feat_ids": [
+       1159
+      ],
+      "name": "Ex虛影殘憶",
+      "const": "FEAT_SHARPEN_EDGE",
+      "difference": "原版 Ex：ATK+2（可累積），必定迴避 2 次。Revive：ATK+1，迴避 1 次，與普通版相同。",
+      "status": "fixed_pow",
+      "change": "pow_b18.json 寫入 1159: 1。同一個 pow 同時決定 ATK UP 數值和迴避次數，程式不用改。實跑 590：ATK UP 為 1，當回合迴避 1 次。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 343,
+      "feat_ids": [
+       1162
+      ],
+      "name": "Ex惡意祈願",
+      "const": "FEAT_HACKNINE",
+      "difference": "原版 Ex：對手 HP 變成 (9−己方受傷次數)，操想時直接變 0。Revive：(13−己方受傷次數)，操想時變 1。發動條件改為特 2 以上，已由 revive_cond 自動處理。",
+      "status": "fixed_pow",
+      "change": "pow_b18.json 寫入 1162: 13。finish_hacknine_feat 用 `pow < 13` 決定操想時是 0 還是 1，pow 變 13 後自然變成 1，程式不用改。實跑 590 操想狀態：對手 HP 變 1。非操想的 13−受傷次數只跑過受傷次數 0、對手 HP 9 不受影響的情況，扣減那一段沒有實跑到。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 350,
+      "feat_ids": [
+       1192
+      ],
+      "name": "Ex終極的烈彈",
+      "const": "FEAT_FINAL_BARRETT",
+      "difference": "原版 Ex：對標靶狀態的對手全員 5 點直接傷害，全員都是標靶時再 +1。Revive：基本 3 點，全員標靶時再 +3。普通版 1190 沒變。",
+      "status": "fixed_pow",
+      "change": "pow_b18.json 寫入 1192: 3，另外改了程式：finish_final_barrett_feat 在 USE_REVIVE 且技能 id 為 1192 時，全員標靶的追加傷害由 1 改為 3。實跑：600 對單一標靶對手造成 6 點；三人隊伍只有一人標靶時 3 點；普通版 599 為 4 點。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 352,
+      "feat_ids": [
+       1196,
+       1197
+      ],
+      "name": "陷落常春藤",
+      "const": "FEAT_WUNDERKAMMER",
+      "difference": "Revive 把普通版 ATK 由 +4/+5 改為 +6/+7（清單已有 revive_pow），手牌上限效果不變（減 1，操想時減半）。但程式用 `pow > 6` 判斷 Ex 版，1197 的 pow 變 7 後會被誤判成 Ex（手牌上限減 2）。",
+      "status": "fixed_code",
+      "change": "use_wunderkammer_feat_damage 在 USE_REVIVE 且技能 id 為 1196 或 1197 時強制當成非 Ex。實跑 604（1197）：ATK +7，命中後對手下一回合手牌 4 張，操想時 3 張，和 602（1196）一致。另外要留意：Revive 的角色卡 608 到 610 仍掛著 Ex 版 1198，但它不在審核清單裡，遊戲資料表也沒有說明文字，所以維持原版的 Ex 行為沒動。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 353,
+      "feat_ids": [
+       1201
+      ],
+      "name": "Ex拒絕之光",
+      "const": "FEAT_CONSTRAINT",
+      "difference": "原版 Ex：DEF+12，防禦成功時下一回合隨機禁止對手 3 種行動。Revive：DEF+7，禁止 2 種，條件降為盾 2 以上＋特 2 以上。",
+      "status": "fixed_pow",
+      "change": "不需要修改。清單已有的 revive_pow=7 會自動套用，use_constraint_feat_damage 的 `p == 7` 分支本來就是禁止 2 種，和 Revive 說明一致。這一項只讀過程式確認，沒有實跑。",
+      "verified_by_run": false
+     }
+    ]
+   },
+   "verify": {
+    "tests": "複核並修改後重跑 `python3 -m ulbot.engine.porting.testkit tests/test_b18.py`：62 passed, 0 failed（修改前基準也是 62 passed）。Revive 模式另以純 Python 實跑：對方的 /private/tmp/claude-501/-Users-brucechuang-unlight/96cc1760-5d93-476c-8088-8545e40f6ebe/scratchpad/b18_revive_check.py，以及我補的 /private/tmp/claude-501/-Users-brucechuang-unlight/96cc1760-5d93-476c-8088-8545e40f6ebe/scratchpad/b18_review2.py、/private/tmp/claude-501/-Users-brucechuang-unlight/96cc1760-5d93-476c-8088-8545e40f6ebe/scratchpad/b18_review3.py。只改了 /Users/brucechuang/unlight/ulbot/engine/ported/b18.py 一處（341 的 listener 判定），pow_b18.json 沒動。",
+    "reviews": [
+     {
+      "feat_no": 334,
+      "verdict": "correct",
+      "note": "三個等級的 DEF 加成（×2+2 / ×2+3）、反擊傷害（n÷2 與 (n+1)÷2 進位）、Ex 的合計比對都和說明一致，Revive 分支全在 USE_REVIVE 下，same_card_q 沒有其他檔案呼叫。實跑：572 一組相同 DEF+4、反擊 1；574 與 578 DEF+5、反擊 1；578 以合計相同命中；572 四組相同 DEF+10、反擊 2；沒有相同時不加。對方列的三個解讀（正反對調也算、沒有相同時不給固定加成、張數用配對計數）說明無法判定，我認為合理但仍需實戰核對。"
+     },
+     {
+      "feat_no": 336,
+      "verdict": "correct",
+      "note": "1138 pow 7 後潛影加成為 +7，`pow > 10` 落到破壞 1 張，和說明一致。實跑 580 潛影中兩個種子都只破壞 1 張。Revive 的 1136 與 1138 效果相同，只差發動條件（已自動處理）。"
+     },
+     {
+      "feat_no": 337,
+      "verdict": "correct",
+      "note": "1141 pow 2，實跑 30036 雙方各拿到 2 張特殊事件卡。"
+     },
+     {
+      "feat_no": 341,
+      "verdict": "corrected",
+      "note": "主要邏輯符合說明，實跑 588：防禦成功（傷害 0 或負值）ATK UP 為 2，防禦失敗為 1，普通版 587 為 1。我補強了一處：原本待判定旗標只記角色位置，若記下旗標後對局在擲骰前中斷，旗標會留到之後的 battle_result_phase，被別次擲骰誤判成防禦成功。現在旗標改記（角色位置, 回合），listener 多檢查同一回合、自己是防禦方、仍是場上角色。原版模式不掛 listener，行為不變。仍屬解讀、需實戰核對：對手攻擊力不到 10 而沒有給 buff 時不單獨 +1；+1 不延長回合；防禦成功以擲骰後的 tmp_damage 判定，不含之後才把傷害歸零的效果。"
+     },
+     {
+      "feat_no": 342,
+      "verdict": "correct",
+      "note": "1159 pow 1 同時決定 ATK UP 數值和迴避次數，實跑 590 ATK UP 1、迴避 1 次，與說明一致。"
+     },
+     {
+      "feat_no": 343,
+      "verdict": "correct",
+      "note": "1162 pow 13：操想時對手 HP 變 1（實跑確認）。對方沒跑到的非操想扣減我補跑了：對 HP 14、15 的對手，590 把對手 HP 降到 13，和普通版 589 相同。受傷次數大於 0 的扣減沒有實跑，但那段是原版邏輯沒動。"
+     },
+     {
+      "feat_no": 350,
+      "verdict": "correct",
+      "note": "1192 基本 3（pow 覆寫），全員標靶追加 3（USE_REVIVE 且 id 1192 才生效），普通版 1190 仍是 3+1。實跑：600 對單一標靶 6 點、三人隊只有一人標靶 3 點、599 為 4 點。"
+     },
+     {
+      "feat_no": 352,
+      "verdict": "correct",
+      "note": "1197 pow 7 會被 `pow > 6` 誤判成 Ex，USE_REVIVE 下對 1196、1197 強制非 Ex 是對的。實跑 602 與 604：命中後對手下回合手牌少 1，操想時減半，ATK 分別 +6、+7。Ex 版 1198 見 missed。"
+     },
+     {
+      "feat_no": 353,
+      "verdict": "correct",
+      "note": "對方沒實跑，我補跑了。Revive 模式下 610（1201）用盾 2＋特 2 的牌就能發動，DEF+7，三個種子裡跑到的兩個都禁止 2 種行動；603 禁 1 種、605 禁 2 種。原版模式下同一組牌 610 不發動（條件仍是盾 3＋特 3），原版行為沒變。"
+     }
+    ],
+    "missed": [
+     "Ex陷落常春藤 1198（feat_no 352）與 Ex惡意贈禮 1204（feat_no 354）：Revive 的角色卡 608 到 610 仍掛著這兩個技能，但 data/revive/Feats.json 沒有這兩筆，沒有說明、條件、pow 可對照，所以沿用原版（1198 為 ATK+7、手牌上限減 2；1204 為 ATK+12）。普通版 1202、1203 在 Revive 已由 +5 降為 +3，Ex 版很可能也改過。這個檔案內無法解決，需要實戰核對或補抓遊戲資料。",
+     "抽查對方沒回報的項目，沒有發現漏掉的差異：335 銳水流槍、348 Ex靈幻的剛彈、354 惡意贈禮 1202/1203 都只是 pow 改變，清單已有 revive_pow，程式沒有依 pow 分支；347 追跡的夜鷹 Revive 說明多了「移動力+1」，原版程式對 pow 1、2 本來就加 1，pow 0 不加，一致；338、344、345、346 只有用字差異。",
+     "feat_no 339 冰槍猛雪、340 報復回擊、349 幻惑的一幕、351 棘網犧牲者在 b18.py 裡但不在 b18.json 工作清單。我直接對照 data/revive/Feats.json 的說明和程式，效果與 pow 都一致，沒有差異。"
+    ]
+   }
+  },
+  {
+   "file": "b19",
+   "audit": {
+    "tests_before": "53 passed, 0 failed",
+    "tests_after": "53 passed, 0 failed（import ulbot.engine.ported.b19 正常）。備註：feat_no 366 噴火雜技 1250 的說明由「破壞劍卡1張」改為「2張」，但原版程式在 pow>6 時本來就破壞 2 張（原版說明與程式不符），引擎在 Revive 下已正確，未修改也未列入 findings。",
+    "wording_only": 6,
+    "findings": [
+     {
+      "feat_no": 370,
+      "feat_ids": [
+       1262
+      ],
+      "name": "I Choose You（Ex）",
+      "const": "FEAT_SKILL_DRAIN",
+      "difference": "原版 Ex 版為 ATK+5 並奪走對手一個必殺技；Revive 改為 ATK+4（效果仍是奪取）。pow 已被自動覆寫成 4，但程式用 pow==4/5 分辨「禁用」與「奪取」，導致 Revive 下 Ex 版被當成普通版（只禁用、不奪取）。",
+      "status": "fixed_code",
+      "change": "/Users/brucechuang/unlight/ulbot/engine/ported/b19.py 的 finish_skill_drain_feat_finish：USE_REVIVE 時改以技能 id 判斷（新增常數 SKILL_DRAIN_STEAL = 1262；ev.feats[C.FEAT_SKILL_DRAIN] == 1262 走奪取分支，否則走禁用分支）。原版路徑不變。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 373,
+      "feat_ids": [
+       1275
+      ],
+      "name": "羅恩格林之門",
+      "const": "FEAT_CROWS_CLAW",
+      "difference": "原版：無1×2 → ATK=20；再加無2×2 → 25 並發動引向宵闇；再加無3×2 → 30 並發動繚亂舞刃。Revive：無2 與無3 各只需 1 張（無1×2+無2×1 → 25；無1×2+無2×1+無3×1 → 30）。普通版 1274 說明未變，仍需無2×2。",
+      "status": "fixed_code",
+      "change": "/Users/brucechuang/unlight/ulbot/engine/ported/b19.py 的 use_crows_claw_feat：USE_REVIVE 且 pow>0（1275）時重新計算等級，無2、無3 的張數門檻由 >1 改為 >0。實跑 645：牌值 1,1,2 → ATK 25 並發動 1269；1,1,2,3 → ATK 30 並發動 1277；1,1 → 20；643（1274）牌值 1,1,2 仍為 20。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 371,
+      "feat_ids": [
+       1265
+      ],
+      "name": "創贈麻煩（對格雷高爾使用 I Choose You 時得到的版本）",
+      "const": "FEAT_COFFIN",
+      "difference": "原版 1265 為 ATK+10、對自身造成 2 點直接傷害；Revive 說明改成與 1264 相同：對自身造成 1 點直接傷害，沒有 ATK+10。",
+      "status": "fixed_pow",
+      "change": "寫入 /Users/brucechuang/unlight/ulbot/engine/porting/revive_audit/pow_b19.json：{\"1265\": 0}。程式以 pow 分支（0 = 自傷 1；1 = ATK+10 且自傷 2），覆寫成 0 後即符合 Revive 說明；pow==2（1266 異常狀態版）不受影響。實跑 635 對 640：第 2 回合發動 1265，ATK 沒有 +10。注意：Revive 沒有任何角色卡直接持有 1265，只會經由對格雷高爾使用 I Choose You 取得，此修正完全依據說明文字，無法由實戰資料佐證。",
+      "verified_by_run": true
+     }
+    ]
+   },
+   "verify": {
+    "tests": "修改後重跑 `python3 -m ulbot.engine.porting.testkit tests/test_b19.py`：53 passed, 0 failed（與修改前相同）。Revive 模式另以純 Python 實跑驗證（腳本：/private/tmp/claude-501/-Users-brucechuang-unlight/96cc1760-5d93-476c-8088-8545e40f6ebe/scratchpad/b19_review.py，以及對方留下的 b19_revive_check.py、b19_revive_check2.py；執行時需設 PYTHONPATH=/Users/brucechuang/unlight）。",
+    "reviews": [
+     {
+      "feat_no": 370,
+      "verdict": "corrected",
+      "note": "對方的修正方向正確：Revive 下 1262 的 pow 被覆寫成 4，原本用 pow 分辨禁用/奪取會失效，改看技能 id 是對的。但原寫法把「所有不是 1262 的 id」都強制走禁用分支，連 1263（pow 7，原版兩個分支都不走；Revive 資料沒有這個技能，但角色卡 640 仍持有）也被改了行為。我收窄為只有 id == 1262 時才把 p 設成 5，其餘沿用原本的 pow 判斷。實跑：635 對角色 1，第 1 回合 ATK 12（原版 13，即 +4），第 2 回合用奪來的精密射擊（ATK 13），第 4 回合對手用被換成的 1264；633（1261）仍是禁用分支。原版路徑不變。"
+     },
+     {
+      "feat_no": 373,
+      "verdict": "corrected",
+      "note": "門檻邏輯符合說明（無1×2 → 20；加無2×1 → 25 並發動引向宵闇；再加無3×1 → 30 並發動繚亂舞刃）。但原條件是 pow > 0，會連 1276（pow 2）一起套用；1276 不在 Revive 資料內，沒有說明可依據，我收窄為 pow == 1（只有 1275）。實跑 645：牌值 1,1,2 → 25 並發動 1269；1,1,2,3 與 1,1,2,2,3 → 30 並發動 1277；1,1 → 20；1,1,3（沒有無2）→ 20；643（1274）1,1,2 仍為 20。原版模式下 645 的 1,1,2 與 1,1,2,3 仍為 20。"
+     },
+     {
+      "feat_no": 371,
+      "verdict": "correct",
+      "note": "pow_b19.json {\"1265\": 0} 正確：Revive 說明的 1265 與 1264 相同（自傷 1、沒有 ATK+10），程式 pow 0 分支正是如此，db 也確實套用（Revive 下 1265 的 pow 讀到 0）。1264（pow 0）、1266（pow 2）不受影響。實跑 635 對 640（格雷高爾）：第 2 回合發動 1265，ATK 7（原版 17），自傷 1（原版 2）。Revive 沒有角色卡直接持有 1265，只能依說明文字，無法由實戰資料佐證。"
+     }
+    ],
+    "missed": []
+   }
+  },
+  {
+   "file": "b20",
+   "audit": {
+    "tests_before": "44 passed, 0 failed",
+    "tests_after": "44 passed, 0 failed",
+    "wording_only": 5,
+    "findings": [
+     {
+      "feat_no": 386,
+      "const": "FEAT_RAMPAGE",
+      "feat_ids": [
+       1342
+      ],
+      "name": "Ex紫色狂躁",
+      "difference": "原版 Ex 版追加傷害為 1~8；Revive 改為 -1~5（與普通版 1341 相同），「操想」時 +4 不變。",
+      "status": "fixed_pow",
+      "change": "pow_b20.json 寫入 1342 -> 1。RAMPAGE_DAMAGE_SET 以 pow 當索引，pow=1 即 -1~5，不需改程式。",
+      "verified_by_run": false
+     },
+     {
+      "feat_no": 387,
+      "const": "FEAT_SCRATCH_FIRE",
+      "feat_ids": [
+       1339
+      ],
+      "name": "Ex撩亂射擊",
+      "difference": "原版 Ex 版追加傷害為 1~4；Revive 改為 0~3（與 1338 相同）。",
+      "status": "fixed_pow",
+      "change": "pow_b20.json 寫入 1339 -> 1。SCRATCH_FIRE_DAMAGE_SET 以 pow 當索引，pow=1 即 0~3。",
+      "verified_by_run": false
+     },
+     {
+      "feat_no": 388,
+      "const": "FEAT_BLUE_RUIN",
+      "feat_ids": [
+       1345
+      ],
+      "name": "Ex亂彈掃射",
+      "difference": "原版 Ex 版「斷絕」5 回合；Revive 改為 4 回合。",
+      "status": "fixed_pow",
+      "change": "pow_b20.json 寫入 1345 -> 1。finish_blue_ruin_feat 只用 pow > 1 判斷 5 回合，pow=1 即 4 回合，pow 沒有其他用途。",
+      "verified_by_run": false
+     },
+     {
+      "feat_no": 389,
+      "const": "FEAT_THIRD_STEP",
+      "feat_ids": [
+       1348
+      ],
+      "name": "Ex痴狂亂步",
+      "difference": "原版 Ex 版傷害減少 4~盾數值；Revive 改為 2~盾數值。前進一格與「操想」再 -3 不變。",
+      "status": "fixed_pow",
+      "change": "pow_b20.json 寫入 1348 -> 2。use_third_step_feat_damage 以 pow 為亂數下限。",
+      "verified_by_run": false
+     },
+     {
+      "feat_no": 396,
+      "const": "FEAT_TRAP_CHASE",
+      "feat_ids": [
+       1389,
+       1390,
+       1391
+      ],
+      "name": "陷阱追擊 / Ex陷阱追擊",
+      "difference": "原版：ATK+4/5/7，破壞對手與傷害等量的手牌；地雷爆炸時才連動（2 傷害、DEF 下降、自己棄 1 張）。Revive：ATK+陷阱剩餘回合數×2+2（1390、1391 為 +3）；不再破壞手牌；已設置陷阱時追加 2 點傷害與「DEF-4/5/5」(2 回合)；提出特殊 1 以上且已設置陷阱時，把陷阱移到當前距離。",
+      "status": "fixed_code",
+      "change": "b20.py 在 USE_REVIVE 下：use_trap_chase_feat 改為 ATK += 陷阱剩餘回合×2 + min(pow-2, 3)；finish_trap_chase_feat 記下是否已設置陷阱（ev.trap_chase_linked），有特殊卡時改陷阱距離並送 trap_update_event；use_trap_chase_feat_damage 不再破壞手牌，改為已設置陷阱時給 2 點直接傷害與 DEF 下降 pow、2 回合。新增 _revive_trap_turn()。pow_b20.json 寫入 1391 -> 5（pow 只留給 DEF 下降量）。實跑 1389：無陷阱 ATK 加值 2，陷阱剩 3 回合加值 8，對手受 2 傷害與 DEF-4；加特殊卡後陷阱移到近距離並爆炸。1390、1391 沒有實跑。未確定的部分：說明沒寫追加效果的結算時機，目前放在傷害階段之前，且不論攻擊是否命中都結算；地雷爆炸時的原版連動 use_trap_chase_feat_chain 沒有改，仍會發動（見 395）。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 395,
+      "const": "FEAT_CLAYMORE",
+      "feat_ids": [
+       1386,
+       1387,
+       1388
+      ],
+      "name": "地雷 / Ex地雷",
+      "difference": "原版：陷阱 1 回合，爆炸時 1/2/3 點傷害，隨機移到遠或近距離，並連動其他技能（自己棄牌）。Revive：陷阱 3 回合後消失，爆炸時 1/2/2 點傷害，「依照必殺技發動能給予的效果，並於該回合中將自身的行動卡數值變更為(8 或 9 - 行動卡數值)」，沒有提到移動距離與棄牌。",
+      "status": "unresolved",
+      "change": "只修了 b20.py 能修的部分：finish_claymore_feat 在 USE_REVIVE 下陷阱回合數設為 3；pow_b20.json 寫入 1388 -> 2（Ex 傷害 3 -> 2）。實跑確認陷阱留存 3 回合、爆炸傷害為 pow。未解決：爆炸效果寫在 ulbot/engine/ported/b23.py 的 _open_trap（另有 ulbot/engine/chara_card.py 的 open_trap），不是我的檔案，Revive 模式下仍照原版隨機移動距離並呼叫 use_trap_chase_feat_chain / use_panic_feat_chain。另外「依照必殺技發動能給予的效果」與「行動卡數值變更為(8-行動卡數值)」語意不明，需要實戰觀察後才能實作。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 393,
+      "const": "FEAT_KEEPER",
+      "feat_ids": [
+       1370
+      ],
+      "name": "夕輝守護者",
+      "difference": "Revive 說明多了「對自身隊伍造成的」直接傷害都會反射。引擎只在發動者本人的卡上設 CONST_COUNTER，打到後排隊友的直接傷害不會反射。無法確定這是效果變更還是只把說明寫清楚。",
+      "status": "unresolved",
+      "change": "沒有修改。若確實是全隊反射，要改 attribute_damage / attribute_party_damage 的判斷（ulbot/engine/ported/b00.py、ext_b03.py），超出 b20.py 範圍，也需要實戰確認。",
+      "verified_by_run": false
+     }
+    ]
+   },
+   "verify": {
+    "tests": "python3 -m ulbot.engine.porting.testkit tests/test_b20.py：44 passed, 0 failed（複核修改後重跑，與修改前相同）。Revive 模式另以純 Python 實跑：/private/tmp/claude-501/-Users-brucechuang-unlight/96cc1760-5d93-476c-8088-8545e40f6ebe/scratchpad/b20_revE.py、b20_revF.py、b20_revG.py（同目錄）。",
+    "reviews": [
+     {
+      "feat_no": 386,
+      "verdict": "correct",
+      "note": "pow_b20.json 1342 -> 1 正確，RAMPAGE_DAMAGE_SET[1] = -1~5。實跑角色 670 共 80 個亂數種子，追加傷害只出現 -1~5，沒有 6~8。pow 在程式中只當索引用，沒有其他判斷受影響。「操想」+4 沒有實跑（程式未改）。"
+     },
+     {
+      "feat_no": 387,
+      "verdict": "correct",
+      "note": "pow_b20.json 1339 -> 1 正確，SCRATCH_FIRE_DAMAGE_SET[1] = 0~3。實跑 80 個種子，追加傷害分布為 0/1/2/3。"
+     },
+     {
+      "feat_no": 388,
+      "verdict": "correct",
+      "note": "pow_b20.json 1345 -> 1 正確，pow 只用在 pow > 1 判斷 5 回合。實跑 80 個種子，對手在回合結束時「斷絕」剩 3 回合（即設定 4 回合）。"
+     },
+     {
+      "feat_no": 389,
+      "verdict": "correct",
+      "note": "pow_b20.json 1348 -> 2 正確，pow 為亂數下限。實跑盾 3 時減傷只出現 2 或 3。Revive 條件為盾 2 以上，range(2, 盾+1) 不會是空集合。"
+     },
+     {
+      "feat_no": 396,
+      "verdict": "corrected",
+      "note": "ATK 加值、不再破壞手牌、DEF 下降量、特殊卡移動陷阱都符合說明。實跑 693/694/698（1389/1390/1391）：無陷阱時 ATK 加值 2/3/3，陷阱剩 3 回合時 8/9/9，DEF-4/5/5（2 回合），對手受 2 點傷害；加特殊卡後陷阱移到當前距離並在同一回合爆炸。修正一處：原版的 use_trap_chase_feat_chain 在 Revive 模式下仍會於地雷爆炸時再給 2 點傷害、DEF 下降並棄自己 1 張手牌，Revive 說明已沒有這個連動，且會和新的追加效果重複，所以在 USE_REVIVE 下改為直接 return。實跑確認地雷爆炸時只有地雷本身的 2 點傷害，自己手牌不變。未確定的部分：追加效果的結算時機。對照 b21 的說明（槍彈反擊「將陷阱所給予的異常狀態效果回合數延長」、地雷「依照必殺技發動能給予的效果」），這些效果也可能是附加在陷阱上、爆炸時才給。目前是使用技能當回合立即結算，沒打特殊卡時時機可能不同。b21 的恐慌榴彈則做成爆炸時連動，兩個檔案的解讀不一致，需要實戰確認後統一。"
+     },
+     {
+      "feat_no": 395,
+      "verdict": "still_unresolved",
+      "note": "b20.py 內的修改正確：陷阱回合數 3（實跑陷阱回合 3 -> 2 -> 1 -> 消失），pow 1388 -> 2（實跑爆炸傷害 2）。爆炸效果在 ulbot/engine/ported/b23.py 的 _open_trap，不在本檔：Revive 模式下仍照原版隨機移動距離（實跑爆炸後距離從 2 變 1），並呼叫 use_trap_chase_feat_chain（本次已在 Revive 下停用）與 b21 的 use_panic_feat_chain。「依照必殺技發動能給予的效果」和「行動卡數值變更為(8 或 9 - 行動卡數值)」語意不明，無法實作。"
+     },
+     {
+      "feat_no": 393,
+      "verdict": "still_unresolved",
+      "note": "沒有修改。技術上可以只在 b20.py 內解決：ext_b03.py 的隊伍傷害判斷讀的是目標角色卡自己的 CONST_COUNTER，所以在 use_keeper_feat 對全隊角色卡設狀態、finish_keeper_feat 全部清除即可，不必動 b00.py 或 ext_b03.py。但「對自身隊伍造成的」是效果變更還是文字補充無法確定，依規則維持不改，等實戰確認。"
+     }
+    ],
+    "missed": [
+     "396/395：Revive 模式下地雷爆炸時，原版連動 use_trap_chase_feat_chain 仍會發動（2 點傷害、DEF 下降、棄自己手牌），與新的追加效果重複。對方只在備註提到、沒有處理；已在 b20.py 的 USE_REVIVE 判斷下停用。",
+     "抽查對方沒回報的項目，都沒有發現效果差異：清單內的 381 次元盜掠、384 地獄的咆嘯（恐怖 3 回合程式已是 3）、385 灰暗之眼、392 拒絕餘光（程式本來就是盾數值~盾數值+pow 的範圍），以及 386~389 的非 Ex 版；清單外的 376、377、382、383、390、391、394 對照 data/revive/Feats.json 的說明，數值與 pow 一致。",
+     "跨檔問題（不在 b20.py 範圍，未修改）：b21.py 把恐慌榴彈的「若已設置陷阱」追加效果做成地雷爆炸時連動（use_panic_feat_chain，且只在 b23 隨機方向為後退時才觸發），b20.py 的陷阱追擊則是使用當回合立即結算。兩者解讀不同，需要實戰確認後統一，並一併處理 b23.py _open_trap 的 Revive 行為。"
+    ]
+   }
+  },
+  {
+   "file": "b21",
+   "audit": {
+    "tests_before": "43 passed, 0 failed",
+    "tests_after": "43 passed, 0 failed",
+    "wording_only": 1,
+    "findings": [
+     {
+      "feat_no": 397,
+      "feat_ids": [
+       1392,
+       1393,
+       1394
+      ],
+      "name": "恐慌榴彈 / Ex恐慌榴彈",
+      "const": "FEAT_PANIC",
+      "difference": "原版：ATK+5/7/12，命中時對手中毒 3 回合；與地雷連動時對手 3 點直接傷害、ATK-5/7/12（2 回合），並棄自己 1 張手牌。Revive：沒有 ATK 加值，改為追加「陷阱剩餘回合數×1」的傷害；提出特殊 1 以上且已設陷阱時，把陷阱移到當前距離；已設陷阱時追加連動效果：對手隊伍全體 1 點（1392）或 1～2 點（1393/1394）傷害、ATK-4（1392）或 ATK-5（2 回合）、中毒（3 回合）。命中中毒不再是獨立效果。",
+      "status": "unresolved",
+      "change": "只修好了 b21.py 內能獨立完成的部分（全部包在 _db.USE_REVIVE 下），陷阱機制本身未解決。已改：(1) use_panic_feat 不再加 ATK；(2) use_panic_feat_damage 改為 tmp_damage += 陷阱剩餘回合數（新增 _revive_trap_turn，讀 ev.foe.trap[str(C.FEAT_CLAYMORE)]['turn']），並移除命中中毒；(3) use_panic_feat_chain 改為 Revive 的連動效果（全體 1 或 rand 1～2 傷害、ATK-4/5 兩回合、中毒 3 回合、不棄自己的牌），以 feat id 1392 區分等級，不依賴 pow。未解決：(a)「特殊 1 以上時把陷阱移到當前距離」沒做，因為核心 chara_card.py 的 open_trap 對地雷仍是原版行為（引爆後雙方隨機移動 ±1），陷阱一移到對手所在距離就會立刻引爆並造成錯誤的距離變化，會比不移更糟；(b) 連動效果的觸發仍由核心決定，只有引爆後往遠方移動（d==1）時才呼叫 use_panic_feat_chain，Revive 應該是陷阱發動就給予；(c) 地雷本身（3 回合、自身行動卡數值變更）在 b20.py 與核心，不在本檔範圍。另有兩處是照說明推測：追加傷害不論是否命中都加（比照引擎內其他「追加傷害」寫法）；1～2 點傷害全隊只擲一次。需要動 chara_card.py / b23.py / b20.py 才能完整修好。",
+      "verified_by_run": true
+     },
+     {
+      "feat_no": 398,
+      "feat_ids": [
+       1395,
+       1397
+      ],
+      "name": "槍彈反擊 / Ex槍彈反擊",
+      "const": "FEAT_BULLET_COUNTER",
+      "difference": "原版：DEF+7/10，防禦成功時對中毒狀態的全部對手成員造成 3 點直接傷害。Revive：DEF+陷阱剩餘回合數×2+4（普通版與 Ex 相同）；防禦成功時把陷阱所給予的異常狀態回合數延長 1 回合；提出特殊 1 以上且已設陷阱時把陷阱移到當前距離；已設陷阱時追加連動效果：對手封印 1 回合。不再有對中毒對手的 3 點傷害。",
+      "status": "unresolved",
+      "change": "只修好了數值部分（包在 _db.USE_REVIVE 下），陷阱連動未解決。已改：(1) use_bullet_counter_feat 改為 DEF += 陷阱剩餘回合數×2+4，不用 pow；(2) finish_bullet_counter_feat 在 Revive 下不再對中毒對手造成 3 點傷害。未解決：「陷阱給予的異常狀態回合數延長 1 回合」、「陷阱移到當前距離」、「陷阱連動給予封印 1 回合」都沒做。原因：核心 open_trap 對地雷只會呼叫 use_trap_chase_feat_chain 或 use_panic_feat_chain，槍彈反擊沒有任何連動進入點，陷阱也沒有「累積待給予效果」的資料結構；要改 chara_card.py / b23.py 與 b20.py 的地雷才做得到。feat 1396（原版 LS:D4+）不在 Revive 清單內，但 USE_REVIVE 下會走同一段新邏輯。",
+      "verified_by_run": true
+     }
+    ]
+   },
+   "verify": {
+    "tests": "python3 -m ulbot.engine.porting.testkit tests/test_b21.py：43 passed, 0 failed（與修改前相同）。Revive 模式另以純 Python 情境實跑驗證（腳本在 /private/tmp/claude-501/-Users-brucechuang-unlight/96cc1760-5d93-476c-8088-8545e40f6ebe/scratchpad/b21_review_dbg.py、b21_review_sc_panic2.py、b21_review_sc_bc.py）。",
+    "reviews": [
+     {
+      "feat_no": 397,
+      "verdict": "corrected",
+      "note": "仍未完全解決（需要改核心），但修正了對方版本的三個問題，全部在 _db.USE_REVIVE 下，原版路徑未動。\n\n對方的錯誤：use_panic_feat_chain 在 Revive 下只要地雷引爆且 d==1 就給予全體傷害、ATK 下降、中毒，即使恐慌榴彈從未發動過。依說明（地雷：「陷阱發動時…依照必殺技發動能給予的效果」；槍彈反擊：「陷阱所給予的異常狀態」），追加效果是技能在已設置陷阱時發動才掛到陷阱上，陷阱發動時才給予。\n\n我的修改（/Users/brucechuang/unlight/ulbot/engine/ported/b21.py）：\n1. finish_panic_feat：已設置陷阱時，在陷阱 dict 記下 revive_panic = feat id；提出特殊 1 以上時把陷阱移到當前距離（新增 _revive_move_trap，做法與 b20.py 陷阱追擊一致）。\n2. use_panic_feat_chain：Revive 下只在陷阱帶有 revive_panic 記號時才給予效果；不再要求原版的「手牌不為 0」「持有陷阱追擊」條件。等級仍以 feat id 1392 區分（1 點、ATK-4；其餘 1～2 點、ATK-5），不依賴 pow。\n3. 追加傷害改用 finish 時記下的剩餘回合數（ev.panic_trap_turn）。原因：陷阱移動後會在傷害階段前就引爆並消失，若到傷害階段才讀會變成 0。\n\n實跑結果（角色卡 695，feat 1393）：第 2 回合無特殊，陷阱不動，追加傷害 2；第 3 回合提出特殊，陷阱移到距離 3 並引爆，追加傷害 1，連動給予全體 1 點傷害、ATK-5（2 回合）、中毒（3 回合）。\n\n仍未解決（需改 chara_card.py / b23.py 的 _open_trap）：\n- 核心在地雷引爆時仍做原版的雙方隨機移動 ±1，且只在 d==1 時呼叫 use_panic_feat_chain。d==-1 時掛上的效果不會給予，還會走 b20 原版的陷阱追擊連動（含棄牌）。Revive 應該不移動、每次引爆都給予。d 是依陷阱設置者（拉烏爾）手牌的劍槍張數決定。\n- 地雷「將自身的行動卡數值變更為 (8/9-數值)」屬於 b20 與核心。\n- 兩處照說明推測，維持對方做法：追加傷害不論命中與否都加；1～2 點全隊只擲一次。\n\n跨檔不一致（不在本檔範圍，請主流程裁決）：b20.py 的陷阱追擊把「追加效果」解讀為技能發動當回合的傷害階段立即給予，本檔解讀為掛到陷阱、引爆時給予。兩檔應統一，我認為後者較符合地雷與槍彈反擊的說明。"
+     },
+     {
+      "feat_no": 398,
+      "verdict": "corrected",
+      "note": "仍未完全解決（需要改核心），但補上了本檔能做的部分，全部在 _db.USE_REVIVE 下，原版路徑未動。\n\n對方已做且正確的部分：DEF+陷阱剩餘回合數×2+4（不用 pow，普通版與 Ex 相同）；移除對中毒對手的 3 點傷害。實跑確認：基礎 10，陷阱剩 2 回合時為 18，剩 1 回合時為 16。\n\n我補上的部分（finish_bullet_counter_feat，已設置陷阱時）：\n1. 在陷阱 dict 記下 revive_seal。\n2. 防禦成功（tmp_damage<=0，與原版判定時機相同）時 revive_extend += 1。\n3. 提出特殊 1 以上時把陷阱移到當前距離。\n\n給予點只有核心會呼叫的 use_panic_feat_chain，所以在那裡一併給予：封印 1+延長回合；恐慌榴彈的 ATK 下降與中毒也加上延長回合。實跑：連續兩回合防禦成功，第二次提出特殊，陷阱移到距離 3 並引爆，對手受地雷 2 點傷害、被封印 3 回合（1+2）。\n\n仍未解決：\n- 給予點受核心限制，只有引爆且 d==1 時才會給予封印；d==-1 時不給。要完整修好需在 b23.py / chara_card.py 的 _open_trap 於 Revive 下每次引爆都讀取陷阱上的 revive_* 記號，並取消隨機移動。\n- 延長回合目前只套用在本檔兩個技能掛上的狀態。b20 陷阱追擊的 DEF 下降是立即給予，沒有走陷阱，所以不會被延長。\n- feat 1396（原版條件 LS:D4+，不在 Revive 清單）在 USE_REVIVE 下會走同一段邏輯。Revive 的角色卡沒有使用 1396，實際無影響。"
+     },
+     {
+      "feat_no": 417,
+      "verdict": "correct",
+      "note": "對方未回報，抽查確認不需修改。說明差異只是用字（原版「事件卡」、Revive「行動卡」）與標點。程式是 ATK+(4+pow×4)，即 8/12/16，並改寫對手手牌中 id 1～60 的行動卡數值 ±pow、上限 7 張，傷害 5 以上下降、4 以下上升，與 Revive 說明一致。pow 1/2/3 也與說明相符，不需要 pow 覆寫。"
+     }
+    ],
+    "missed": [
+     "b21.json 清單只有 3 個 feat_no（397、398、417），對方回報了前兩個，所以只能抽查 417 這一個，無法抽到 5 個。417 確認只是用字差異，沒有漏掉的真實差異。",
+     "對方漏掉的時序問題（已修）：恐慌榴彈的追加傷害在傷害階段才讀陷阱剩餘回合數。一旦實作「特殊 1 以上移動陷阱」，陷阱會在傷害階段前引爆並消失，追加傷害會變成 0。現改為在 finish 階段先記下回合數。",
+     "對方漏掉的邏輯問題（已修）：Revive 下 use_panic_feat_chain 不檢查恐慌榴彈是否曾在已設置陷阱時發動，地雷每次往遠方引爆都會給予全體傷害、ATK 下降、中毒。現以陷阱上的 revive_panic 記號把關。",
+     "跨檔問題（未修，不在本檔範圍）：核心 _open_trap（ulbot/engine/ported/b23.py 與 ulbot/engine/chara_card.py）在 Revive 下仍是原版地雷行為（隨機移動 ±1、只依 d 呼叫其中一個連動）。b20.py 的 use_trap_chase_feat_chain 在 Revive 下仍是原版效果（2 點傷害、DEF 下降、棄自己的牌），而 b20 的陷阱追擊又在傷害階段立即給予一次追加效果，可能重複給予，且與本檔「掛到陷阱」的解讀不一致。",
+     "沒有建立 pow_b21.json：本檔三個技能在 Revive 下都不需要 pow 覆寫（397、398 的 Revive 分支不讀 pow，417 的 pow 與說明相符）。"
+    ]
+   }
+  }
+ ],
+ "passives": {
+  "tests_before": "test_b00.py: 22 passed, 0 failed；test_b02.py: 36 passed, 0 failed",
+  "tests_after": "test_b00.py: 22 passed, 0 failed；test_b02.py: 36 passed, 0 failed（只改了 ulbot/engine/db.py，其餘測試檔未重跑）",
+  "wording_only": 44,
+  "findings": [
+   {
+    "feat_no": 32,
+    "feat_ids": [
+     152
+    ],
+    "name": "凝聚的精靈石（Revive 新增的 id 152）",
+    "difference": "原版資料表沒有 id 152；Revive 新增了這一筆，passive_skill_no 32、pow 0，說明是「被｢封印｣的機率很低」，效果與既有的 id 123（同名）、36、104 相同。目前 Revive 的角色卡沒有任何一張使用 152（同名被動的角色卡 30125–30127 用的是 123）。",
+    "status": "fixed_code",
+    "change": "修改 /Users/brucechuang/unlight/ulbot/engine/db.py 的 table()：USE_REVIVE 且讀 PassiveSkills 時，把 data/revive/PassiveSkills.json 中原版沒有的列補進資料表（目前只有 152），同 id 且 passive_skill_no 相同的列改用 Revive 的 pow（目前 151 筆 pow 全部與原版相同，所以數值沒有變化）。原本 passive_inventories() 會因為 152 不在資料表而濾掉它，現在不會。passive_skill_no 32 的邏輯引擎已有實作，沒有改 ported 檔。原版模式下資料表仍是 151 筆。",
+    "verified_by_run": false
+   },
+   {
+    "feat_no": 60,
+    "feat_ids": [
+     146
+    ],
+    "name": "反動式裝甲",
+    "difference": "原版說明寫自身得到「DEF-防禦數值×2」，Revive 寫「DEF-盾卡數值×2」。引擎（ulbot/engine/ported/b02.py 的 finish_high_protection_passive）本來就是用盾卡點數×2，和 Revive 說明一致，判定為 Revive 修正了說明文字，效果沒變。",
+    "status": "unresolved",
+    "change": "未修改，判定不需要修改。列出來是因為這是少數字面上數值依據不同的被動；若實戰核對出現不一致再回頭看。",
+    "verified_by_run": false
+   },
+   {
+    "feat_no": 59,
+    "feat_ids": [
+     145
+    ],
+    "name": "幽愁暗恨",
+    "difference": "Revive 說明拿掉了「(限活動期間有效)」。引擎（b02.py 的 check_ev201612_passive）沒有活動期間的判斷，只看對手是否為 RAID BOSS，攻擊加 15，和 Revive 說明一致。",
+    "status": "unresolved",
+    "change": "未修改，判定不需要修改。",
+    "verified_by_run": false
+   },
+   {
+    "feat_no": 22,
+    "feat_ids": [
+     23
+    ],
+    "name": "聖堂騎士的大盾",
+    "difference": "原版寫「受到的戰鬥傷害減少2」，Revive 寫「受到的傷害減少2」。引擎（b00.py 的 use_aegis_passive）是在防禦時把骰傷減 2。Revive 是否擴大到非戰鬥傷害，從說明看不出來，傾向只是用字精簡。",
+    "status": "unresolved",
+    "change": "未修改。語意不明，依規則不亂改；若實戰核對出現不一致再處理。",
+    "verified_by_run": false
+   }
+  ]
+ }
+}

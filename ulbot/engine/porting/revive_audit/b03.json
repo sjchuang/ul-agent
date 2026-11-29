@@ -1,0 +1,403 @@
+[
+ {
+  "feat_no": 1,
+  "const": "FEAT_SMASH",
+  "files": [
+   "ulbot/engine/ported/b03.py"
+  ],
+  "feats": [
+   {
+    "id": 25,
+    "name": "猛擊",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "S:S1*2",
+    "revive_cond": null,
+    "orig_caption": "ATK+5",
+    "revive_caption": "ATK+5",
+    "text_same": true
+   },
+   {
+    "id": 26,
+    "name": "猛擊",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "S:S1*2",
+    "revive_cond": null,
+    "orig_caption": "ATK+6",
+    "revive_caption": "ATK+6",
+    "text_same": true
+   },
+   {
+    "id": 27,
+    "name": "Ex猛擊",
+    "orig_pow": 12,
+    "revive_pow": null,
+    "orig_cond": "S:S3*2",
+    "revive_cond": null,
+    "orig_caption": "ATK+12",
+    "revive_caption": "ATK+12",
+    "text_same": true
+   },
+   {
+    "id": 37,
+    "name": "霸王閃擊",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "S:S3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+4",
+    "revive_caption": "ATK+4",
+    "text_same": true
+   },
+   {
+    "id": 38,
+    "name": "霸王閃擊",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "S:S3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5",
+    "revive_caption": "ATK+5",
+    "text_same": true
+   },
+   {
+    "id": 39,
+    "name": "Ex霸王閃擊",
+    "orig_pow": 9,
+    "revive_pow": null,
+    "orig_cond": "S:S6+",
+    "revive_cond": "S:S4+",
+    "orig_caption": "ATK+9",
+    "revive_caption": "ATK+9",
+    "text_same": true
+   },
+   {
+    "id": 133,
+    "name": "猛擊",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "S:S1*2",
+    "revive_cond": null,
+    "orig_caption": "ATK+4",
+    "revive_caption": "ATK+4",
+    "text_same": true
+   },
+   {
+    "id": 134,
+    "name": "猛擊",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "S:S1*2",
+    "revive_cond": null,
+    "orig_caption": "ATK+6",
+    "revive_caption": "ATK+6",
+    "text_same": true
+   },
+   {
+    "id": 177,
+    "name": "粉碎之擊",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "S:S1*2",
+    "revive_cond": null,
+    "orig_caption": "ATK+5",
+    "revive_caption": "ATK+5",
+    "text_same": true
+   },
+   {
+    "id": 178,
+    "name": "粉碎之擊",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "S:S1*2",
+    "revive_cond": null,
+    "orig_caption": "ATK+7",
+    "revive_caption": "ATK+7",
+    "text_same": true
+   },
+   {
+    "id": 339,
+    "name": "龍拳",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "S:S3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+6",
+    "revive_caption": "ATK+6",
+    "text_same": true
+   },
+   {
+    "id": 340,
+    "name": "龍拳",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "S:S3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+7",
+    "revive_caption": "ATK+7",
+    "text_same": true
+   },
+   {
+    "id": 341,
+    "name": "龍拳",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "S:S3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+8",
+    "revive_caption": "ATK+8",
+    "text_same": true
+   },
+   {
+    "id": 453,
+    "name": "痛強打",
+    "orig_pow": 38,
+    "revive_pow": 5,
+    "orig_cond": "S:S3+",
+    "revive_cond": "S:S5+",
+    "orig_caption": "ATK+38",
+    "revive_caption": "ATK+5",
+    "text_same": false
+   },
+   {
+    "id": 1175,
+    "name": "痛強打",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "S:S5+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5",
+    "revive_caption": "ATK+5",
+    "text_same": true
+   },
+   {
+    "id": 1176,
+    "name": "痛強打",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "S:S5+",
+    "revive_cond": null,
+    "orig_caption": "ATK+8",
+    "revive_caption": "ATK+8",
+    "text_same": true
+   },
+   {
+    "id": 1177,
+    "name": "痛強打",
+    "orig_pow": 12,
+    "revive_pow": null,
+    "orig_cond": "S:S5+",
+    "revive_cond": null,
+    "orig_caption": "ATK+12",
+    "revive_caption": "ATK+12",
+    "text_same": true
+   },
+   {
+    "id": 1289,
+    "name": "爆裂",
+    "orig_pow": 15,
+    "revive_pow": null,
+    "orig_cond": "S:W*4",
+    "revive_cond": null,
+    "orig_caption": "ATK+15",
+    "revive_caption": "ATK+15",
+    "text_same": true
+   },
+   {
+    "id": 1290,
+    "name": "爆裂",
+    "orig_pow": 20,
+    "revive_pow": null,
+    "orig_cond": "S:W*3",
+    "revive_cond": null,
+    "orig_caption": "ATK+20",
+    "revive_caption": "ATK+20",
+    "text_same": true
+   },
+   {
+    "id": 1291,
+    "name": "爆裂",
+    "orig_pow": 25,
+    "revive_pow": null,
+    "orig_cond": "S:W*3",
+    "revive_cond": null,
+    "orig_caption": "ATK+25",
+    "revive_caption": "ATK+25",
+    "text_same": true
+   }
+  ]
+ },
+ {
+  "feat_no": 3,
+  "const": "FEAT_STRIKE",
+  "files": [
+   "ulbot/engine/ported/b03.py"
+  ],
+  "feats": [
+   {
+    "id": 4,
+    "name": "雷擊",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "S:E2+",
+    "revive_cond": null,
+    "orig_caption": "ATK+3,丟棄對手與傷害等量的手牌",
+    "revive_caption": "ATK+3\n丟棄對手與傷害等量的手牌。",
+    "text_same": true
+   },
+   {
+    "id": 5,
+    "name": "雷擊",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "S:E2+",
+    "revive_cond": null,
+    "orig_caption": "ATK+4,丟棄對手與傷害等量的手牌",
+    "revive_caption": "ATK+4\n丟棄對手與傷害等量的手牌。",
+    "text_same": true
+   },
+   {
+    "id": 6,
+    "name": "Ex雷擊",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "S:S4+,E2+",
+    "revive_cond": null,
+    "orig_caption": "ATK+8,丟棄對手與傷害等量的手牌",
+    "revive_caption": "ATK+8\n丟棄對手與傷害等量的手牌。",
+    "text_same": true
+   },
+   {
+    "id": 201,
+    "name": "光之消滅",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LM:A4+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,丟棄對手與傷害等量的手牌",
+    "revive_caption": "ATK+5\n丟棄對手與傷害等量的手牌。",
+    "text_same": true
+   },
+   {
+    "id": 515,
+    "name": "虛空之穴",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "S:S5+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,破壞對手與傷害值等量的手牌",
+    "revive_caption": "ATK+5\n破壞對手與傷害值等量的手牌。",
+    "text_same": true
+   },
+   {
+    "id": 516,
+    "name": "虛空之穴",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "S:S4+",
+    "revive_cond": null,
+    "orig_caption": "ATK+6,破壞對手與傷害值等量的手牌",
+    "revive_caption": "ATK+6\n破壞對手與傷害值等量的手牌。",
+    "text_same": true
+   },
+   {
+    "id": 517,
+    "name": "虛空之穴",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "S:S4+",
+    "revive_cond": null,
+    "orig_caption": "ATK+8,破壞對手與傷害值等量的手牌",
+    "revive_caption": "ATK+8\n破壞對手與傷害值等量的手牌。",
+    "text_same": true
+   },
+   {
+    "id": 899,
+    "name": "影之侵攻",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "LM:A4+",
+    "revive_cond": null,
+    "orig_caption": "ATK+8,丟棄對手X張手牌，X=這次戰鬥造成的傷害",
+    "revive_caption": "ATK+8\n丟棄對手與這次造成傷害同值的手牌。",
+    "text_same": false
+   },
+   {
+    "id": 1355,
+    "name": "破甲樁槍",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "S:E3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+7,破壞對手與傷害值等量的手牌",
+    "revive_caption": "ATK+7\n破壞對手與傷害值等量的手牌。",
+    "text_same": true
+   },
+   {
+    "id": 1356,
+    "name": "破甲樁槍",
+    "orig_pow": 9,
+    "revive_pow": null,
+    "orig_cond": "S:E2+",
+    "revive_cond": null,
+    "orig_caption": "ATK+9,破壞對手與傷害值等量的手牌",
+    "revive_caption": "ATK+9\n破壞對手與傷害值等量的手牌。",
+    "text_same": true
+   },
+   {
+    "id": 1357,
+    "name": "破甲樁槍",
+    "orig_pow": 11,
+    "revive_pow": null,
+    "orig_cond": "S:E2+",
+    "revive_cond": null,
+    "orig_caption": "ATK+11,破壞對手與傷害值等量的手牌",
+    "revive_caption": "ATK+11\n破壞對手與傷害值等量的手牌。",
+    "text_same": true
+   }
+  ]
+ },
+ {
+  "feat_no": 4,
+  "const": "FEAT_COMBO",
+  "files": [
+   "ulbot/engine/ported/b03.py"
+  ],
+  "feats": [
+   {
+    "id": 43,
+    "name": "幻影劍舞",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "S:S1,S2,S3",
+    "revive_cond": null,
+    "orig_caption": "ATK+8",
+    "revive_caption": "ATK+8",
+    "text_same": true
+   },
+   {
+    "id": 44,
+    "name": "幻影劍舞",
+    "orig_pow": 9,
+    "revive_pow": null,
+    "orig_cond": "S:S1,S2,S3",
+    "revive_cond": null,
+    "orig_caption": "ATK+9",
+    "revive_caption": "ATK+9",
+    "text_same": true
+   },
+   {
+    "id": 45,
+    "name": "Ex幻影劍舞",
+    "orig_pow": 24,
+    "revive_pow": 6,
+    "orig_cond": "S:S1,S3,S5",
+    "revive_cond": "S:S1,S2,S3",
+    "orig_caption": "ATK+24",
+    "revive_caption": "ATK+6\n再加上場上劍卡張數×2的攻擊力。",
+    "text_same": false
+   }
+  ]
+ }
+]

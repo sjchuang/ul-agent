@@ -1,0 +1,570 @@
+"""對戰自動操作（CDP + perception + brain）。
+
+.venv/bin/python -m ulbot.ui.bot <log_dir> <秒數上限> <隊伍 chara_card_id,...>
+非對戰畫面只截圖記錄，不點擊。
+"""
+from __future__ import annotations
+
+import sys
+import time
+from pathlib import Path
+
+import cv2
+
+from . import brain as B
+from . import perception as P
+from . import questmap as Q
+from . import movebrain as M
+from . import gamestate as G
+from .cdp import Game
+from ..data import ARW, SWD
+
+OK_BTN = (568, 630)
+MOVE_BTNS = {"forward": (293, 258), "stay": (348, 258), "change": (405, 258), "back": (460, 258)}
+CHANGE_OK = {2: [(282, 388), (475, 388)], 1: [(378, 388)]}
+NEUTRAL = (700, 330)
+
+
+class Bot:
+    def __init__(self, out: Path, party: list[int]):
+        self.g = Game()
+        try:
+            self.gs = G.GameState()          # 直接讀遊戲資料（角色、狀態、手牌）；連不上就退回畫面辨識
+        except Exception as e:  # noqa: BLE001
+            self.gs = None
+            print(f"gamestate unavailable: {e}")
+        self.out = out
+        self.party = [B.chara(i) for i in party]
+        self.logf = open(out / "log.txt", "a")
+        self.k = 0
+        self.prefer_rewards = True
+        self._id_cache = {}
+        self._foe_cache = {}
+        self._res_cache = {}
+        self.roster = {}          # 角色名稱 → 辨識到的 chara_card_id
+        self.foe_moves = self._load_foe_moves()   # 對手名稱 → [(蓋牌張數, 位移)]，跨任務累積
+        self._last_move = None
+        self.pos = None
+
+    def log(self, s):
+        line = f"{time.strftime('%H:%M:%S')} {s}"
+        print(line, flush=True)
+        self.logf.write(line + "\n")
+        self.logf.flush()
+
+    def read(self, im) -> dict | None:
+        """畫面（階段、OK 鈕）+ 遊戲資料（其餘全部）。"""
+        st = P.read_state(im)
+        if st is None or self.gs is None:
+            return st
+        try:
+            gs = self.gs.read()
+        except Exception as e:  # noqa: BLE001
+            self.log(f"  !! gamestate {type(e).__name__}: {e}")
+            return st
+        return G.overlay(st, gs) if gs else st
+
+    def set_states(self, st):
+        """把雙方身上的異常狀態交給沙盒。"""
+        from . import sim
+        gs = st.get("gs")
+        sim.STATES = {c["id"]: G.engine_states(c["state"]) for c in (gs["me"] + gs["foe"]) if c and c["state"]} if gs else {}
+        sim.WEAPONS = {c["id"]: G.weapon_bonus(c.get("weapon")) for c in (gs["me"] + gs["foe"]) if c} if gs else {}
+        sim.TRAPS = list(gs.get("traps") or []) if gs else []
+        sim.TEAMS = {"me": [c["id"] for c in gs["me"] if c], "foe": [c["id"] for c in gs["foe"] if c]} if gs else {}
+        if sim.TRAPS != getattr(self, "_last_traps", None):
+            self.log(f"  陷阱：{sim.TRAPS}")
+        self._last_traps = list(sim.TRAPS)
+        if sim.STATES and sim.STATES != getattr(self, "_last_states", None):
+            self.log(f"  狀態：{ {c['id']: c['state'] for c in gs['me'] + gs['foe'] if c and c['state']} }")
+        self._last_states = dict(sim.STATES)
+
+    def shot(self, tag=None):
+        self.g.move(*NEUTRAL)
+        time.sleep(0.2)
+        im = self.g.screenshot()
+        if tag:
+            self.k += 1
+            cv2.imwrite(str(self.out / f"{self.k:04d}_{tag}.png"), im)
+        return im
+
+    def me(self, st, im=None) -> dict:
+        """目前上場的角色：從畫面的名稱與技能列辨識（任何牌組都適用）；辨識失敗才退回設定的隊伍。"""
+        cur = G.current(st["gs"]["me"]) if st.get("gs") else None
+        if cur:
+            try:
+                return B.chara(cur["id"])
+            except AssertionError:
+                pass
+        if im is not None:
+            from . import names as N
+            x0, y0, x1, y1 = N.NAME_BOX
+            key = (im[y0:y1, x0:x1].tobytes(), st.get("my_max"))
+            if key not in self._id_cache:
+                r = N.identify(im, st.get("my_max"))
+                card = r["card"] if r else None
+                self._id_cache[key] = B.chara(card["id"]) if card else None
+                if card:
+                    self.roster[card["name"]] = card["id"]
+                self.log(f"  identify: {card and (card['id'], card['name'], 'Lv' + str(card['lv']), card['feats'])} "
+                         f"score={r and round(r['name_score'], 2)}")
+            if self._id_cache[key]:
+                return self._id_cache[key]
+        for c in self.party:
+            if c["hp"] == st.get("my_max"):
+                return c
+        return self.party[0]
+
+    def sim_ctx(self, st, me) -> dict | None:
+        """引擎精算所需的資料：我方 / 敵方角色卡 id、HP、敵方已翻開的牌。辨識不到敵人就退回估算。"""
+        from . import names as N
+        from . import sim
+        self.set_states(st)
+        cur = G.current(st["gs"]["foe"]) if st.get("gs") else None
+        if cur and "id" in me:
+            return {"my_id": me["id"], "foe_id": cur["id"], "my_hp": st.get("my_hp"), "foe_hp": st.get("foe_hp"),
+                    "foe_plays": [x for x in (sim.card_id(c) for c in st.get("foe_cards", [])) if x]}
+        im = self.g.screenshot()
+        x0, y0, x1, y1 = N.FOE_NAME_BOX
+        key = (im[y0:y1, x0:x1].tobytes(), st.get("foe_max"))
+        if key not in self._foe_cache:
+            r = N.identify_foe(im, st.get("foe_max"))
+            self._foe_cache[key] = r["card"] if r else None
+            c = self._foe_cache[key]
+            self.log(f"  foe: {c and (c['id'], c['name'], 'HP' + str(c['hp']), c['feats'])} score={r and round(r['name_score'], 2)}")
+        foe = self._foe_cache[key]
+        if not foe or "id" not in me:
+            return None
+        return {"my_id": me["id"], "foe_id": foe["id"], "my_hp": st.get("my_hp"), "foe_hp": st.get("foe_hp"),
+                "foe_plays": [x for x in (sim.card_id(c) for c in st.get("foe_cards", [])) if x]}
+
+    def play(self, card, flip: bool) -> bool:
+        """在目前手牌中找到同樣的牌並打出（每次都重新讀取，因為出牌後手牌會往左補位）。"""
+        st = self.read(self.shot())
+        if not st:
+            return False
+        for h in st["hand"]:
+            if h["up"] == card["up"] and h["down"] == card["down"] and h["event"] == card["event"]:
+                cx = h["x"] + 27
+                if flip:
+                    self.g.move(cx, 511)
+                    time.sleep(0.35)
+                    self.g.click(cx, 511, hover=0.05)
+                    time.sleep(0.4)
+                self.g.click(cx, 482)
+                time.sleep(0.45)
+                self.log(f"  play {card['event'] or ''}{card['down'] if flip else card['up']}" + (" (flip)" if flip else ""))
+                return True
+        self.log(f"  !! card not found {card['up']} {card['down']}")
+        return False
+
+    def fmt(self, st):
+        f = lambda c: (c["event"] or "") + f"{c['up'][0]}{c['up'][1]}" + (f"/{c['down'][0]}{c['down'][1]}" if c["down"] else "")
+        return (f"T{st['turn']} {st['phase']}#{st['seg']} d={st['dist']} hp={st['my_hp']}/{st['my_max']} foe={st['foe_hp']} "
+                f"res={st['res_hp']} hand=[{' '.join(f(c) for c in st['hand'])}]")
+
+    # ---------------- 移動階段 ----------------
+    RES_NAME_BOXES = [(185, 648, 300, 668), (355, 648, 470, 668)]
+
+    def foe_chara(self, st) -> dict | None:
+        ctx = self.sim_ctx(st, {"id": 0})
+        try:
+            return B.chara(ctx["foe_id"]) if ctx else None
+        except AssertionError:
+            return None
+
+    def reserves(self, st, im) -> list[dict]:
+        """活著的後備角色：[{slot, hp, chara}]。上過場的用當時辨識到的卡；沒上過場的依名稱取 HP 最接近的版本。"""
+        from . import names as N
+        out = []
+        if st.get("gs"):
+            cur = G.current(st["gs"]["me"])
+            rest = sorted((c for c in st["gs"]["me"] if c and c is not cur), key=lambda c: c.get("x") or 0)
+            for slot, c in enumerate(rest):
+                if c["hp"] > 0:
+                    try:
+                        out.append({"slot": slot, "hp": c["hp"], "chara": B.chara(c["id"])})
+                    except AssertionError:
+                        out.append({"slot": slot, "hp": c["hp"], "chara": None})
+            return out
+        for slot, hp in enumerate(st.get("res_hp") or []):
+            if not hp:
+                continue
+            x0, y0, x1, y1 = self.RES_NAME_BOXES[slot]
+            crop = im[y0:y1, x0:x1]
+            key = crop.tobytes()
+            if key not in self._res_cache:
+                m = N.text_mask(255 - crop)
+                nm = sorted({c["name"] for c in N.cards().values() if c["kind"] == 0})
+                sc = sorted(((N.score(m, n, sizes=(12, 13, 14, 15)), n) for n in nm), reverse=True)
+                self._res_cache[key] = sc[0][1] if sc and sc[0][0] > 0.5 else None
+            name = self._res_cache[key]
+            chara = None
+            if name:
+                cid = self.roster.get(name)
+                if cid is None:
+                    cands = [c for c in N.cards().values() if c["name"] == name and c["kind"] == 0 and c["hp"] >= hp]
+                    cid = min(cands, key=lambda c: (c["hp"], c["id"]))["id"] if cands else None
+                chara = B.chara(cid) if cid else None
+            out.append({"slot": slot, "hp": hp, "chara": chara})
+        return out
+
+    def dist_under_dialog(self, im) -> int | None:
+        """換角視窗會蓋住距離文字：遠距離時綠色弧線會露在視窗左側；近 / 中距離看戰鬥紀錄最後一行。"""
+        from . import names as N
+        if self.gs is not None:
+            try:
+                gs = self.gs.read()
+                if gs and gs.get("dist"):
+                    return gs["dist"]
+            except Exception:  # noqa: BLE001
+                pass
+        hsv = cv2.cvtColor(im[176:200, 60:165], cv2.COLOR_BGR2HSV)
+        if float(((hsv[..., 0] > 40) & (hsv[..., 0] < 80) & (hsv[..., 1] > 120) & (hsv[..., 2] > 120)).mean()) > 0.02:
+            return 3
+        logm = N.text_mask(im[560:648, 166:500])
+        best = None
+        for d, word in ((1, "近距離"), (2, "中距離"), (3, "遠距離")):
+            for size in (11, 12, 13):
+                t = N.render(word, size)
+                r = cv2.matchTemplate(logm, t, cv2.TM_CCOEFF_NORMED)
+                ys, xs = (r > 0.6).nonzero()
+                for y, x in zip(ys, xs):
+                    cand = (int(y) // 6, float(r[y, x]), d)      # 越下面的行越新；同一行取分數最高的
+                    if best is None or cand > best:
+                        best = cand
+        return best[2] if best else None
+
+    def retract(self):
+        for _ in range(8):
+            row = P.read_row(self.shot(), 338)
+            if not row:
+                return
+            self.g.click(row[0]["x"] + 27, 378)
+            time.sleep(0.45)
+
+    def do_change(self, st, me, foe, res, want_slot: int):
+        alive = [r["slot"] for r in res]
+        self.g.click(*MOVE_BTNS["change"])
+        time.sleep(0.3)
+        self.g.click(*OK_BTN)
+        for _ in range(40):                      # 換角視窗要等雙方移動結算後才出現
+            time.sleep(0.5)
+            im = self.shot()
+            oks = P.find_buttons(im, "change_ok", (170, 370, 590, 410))
+            if not oks:
+                continue
+            self.shot("change_dialog")
+            d = self.dist_under_dialog(im) or st["dist"] or 2
+            cards = [c for c in st["hand"] if not B.is_util(c)]
+            vals = {"stay": M.chara_value(me, foe, d, cards, st.get("my_hp"), st.get("foe_hp"))["value"]}
+            for r in res:
+                if r["chara"]:
+                    vals[r["slot"]] = M.chara_value(r["chara"], foe, d, cards, r["hp"], st.get("foe_hp"))["value"]
+            best = max(vals, key=lambda k: vals[k])
+            self.log(f"  change dialog: 實際距離={d} 各角色價值={ {k: round(v, 2) for k, v in vals.items()} }")
+            if best == "stay" and (st.get("my_hp") or 0) > 3:
+                self.g.click(575, 108)           # 依實際距離，原角色比較好 → 關掉視窗不換
+                self.log("  change dialog: 不換（關閉視窗）")
+            else:
+                slot = best if best != "stay" else want_slot
+                pos = oks[min(alive.index(slot), len(oks) - 1)]
+                self.g.click(*pos)
+                self.log(f"  change dialog: 換上後備 {slot} → click {pos}")
+            time.sleep(1.5)
+            self.shot("after_change")
+            return
+        self.log("  !! change dialog not found")
+
+    def do_move(self, st):
+        # 1. 先打出抽牌卡，重讀手牌
+        gs = st.get("gs")
+        mine = G.current(gs["me"]) if gs else None
+        bad = bool(mine and G.has_bad(mine["state"]))
+        dark = bool(mine and any(s["type"] == "dark" for s in mine["state"]))
+        for c in list(st["hand"]):
+            e = c["event"]
+            hurt_now = (st.get("my_hp") or 99) < (st.get("my_max") or 0)
+            if e == "DRAW" or e == "BREAK" or (e == "CURE" and bad) or (e == "HEAL" and hurt_now and not dark):
+                if self.play(c, False):
+                    if e == "HEAL":
+                        st["my_hp"] = min(st.get("my_max") or 99, (st.get("my_hp") or 0) + c["up"][1])
+                time.sleep(0.8)
+        im = self.shot()
+        st = self.read(im) or st
+        me = self.me(st, im)
+        self.set_states(st)
+        foe = self.foe_chara(st)
+        res = self.reserves(st, im)
+        hurt = (st.get("my_hp") or 99) < (st.get("my_max") or 0)
+        # 2-3. 各角色 × 各距離的價值 → 換角或移動
+        plan = M.plan_move(st, me, foe, res)
+        for o in plan["moves"] + plan["changes"]:
+            self.log(f"    {o['kind']} {o.get('target', o.get('name'))}: {o['score']:.2f} {o.get('dir', '')} {o['feats']}")
+        ch = plan["choice"]
+        emergency = B.want_change(st)
+        if ch is None or (emergency is not None and ch["kind"] != "change"):
+            if emergency is not None:
+                ch = {"kind": "change", "slot": emergency, "name": "?", "score": 0}
+        if ch is None:
+            self.g.click(*MOVE_BTNS["stay"])
+            self.g.click(*OK_BTN)
+            return
+        if ch["kind"] == "change":
+            self.log(f"  決定：換角 → {ch.get('name')}（後備 {ch['slot']}）")
+            self.do_change(st, me, foe, res, ch["slot"])
+            return
+        self.log(f"  決定：{ch['dir']} 目標距離 {ch['target']} 技能 {ch['feats']}")
+        for c, fl in ch["plays"]:
+            self.play(c, fl)
+        self.g.click(*MOVE_BTNS[ch["dir"]])
+        # 4. 看對手蓋了幾張牌，估計最後距離；移動點數不夠對抗就收回，改選換角或停留
+        n = 0
+        for _ in range(8):
+            time.sleep(0.5)
+            g2 = self.gs.read() if self.gs is not None else None
+            n = max(n, (g2["foe_backs"] + len(g2["foe_table"])) if g2 else M.count_backs(self.g.screenshot()))
+        d = st["dist"] or 2
+        pref = M.foe_pref_distance(foe, me)
+        fkey = foe["name"] if foe else "?"
+        hist = self.foe_moves.get(fkey, [])
+        pred = M.predict_distance(d, ch["dir"], ch["mp"], n, pref, hist)
+        self.log(f"  對手蓋牌 {n} 張，偏好距離 {pref}，過去移動 {hist[-4:]} → 預估最後距離 {pred}")
+        mine = {"forward": -ch["mp"], "back": ch["mp"]}.get(ch["dir"], 0)
+        self._last_move = {"d": d, "mine": mine, "n": n, "foe": fkey}
+        if n > 0 and pred != ch["target"] and ch["dir"] != "stay":
+            cards = [c for c in st["hand"] if not B.is_util(c)]
+            cur = M.chara_value(me, foe, pred, cards, st.get("my_hp"), st.get("foe_hp"))["value"] + (0.35 if hurt else 0)
+            alt = [(M.chara_value(r["chara"], foe, pred, cards, r["hp"], st.get("foe_hp"))["value"] - 0.3, r)
+                   for r in res if r["chara"]]
+            best_alt = max(alt, key=lambda x: x[0]) if alt else None
+            self.log(f"  移動點數不足以到達目標 → 收回移動牌；停留回血={cur:.2f} 換角={best_alt and (round(best_alt[0], 2), best_alt[1]['chara']['name'])}")
+            self.retract()
+            self._last_move["mine"] = 0
+            if best_alt and best_alt[0] > cur + 1.0:
+                self._last_move = None
+                self.do_change(st, me, foe, res, best_alt[1]["slot"])
+                return
+            self.g.click(*MOVE_BTNS["stay"])
+            time.sleep(0.3)
+        self.shot("pre_ok_move")
+        self.g.click(*OK_BTN)
+
+    FOE_MOVES_FILE = Path(__file__).resolve().parent / "foe_moves.json"
+
+    def _load_foe_moves(self) -> dict:
+        import json
+        try:
+            return {k: [tuple(x) for x in v] for k, v in json.loads(self.FOE_MOVES_FILE.read_text(encoding="utf-8")).items()}
+        except (OSError, ValueError):
+            return {}
+
+    def _save_foe_moves(self):
+        import json
+        self.FOE_MOVES_FILE.write_text(json.dumps({k: v[-30:] for k, v in self.foe_moves.items()}, ensure_ascii=False, indent=1),
+                                       encoding="utf-8")
+
+    def learn_foe_move(self, st):
+        """移動結算後：從實際距離反推對手這回合的位移，記下來供之後預測。"""
+        lm, self._last_move = self._last_move, None
+        if not lm or not st.get("dist"):
+            return
+        expect = min(3, max(1, lm["d"] + lm["mine"]))
+        mv = st["dist"] - expect
+        if lm["n"] == 0 and mv == 0:
+            return
+        self.foe_moves.setdefault(lm["foe"], []).append((max(lm["n"], 1), mv))
+        self._save_foe_moves()
+        self.log(f"  對手移動紀錄：蓋 {lm['n']} 張，位移 {mv:+d}（{lm['d']}→{st['dist']}，我方 {lm['mine']:+d}）")
+
+    def do_battle(self, st, phase):
+        self.learn_foe_move(st)
+        me = self.me(st, self.shot())
+        last = st["seg"] == 3
+        foe_pts = None
+        if phase == "defense":
+            for _ in range(14):          # 等敵方攻擊牌翻開
+                if st["foe_cards"]:
+                    break
+                time.sleep(0.5)
+                st = self.read(self.shot()) or st
+            d = st["dist"] or 2
+            valid = "SWD" if d == 1 else "ARW"
+            foe_pts = 7 + sum(c["up"][1] for c in st["foe_cards"] if c["up"][0] == valid)
+            shown = ((st.get("gs") or {}).get("pts") or {}).get("foe")
+            if shown:
+                foe_pts = shown                  # 畫面上對手的攻擊合計（含技能、狀態、武器）
+            self.log(f"  foe cards {[c['up'] for c in st['foe_cards']]} atk {foe_pts}")
+        ctx = self.sim_ctx(st, me)
+        r = B.choose_battle(st, me, phase, last, foe_pts, ctx)
+        self.log(f"  {phase}: pts={r['pts']} feats={r['feats']} n={len(r['plays'])} "
+                 f"engine={r.get('exact')}" + (f" errors={ctx['errors'][:1]}" if ctx and ctx.get("errors") else ""))
+        for c, fl in r["plays"]:
+            self.play(c, fl)
+        self.shot(f"pre_ok_{phase}")
+        self.check_sim(r, phase)
+        self.g.click(*OK_BTN)
+
+    def check_sim(self, r, phase):
+        """出完牌後，把畫面上的攻防合計和沙盒算的比對（驗證引擎 + 狀態 + 武器是否帶對）。"""
+        bp = (r.get("exact") or {}).get("bp")
+        if not bp or self.gs is None:
+            return
+        try:
+            pts = (self.gs.read() or {}).get("pts")
+        except Exception:  # noqa: BLE001
+            return
+        if not pts or pts.get("me") is None:
+            return
+        mine = bp[0] if phase == "attack" else bp[1]
+        msg = f"  核對：我方 {phase} 畫面 {pts['me']} / 沙盒 {mine}"
+        if phase == "defense" and pts.get("foe") is not None:
+            msg += f"；對手攻擊 畫面 {pts['foe']} / 沙盒 {bp[0]}"
+            ok = pts["me"] == mine and pts["foe"] == bp[0]
+        else:
+            ok = pts["me"] == mine
+        self.log(msg + ("" if ok else "  !! 不一致"))
+
+    def walk_map_data(self) -> bool:
+        """用遊戲資料選路（任務格子、相連關係、目前位置都直接讀）。成功走了一步回傳 True；資料不足回傳 False。"""
+        from . import questdata as QD
+        if self.gs is None:
+            return False
+        try:
+            qi = self.gs.quest_info()
+        except Exception:  # noqa: BLE001
+            return False
+        if not qi or not qi.get("quest_id"):
+            return False
+        p = QD.plan(qi["quest_id"], qi["land"], qi["cleared"], self.prefer_rewards)
+        desc = {k: ("m" if v["monster"] else "") + ("+" if v["treasure"] else "") for k, v in sorted(p["nodes"].items())}
+        self.log(f"map(data): quest={qi['quest_id']} land={qi['land']} cleared={qi['cleared']} pos={p['pos']} "
+                 f"nodes={desc} path={p['path']} next={p['next']}")
+        if not p["next"]:
+            return False
+        self.g.click(*p["next"])
+        for _ in range(10):
+            time.sleep(0.6)
+            q2 = self.gs.quest_info() or {}
+            if q2.get("land") != qi["land"] or len(q2.get("cleared") or []) != len(qi["cleared"]) \
+                    or not Q.is_quest_map(self.g.screenshot()):
+                self.pos = p["path"][0]
+                self.log(f"map(data): moved to {p['path'][0]}")
+                return True
+        self.log("map(data): 點了沒有反應")
+        return False
+
+    def walk_map(self, im):
+        if self.walk_map_data():
+            return
+        nodes = Q.find_nodes(im)
+        if any(r == 0 for r, _ in nodes):
+            Q.save_avatar_template(im)                 # 還沒出發：小人在 START，存下這個牌組隊長的造型
+        p = Q.plan(im, self.prefer_rewards, self.pos)
+        self.k += 1
+        cv2.imwrite(str(self.out / f"{self.k:04d}_map.png"), im)
+        desc = {k: v["kind"][0] + ("+" if v["reward"] else "") for k, v in sorted(nodes.items())}
+        self.log(f"map: avatar={p['avatar']} nodes={desc} path={p['path']} next={p['next']}")
+        if p["next"]:
+            targets = [(p["path"][0], p["next"])]
+        else:
+            # 不知道小人在哪（中途接手）：點不相鄰的節點不會有反應，所以由深到淺逐一試點
+            order = sorted(nodes.items(), key=lambda kv: (-kv[0][0], Q.node_cost(kv[1], self.prefer_rewards)))
+            targets = [(k, (v["x"], v["y"] + 4)) for k, v in order]
+            self.log(f"map: probing {[k for k, _ in targets]}")
+        for cell, pos in targets:
+            self.g.click(*pos)
+            for _ in range(8):
+                time.sleep(0.6)
+                if not Q.is_quest_map(self.g.screenshot()):
+                    self.pos = cell
+                    self.log(f"map: moved to {cell}")
+                    return
+        self.log("map: no node responded")
+
+    def start_quest(self, row: int):
+        im = self.g.screenshot()
+        if Q.is_quest_map(im) or P.is_battle(im):
+            self.log("quest already in progress")
+            return
+        self.g.click(580, 51 + 16 * row)
+        time.sleep(1.5)
+        self.g.click(38, 88)
+        self.log(f"start quest row {row}")
+        time.sleep(2.5)
+
+    def run(self, limit: float):
+        t0 = time.time()
+        done = None
+        idle = 0
+        map_seen = 0
+        while time.time() - t0 < limit:
+            im = self.g.screenshot()
+            st = self.read(im)
+            if st is None:
+                idle += 1
+                if idle % 5 == 1:
+                    self.k += 1
+                    cv2.imwrite(str(self.out / f"{self.k:04d}_nonbattle.png"), im)
+                done = None
+                oks = P.find_buttons(im, "result_ok", (560, 590, 760, 650))
+                if oks:
+                    time.sleep(1.0)
+                    self.g.click(*oks[0])
+                    self.log(f"result screen → OK {oks[0]}")
+                    time.sleep(2.0)
+                # 只按「確定認得」的彈窗：有「獲得寶箱」標題或 QUEST CLEAR 字樣才按 OK。
+                # （其他確認視窗，例如搜索任務，一律不碰。）
+                pops = []
+                if P.find_buttons(im, "treasure_title", (300, 150, 460, 230), thr=0.8) or \
+                        P.find_buttons(im, "quest_clear", (200, 290, 560, 380), thr=0.8):
+                    pops = P.find_buttons(im, "treasure_ok", (150, 330, 610, 520), thr=0.75)
+                if pops:
+                    time.sleep(0.8)
+                    self.g.click(*pops[0])
+                    self.log(f"popup → OK {pops[0]}")
+                    time.sleep(1.5)
+                    if P.find_buttons(im, "quest_clear", (200, 290, 560, 380), thr=0.8):
+                        self.log("QUEST CLEAR → 結束")
+                        return
+                elif not oks and Q.is_quest_map(im):
+                    map_seen += 1
+                    if map_seen >= 3:                      # 地圖穩定後才選路
+                        self.walk_map(im)
+                        map_seen = 0
+                else:
+                    map_seen = 0
+                time.sleep(1.0)
+                continue
+            idle = 0
+            key = (st["turn"], st["phase"], st["seg"])
+            if st["phase"] in (None, "draw") or not st["ok"] or key == done:
+                time.sleep(0.4)
+                continue
+            time.sleep(0.6)                 # 等發牌動畫
+            st = self.read(self.shot()) or st
+            if not st["ok"]:
+                continue
+            self.log(self.fmt(st))
+            try:
+                if st["phase"] == "move":
+                    self.do_move(st)
+                else:
+                    self.do_battle(st, st["phase"])
+            except Exception as e:  # noqa: BLE001
+                self.log(f"  !! error {type(e).__name__}: {e}")
+                self.g.click(*OK_BTN)
+            self.log("  OK")
+            done = key
+            time.sleep(1.0)
+        self.log("time limit")
+
+
+if __name__ == "__main__":
+    # .venv/bin/python -m ulbot.ui.bot <log_dir> <秒數上限> <隊伍 id,...> [要開始的任務列(0起)]
+    out = Path(sys.argv[1])
+    out.mkdir(parents=True, exist_ok=True)
+    bot = Bot(out, [int(x) for x in sys.argv[3].split(",")])
+    if len(sys.argv) > 4:
+        bot.start_quest(int(sys.argv[4]))
+    bot.run(float(sys.argv[2]))

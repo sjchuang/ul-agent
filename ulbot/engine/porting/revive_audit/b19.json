@@ -1,0 +1,324 @@
+[
+ {
+  "feat_no": 357,
+  "const": "FEAT_MEXTLI",
+  "files": [
+   "ulbot/engine/ported/b19.py",
+   "ulbot/engine/ported/b03.py"
+  ],
+  "feats": [
+   {
+    "id": 1210,
+    "name": "過失的計謀",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:A2+,E2+",
+    "revive_cond": null,
+    "orig_caption": "當攻擊力1以上的攻擊失敗時，造成X點直接傷害，X與距離相應的武器攻擊力÷2(尾數進位)相等",
+    "revive_caption": "當攻擊力1以上的攻擊失敗時，依對應距離的武器攻擊力÷2(尾數進位)造成直接傷害。",
+    "text_same": false
+   },
+   {
+    "id": 1211,
+    "name": "過失的計謀",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:A2+,E1+",
+    "revive_cond": null,
+    "orig_caption": "當攻擊力1以上的攻擊失敗時，造成X點直接傷害，X與距離相應的武器攻擊力÷2(尾數進位)相等",
+    "revive_caption": "當攻擊力1以上的攻擊失敗時，依對應距離的武器攻擊力÷2(尾數進位)造成直接傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 359,
+  "const": "FEAT_PHANTOMAS",
+  "files": [
+   "ulbot/engine/ported/b19.py"
+  ],
+  "feats": [
+   {
+    "id": 1216,
+    "name": "盜賊的神技",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "S:S4+,D1+",
+    "revive_cond": null,
+    "orig_caption": "將對戰對手的武器能力消除，或者是破壞其1張手牌，並且提高自身武器相應的能力",
+    "revive_caption": "將對戰對手的武器能力消除，或者是破壞其1張手牌，並且提高自身相對應的武器能力。",
+    "text_same": false
+   },
+   {
+    "id": 1217,
+    "name": "盜賊的神技",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "S:S4+,D1+",
+    "revive_cond": null,
+    "orig_caption": "將對戰對手的武器能力消除，或者是破壞其1張手牌，並且提高自身武器相應的能力",
+    "revive_caption": "將對戰對手的武器能力消除，或者是破壞其1張手牌，並且提高自身相對應的武器能力。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 361,
+  "const": "FEAT_THREE_THUNDER",
+  "files": [
+   "ulbot/engine/ported/b19.py"
+  ],
+  "feats": [
+   {
+    "id": 1222,
+    "name": "患病的原理",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "MS:W3,W*2",
+    "revive_cond": null,
+    "orig_caption": "對敵我兩方現在HP為3的倍數的角色造成4點直接傷害，「操想」時，直接傷害值+2",
+    "revive_caption": "對敵我雙方現在HP為3的倍數的角色造成4點直接傷害。\n｢操想｣時，直接傷害值+2",
+    "text_same": false
+   },
+   {
+    "id": 1223,
+    "name": "患病的原理",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "MS:W3,W*2",
+    "revive_cond": null,
+    "orig_caption": "對敵我兩方現在HP為3的倍數的角色造成5點直接傷害，「操想」時，直接傷害值+2",
+    "revive_caption": "對敵我雙方現在HP為3的倍數的角色造成5點直接傷害。\n｢操想｣時，直接傷害值+2",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 362,
+  "const": "FEAT_PRIME_HEAL",
+  "files": [
+   "ulbot/engine/ported/b19.py"
+  ],
+  "feats": [
+   {
+    "id": 1225,
+    "name": "看護的理論",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LS:E1+,D2+",
+    "revive_cond": null,
+    "orig_caption": "回復敵我兩方現在HP為質數的角色特殊×1<MAX:2>點生命值。對有「斷絕」狀態者給予直接傷害",
+    "revive_caption": "回復敵我雙方現在HP為質數的角色特殊×1<MAX:2>點生命值。\n對｢斷絕｣狀態者給予直接傷害。",
+    "text_same": false
+   },
+   {
+    "id": 1226,
+    "name": "看護的理論",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LS:E1+,D2+",
+    "revive_cond": null,
+    "orig_caption": "回復敵我兩方現在HP為質數的角色特殊×1<MAX:3>點生命值。對有「斷絕」狀態者給予直接傷害",
+    "revive_caption": "回復敵我雙方現在HP為質數的角色特殊×1<MAX:3>點生命值。\n對｢斷絕｣狀態者給予直接傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 363,
+  "const": "FEAT_FOUR_COMET",
+  "files": [
+   "ulbot/engine/ported/b19.py"
+  ],
+  "feats": [
+   {
+    "id": 1228,
+    "name": "殘酷的最終定理",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LM:W4,W*3",
+    "revive_cond": null,
+    "orig_caption": "對敵我兩方中現在HP為4的倍數的角色造成6點直接傷害，「操想」時，直接傷害值+3",
+    "revive_caption": "對敵我雙方中現在HP為4的倍數的角色造成6點直接傷害。\n｢操想｣時，直接傷害值+3",
+    "text_same": false
+   },
+   {
+    "id": 1229,
+    "name": "殘酷的最終定理",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LM:W4,W*3",
+    "revive_cond": null,
+    "orig_caption": "對敵我兩方中現在HP為4的倍數的角色造成6點直接傷害，「操想」時，直接傷害值+3",
+    "revive_caption": "對敵我雙方中現在HP為4的倍數的角色造成6點直接傷害。\n｢操想｣時，直接傷害值+3",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 366,
+  "const": "FEAT_BLOWING_FIRE",
+  "files": [
+   "ulbot/engine/ported/b19.py"
+  ],
+  "feats": [
+   {
+    "id": 1249,
+    "name": "噴火雜技",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "S:S4+,E1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+6, 破壞對手的劍卡1張",
+    "revive_caption": "ATK+6\n破壞對手的劍卡1張。",
+    "text_same": true
+   },
+   {
+    "id": 1250,
+    "name": "噴火雜技",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "S:S4+,E1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+8, 破壞對手的劍卡1張",
+    "revive_caption": "ATK+8\n破壞對手的劍卡2張。",
+    "text_same": false
+   },
+   {
+    "id": 1251,
+    "name": "噴火雜技",
+    "orig_pow": 10,
+    "revive_pow": null,
+    "orig_cond": "S:S4+,E1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+10, 破壞最多2張對手的劍卡，並且造成破壞張數×1的直接傷害",
+    "revive_caption": "ATK+10\n破壞最多2張對手的劍卡，並且造成破壞張數×1的直接傷害。",
+    "text_same": true
+   }
+  ]
+ },
+ {
+  "feat_no": 370,
+  "const": "FEAT_SKILL_DRAIN",
+  "files": [
+   "ulbot/engine/ported/b19.py"
+  ],
+  "feats": [
+   {
+    "id": 1261,
+    "name": "I Choose You",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LM:A2+,S2+,E1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+4, 攻擊成功時，二回合內(包含待機時)禁止對戰對手使用其中一個必殺技",
+    "revive_caption": "ATK+4\n攻擊成功時，2回合內(包含待機時)禁止對戰對手使用其中一個必殺技。",
+    "text_same": false
+   },
+   {
+    "id": 1262,
+    "name": "I Choose You",
+    "orig_pow": 5,
+    "revive_pow": 4,
+    "orig_cond": "LM:A2+,S2+,E1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5, 攻擊成功時，二回合內(包含待機時)奪走對戰對手的其中一個必殺技",
+    "revive_caption": "ATK+4\n攻擊成功時，2回合內(包含待機時)奪走對戰對手的其中一個必殺技。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 371,
+  "const": "FEAT_COFFIN",
+  "files": [
+   "ulbot/engine/ported/b19.py"
+  ],
+  "feats": [
+   {
+    "id": 1264,
+    "name": "創贈麻煩",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*2",
+    "revive_cond": null,
+    "orig_caption": "對自身造成1點直接傷害。在使用 I Choose You 時，將這個必殺技跟對手被奪取的必殺技互換",
+    "revive_caption": "對自身造成1點直接傷害。\n在使用 I Choose You 時，將此必殺技跟對手被奪取的必殺技互換。",
+    "text_same": false
+   },
+   {
+    "id": 1265,
+    "name": "創贈麻煩",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*2",
+    "revive_cond": null,
+    "orig_caption": "ATK+10，對自身造成2點直接傷害",
+    "revive_caption": "對自身造成1點直接傷害。\n在使用 I Choose You 時，將此必殺技跟對手被奪取的必殺技互換。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 373,
+  "const": "FEAT_CROWS_CLAW",
+  "files": [
+   "ulbot/engine/ported/b19.py"
+  ],
+  "feats": [
+   {
+    "id": 1274,
+    "name": "羅恩格林之門",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "M:W*2",
+    "revive_cond": null,
+    "orig_caption": "無1×2 … ATK=20，無1×2 + 無2×2 … ATK=25發動引向宵闇",
+    "revive_caption": "無1×2 … ATK=20\n無1×2+無2×2 … ATK=25，發動｢引向宵闇｣。",
+    "text_same": true
+   },
+   {
+    "id": 1275,
+    "name": "羅恩格林之門",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "M:W*2",
+    "revive_cond": null,
+    "orig_caption": "無1×2 … ATK=20，無1×2 + 無2×2 … ATK=25 發動引向宵闇， 無1×2 + 無2×2 + 無3×2 … ATK=30 發動繚亂舞刃",
+    "revive_caption": "無1×2 … ATK=20\n無1×2+無2×1 … ATK=25，發動｢引向宵闇｣\n無1×2+無2×1+無3×1 … ATK=30、發動｢繚亂舞刃｣。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 375,
+  "const": "FEAT_SUNSET",
+  "files": [
+   "ulbot/engine/ported/b19.py"
+  ],
+  "feats": [
+   {
+    "id": 1277,
+    "name": "繚亂舞刃",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "S:S4+,A4+",
+    "revive_cond": null,
+    "orig_caption": "ATK+6，對對戰隊伍待機的其中一人造成與這次戰鬥造成的傷害等值的直接傷害<MAX:6>",
+    "revive_caption": "ATK+6\n給對手待機中的一人造成與此戰鬥等值的直接傷害。<MAX:6>",
+    "text_same": false
+   },
+   {
+    "id": 1278,
+    "name": "繚亂舞刃",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "S:S4+,A4+",
+    "revive_cond": null,
+    "orig_caption": "ATK+6，對對戰隊伍待機的其中一人造成與這次戰鬥造成的傷害等值的直接傷害<MAX:6>",
+    "revive_caption": "ATK+6\n給對手待機中的一人造成與此戰鬥等值的直接傷害。<MAX:6>",
+    "text_same": false
+   }
+  ]
+ }
+]

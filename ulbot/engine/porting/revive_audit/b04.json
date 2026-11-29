@@ -1,0 +1,900 @@
+[
+ {
+  "feat_no": 5,
+  "const": "FEAT_THORN",
+  "files": [
+   "ulbot/engine/ported/b04.py"
+  ],
+  "feats": [
+   {
+    "id": 7,
+    "name": "茨林",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "S:D2+,E2+",
+    "revive_cond": "S:D2+,E1+",
+    "orig_caption": "DEF+6,防禦成功時，對手受到與所超過之防禦同值的傷害",
+    "revive_caption": "DEF+6\n防禦成功時，對手受到與所超過之防禦同值的傷害。",
+    "text_same": true
+   },
+   {
+    "id": 8,
+    "name": "茨林",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "S:D2+,E2+",
+    "revive_cond": "S:D2+,E1+",
+    "orig_caption": "DEF+7,防禦成功時，對手受到與所超過之防禦同值的傷害",
+    "revive_caption": "DEF+7\n防禦成功時，對手受到與所超過之防禦同值的傷害。",
+    "text_same": true
+   },
+   {
+    "id": 9,
+    "name": "Ex茨林",
+    "orig_pow": 12,
+    "revive_pow": null,
+    "orig_cond": "MS:D3+,E3+",
+    "revive_cond": "MS:D3+,E2+",
+    "orig_caption": "DEF+12,防禦成功時，對手受到與所超過之防禦同值的傷害",
+    "revive_caption": "DEF+12\n防禦成功時，對手受到與所超過之防禦同值的傷害。",
+    "text_same": true
+   },
+   {
+    "id": 141,
+    "name": "破刃之鎧",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "MS:D3",
+    "revive_cond": null,
+    "orig_caption": "DEF+3,防禦成功時，對手受到與所超過之防禦同值的傷害",
+    "revive_caption": "DEF+3\n防禦成功時，對手受到與所超過之防禦同值的傷害。",
+    "text_same": true
+   },
+   {
+    "id": 142,
+    "name": "破刃之鎧",
+    "orig_pow": 5,
+    "revive_pow": 4,
+    "orig_cond": "MS:D3+",
+    "revive_cond": null,
+    "orig_caption": "DEF+5,防禦成功時，對手受到與所超過之防禦同值的傷害",
+    "revive_caption": "DEF+4\n防禦成功時，對手受到與所超過之防禦同值的傷害。",
+    "text_same": false
+   },
+   {
+    "id": 326,
+    "name": "茨草牆",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "L:D3+",
+    "revive_cond": null,
+    "orig_caption": "DEF+5 防禦成功時，對對手造成與超過數值等量的傷害",
+    "revive_caption": "DEF+5\n防禦成功時，對對手造成與超過數值等量的傷害。",
+    "text_same": true
+   },
+   {
+    "id": 327,
+    "name": "茨草牆",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "L:D3+",
+    "revive_cond": null,
+    "orig_caption": "DEF+6 防禦成功時，對對手造成與超過數值等量的傷害",
+    "revive_caption": "DEF+6\n防禦成功時，對對手造成與超過數值等量的傷害。",
+    "text_same": true
+   }
+  ]
+ },
+ {
+  "feat_no": 8,
+  "const": "FEAT_FRENZY_EYES",
+  "files": [
+   "ulbot/engine/ported/b04.py"
+  ],
+  "feats": [
+   {
+    "id": 64,
+    "name": "瘋狂眼窩",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "S:E1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+3,破壞對手3張手牌",
+    "revive_caption": "DEF+3\n破壞對手3張手牌。",
+    "text_same": true
+   },
+   {
+    "id": 65,
+    "name": "瘋狂眼窩",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "S:E1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+3,破壞對手3張手牌",
+    "revive_caption": "DEF+3\n破壞對手3張手牌。",
+    "text_same": true
+   },
+   {
+    "id": 66,
+    "name": "Ex瘋狂眼窩",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "S:D1+,E1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+3,破壞對手8張手牌",
+    "revive_caption": "DEF+3\n破壞對手8張手牌。",
+    "text_same": true
+   },
+   {
+    "id": 215,
+    "name": "通往混沌的邀請",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "MS:D2+",
+    "revive_cond": null,
+    "orig_caption": "DEF+2,丟棄對手1張手牌",
+    "revive_caption": "丟棄對手1張手牌。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 9,
+  "const": "FEAT_ABYSS",
+  "files": [
+   "ulbot/engine/ported/b04.py",
+   "ulbot/engine/ported/b15.py"
+  ],
+  "feats": [
+   {
+    "id": 67,
+    "name": "深淵",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3+",
+    "revive_cond": null,
+    "orig_caption": "給予對戰對手特殊÷2（尾數進位）的攻擊",
+    "revive_caption": "給予對戰對手特殊÷2(尾數進位)的傷害。",
+    "text_same": false
+   },
+   {
+    "id": 68,
+    "name": "深淵",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3+",
+    "revive_cond": null,
+    "orig_caption": "給予對戰對手特殊÷2（尾數進位）的攻擊",
+    "revive_caption": "給予對戰對手特殊÷2(尾數進位)的傷害。",
+    "text_same": false
+   },
+   {
+    "id": 69,
+    "name": "Ex深淵",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3+",
+    "revive_cond": null,
+    "orig_caption": "HP+特殊÷2（尾數進位),給予對戰對手特殊÷2（尾數進位）的攻擊",
+    "revive_caption": "HP+特殊÷2(尾數進位)\n給予對戰對手特殊÷2(尾數進位)的傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 13,
+  "const": "FEAT_SHADOW_SHOT",
+  "files": [
+   "ulbot/engine/ported/b04.py"
+  ],
+  "feats": [
+   {
+    "id": 49,
+    "name": "劫影攻擊",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，“麻痺”對手(2回合)",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 50,
+    "name": "劫影攻擊",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，“麻痺”對手(2回合)",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 51,
+    "name": "Ex劫影攻擊",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，“麻痺”對手(3回合)",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 91,
+    "name": "劫影攻擊",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，“麻痹”對手（2回合）",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 92,
+    "name": "劫影攻擊",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，“麻痹”對手（2回合）",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 93,
+    "name": "Ex劫影攻擊",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，“麻痹”對手（3回合）",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 125,
+    "name": "炎痕",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "S:",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，“麻痺”對手(1回合)",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(1回合)。",
+    "text_same": false
+   },
+   {
+    "id": 126,
+    "name": "炎痕",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "MS:",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，“麻痺”對手(1回合)",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(1回合)。",
+    "text_same": false
+   },
+   {
+    "id": 131,
+    "name": "染血毒牙",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "S:S3+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，“麻痺”對手(2回合)",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 132,
+    "name": "染血毒牙",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "S:S3+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，“麻痺”對手(3回合)",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 193,
+    "name": "劫影咆哮",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "L:A3+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，“麻痺”對手(2回合)",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 194,
+    "name": "劫影咆哮",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "L:A3+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，“麻痺”對手(3回合)",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 205,
+    "name": "黏絲",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "S:S3+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，“麻痺”對手(2回合)",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 206,
+    "name": "黏絲",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "S:S2+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，“麻痺”對手(2回合)",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 207,
+    "name": "黏絲",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "S:S1+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，“麻痺”對手(3回合)",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 288,
+    "name": "麻痺牙",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，對手“麻痺”(2回合)",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(2回合)。",
+    "text_same": true
+   },
+   {
+    "id": 289,
+    "name": "麻痺牙",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，對手“麻痺”(3回合)",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 644,
+    "name": "重壓",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*3",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時「麻痺」對手「麻痺」(3回合)",
+    "revive_caption": "攻擊成功時對手｢麻痺｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 1328,
+    "name": "南瓜們的盛宴",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*3",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時「麻痺」對手(2回合)",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 1329,
+    "name": "南瓜們的盛宴",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*3",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時「麻痺」對手(3回合)",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 1330,
+    "name": "南瓜們的盛宴",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*3",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時「麻痺」對手(5回合)",
+    "revive_caption": "攻擊成功時，對手｢麻痺｣(5回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 14,
+  "const": "FEAT_RED_FANG",
+  "files": [
+   "ulbot/engine/ported/b04.py"
+  ],
+  "feats": [
+   {
+    "id": 52,
+    "name": "毒牙",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "S:S3+,E3+",
+    "revive_cond": "S:S3+,E2+",
+    "orig_caption": "ATK+4,攻擊成功時，對手“中毒”(3回合)",
+    "revive_caption": "ATK+4\n攻擊成功時，對手｢中毒｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 53,
+    "name": "毒牙",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "S:S3+,E3+",
+    "revive_cond": "S:S3+,E2+",
+    "orig_caption": "ATK+5,攻擊成功時，對手“中毒”(3回合)",
+    "revive_caption": "ATK+5\n攻擊成功時，對手｢中毒｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 54,
+    "name": "Ex毒牙",
+    "orig_pow": 12,
+    "revive_pow": null,
+    "orig_cond": "S:S5+,E3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+12,攻擊成功時，對手“中毒”(3回合)",
+    "revive_caption": "ATK+12\n攻擊成功時，對手｢中毒｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 123,
+    "name": "噴毒",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "L:A1",
+    "revive_cond": null,
+    "orig_caption": "ATK+2,攻擊成功時，對手“中毒”(3回合)",
+    "revive_caption": "ATK+2\n攻擊成功時，對手｢中毒｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 124,
+    "name": "噴毒",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LM:A1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+3,攻擊成功時，對手“中毒”(3回合)",
+    "revive_caption": "ATK+3\n攻擊成功時，對手｢中毒｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 127,
+    "name": "毒胞子",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "S:S1",
+    "revive_cond": null,
+    "orig_caption": "ATK+3,攻擊成功時，對手“中毒”(3回合)",
+    "revive_caption": "ATK+3\n攻擊成功時，對手｢中毒｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 128,
+    "name": "毒胞子",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "S:S1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,攻擊成功時，對手“中毒”(3回合)",
+    "revive_caption": "ATK+5\n攻擊成功時，對手｢中毒｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 175,
+    "name": "毒咬",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "S:S2+",
+    "revive_cond": null,
+    "orig_caption": "ATK+3,攻擊成功時，對手“中毒”(3回合)",
+    "revive_caption": "ATK+3\n攻擊成功時，對手｢中毒｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 176,
+    "name": "毒咬",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "S:S4+",
+    "revive_cond": "S:S2+",
+    "orig_caption": "ATK+5,攻擊成功時，對手“中毒”(3回合)",
+    "revive_caption": "ATK+5\n攻擊成功時，對手｢中毒｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 225,
+    "name": "咒劍",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+,S3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+3,攻擊成功時，對手“中毒”(3回合)",
+    "revive_caption": "ATK+3\n攻擊成功時，對手｢中毒｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 454,
+    "name": "猛毒攻擊",
+    "orig_pow": 6,
+    "revive_pow": 5,
+    "orig_cond": "LM:A3+",
+    "revive_cond": "LM:A5+",
+    "orig_caption": "ATK+6,攻擊成功時，對手中“毒”(3回合)",
+    "revive_caption": "ATK+5\n攻擊成功時，對手｢中毒｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 617,
+    "name": "惡靈之魂",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "MS:W*4",
+    "revive_cond": null,
+    "orig_caption": "ATK+8,攻擊成功時，對手“中毒”(3回合)",
+    "revive_caption": "ATK+8\n攻擊成功時，對手｢中毒｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 618,
+    "name": "惡靈之魂",
+    "orig_pow": 10,
+    "revive_pow": null,
+    "orig_cond": "MS:W*3",
+    "revive_cond": null,
+    "orig_caption": "ATK+10,攻擊成功時，對手“中毒”(3回合)",
+    "revive_caption": "ATK+10\n攻擊成功時，對手｢中毒｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 892,
+    "name": "狂亂",
+    "orig_pow": 14,
+    "revive_pow": null,
+    "orig_cond": "MS:S3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+14,攻擊成功時對手「中毒」(3回合)",
+    "revive_caption": "ATK+14\n攻擊成功時，對手｢中毒｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 919,
+    "name": "狂亂",
+    "orig_pow": 14,
+    "revive_pow": null,
+    "orig_cond": "MS:S3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+14,攻擊成功時對手「中毒」(3回合)",
+    "revive_caption": "ATK+14\n攻擊成功時，對手｢中毒｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 923,
+    "name": "狂亂",
+    "orig_pow": 14,
+    "revive_pow": null,
+    "orig_cond": "MS:S3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+14,攻擊成功時對手「中毒」(3回合)",
+    "revive_caption": "ATK+14\n攻擊成功時，對手｢中毒｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 1178,
+    "name": "猛毒攻擊",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LM:A5+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,攻擊成功時，對手中“毒”(3回合)",
+    "revive_caption": "ATK+5\n攻擊成功時，對手｢中毒｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 1179,
+    "name": "猛毒攻擊",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LM:A5+",
+    "revive_cond": null,
+    "orig_caption": "ATK+6,攻擊成功時，對手中“毒”(3回合)",
+    "revive_caption": "ATK+6\n攻擊成功時，對手｢中毒｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 1180,
+    "name": "猛毒攻擊",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "LM:A5+",
+    "revive_cond": null,
+    "orig_caption": "ATK+7,攻擊成功時，對手中“毒”(3回合)",
+    "revive_caption": "ATK+7\n攻擊成功時，對手｢中毒｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 1557,
+    "name": "強毒針",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "SM:S3+",
+    "revive_cond": "S:S3+",
+    "orig_caption": "ATK+7,攻擊成功時對手得到「毒」(3回合)",
+    "revive_caption": "ATK+7\n攻擊成功時，對手｢麻痺｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 1558,
+    "name": "強毒針",
+    "orig_pow": 10,
+    "revive_pow": null,
+    "orig_cond": "SM:S3+",
+    "revive_cond": "S:S3+",
+    "orig_caption": "ATK+10,攻擊成功時對手得到「毒」(3回合)",
+    "revive_caption": "ATK+10\n攻擊成功時，對手｢麻痺｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 1559,
+    "name": "強毒針",
+    "orig_pow": 14,
+    "revive_pow": null,
+    "orig_cond": "SM:S3+",
+    "revive_cond": "S:S3+",
+    "orig_caption": "ATK+14,攻擊成功時對手得到「毒」(3回合)",
+    "revive_caption": "ATK+14\n攻擊成功時，對手｢麻痺｣(3回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 15,
+  "const": "FEAT_BLESSING_BLOOD",
+  "files": [
+   "ulbot/engine/ported/b04.py"
+  ],
+  "feats": [
+   {
+    "id": 31,
+    "name": "血之恩賜",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+,D3+",
+    "revive_cond": null,
+    "orig_caption": "DEF+5,防禦成功時，自身回復與所超過之防禦同值的HP",
+    "revive_caption": "DEF+5\n防禦成功時，自身回復與所超過之防禦同值的HP。",
+    "text_same": true
+   },
+   {
+    "id": 32,
+    "name": "血之恩賜",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+,D3+",
+    "revive_cond": null,
+    "orig_caption": "DEF+6,防禦成功時，自身回復與所超過之防禦同值的HP",
+    "revive_caption": "DEF+6\n防禦成功時，自身回復與所超過之防禦同值的HP。",
+    "text_same": true
+   },
+   {
+    "id": 33,
+    "name": "Ex血之恩賜",
+    "orig_pow": 10,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+,D5+",
+    "revive_cond": "LMS:D4+,E2+",
+    "orig_caption": "DEF+10,防禦成功時，自身回復與所超過之防禦同值的HP",
+    "revive_caption": "DEF+10\n防禦成功時，自身回復與所超過之防禦同值的HP。",
+    "text_same": true
+   },
+   {
+    "id": 121,
+    "name": "吸血",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "S:D1",
+    "revive_cond": null,
+    "orig_caption": "DEF+2,防禦成功時，自身回復與所超過之防禦同值的HP",
+    "revive_caption": "DEF+2\n防禦成功時，自身回復與所超過之防禦同值的HP。",
+    "text_same": true
+   },
+   {
+    "id": 122,
+    "name": "吸血",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "MS:D1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+3,防禦成功時，自身回復與所超過之防禦同值的HP",
+    "revive_caption": "DEF+3\n防禦成功時，自身回復與所超過之防禦同值的HP。",
+    "text_same": true
+   },
+   {
+    "id": 486,
+    "name": "不死之身",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LMS:D4+",
+    "revive_cond": null,
+    "orig_caption": "DEF+5,防禦成功時，回復玩家與超過的防禦值同值得ＨＰ",
+    "revive_caption": "DEF+5\n防禦成功時，回復自己與超過的防禦值同值的HP。",
+    "text_same": false
+   },
+   {
+    "id": 487,
+    "name": "不死之身",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LMS:D3+",
+    "revive_cond": null,
+    "orig_caption": "DEF+6,防禦成功時，回復玩家與超過的防禦值同值得ＨＰ",
+    "revive_caption": "DEF+6\n防禦成功時，回復自己與超過的防禦值同值的HP。",
+    "text_same": false
+   },
+   {
+    "id": 488,
+    "name": "不死之身",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "LMS:D3+",
+    "revive_cond": null,
+    "orig_caption": "DEF+8,防禦成功時，回復玩家與超過的防禦值同值得ＨＰ",
+    "revive_caption": "DEF+8\n防禦成功時，回復自己與超過的防禦值同值的HP。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 16,
+  "const": "FEAT_COUNTER_PREPARATION",
+  "files": [
+   "ulbot/engine/ported/b04.py"
+  ],
+  "feats": [
+   {
+    "id": 55,
+    "name": "反擊的狼煙",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1+",
+    "revive_cond": null,
+    "orig_caption": "防禦失敗時，抽取與傷害同數的卡片",
+    "revive_caption": "防禦失敗時，抽取與傷害值等量的牌。\n如果這回合HP低於0，再抽3張。",
+    "text_same": false
+   },
+   {
+    "id": 56,
+    "name": "反擊的狼煙",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1+",
+    "revive_cond": null,
+    "orig_caption": "防禦失敗時，抽取與傷害同數+1的卡片",
+    "revive_caption": "防禦失敗時，抽取傷害值+1的牌。\n如果這回合HP低於0，再抽3張。",
+    "text_same": false
+   },
+   {
+    "id": 57,
+    "name": "Ex反擊的狼煙",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": null,
+    "orig_caption": "防禦失敗時，抽取與傷害同數+3的卡片",
+    "revive_caption": "防禦失敗時，抽取傷害值+3的牌。\n如果這回合HP低於3，再抽3張。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 18,
+  "const": "FEAT_KARMIC_RING",
+  "files": [
+   "ulbot/engine/ported/b04.py"
+  ],
+  "feats": [
+   {
+    "id": 76,
+    "name": "因果之輪",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": null,
+    "orig_caption": "將對手出的牌的上下隨機調換",
+    "revive_caption": "將對手出的牌的上下隨機調換。",
+    "text_same": true
+   },
+   {
+    "id": 77,
+    "name": "因果之輪",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": null,
+    "orig_caption": "將對手出的牌的上下隨機調換",
+    "revive_caption": "將對手出的牌的上下隨機調換。",
+    "text_same": true
+   },
+   {
+    "id": 78,
+    "name": "Ex因果之輪",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:E4+",
+    "revive_cond": null,
+    "orig_caption": "將對手出的牌的上下全部調換",
+    "revive_caption": "將對手出的牌的上下全部調換。",
+    "text_same": true
+   },
+   {
+    "id": 213,
+    "name": "瘋狂之輪",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LM:D6+",
+    "revive_cond": null,
+    "orig_caption": "將對手出的牌的上下隨機調換",
+    "revive_caption": "將對手出的牌的上下隨機調換。",
+    "text_same": true
+   },
+   {
+    "id": 214,
+    "name": "瘋狂之輪",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LM:D4+",
+    "revive_cond": null,
+    "orig_caption": "將對手出的牌的上下隨機調換",
+    "revive_caption": "將對手出的牌的上下隨機調換。",
+    "text_same": true
+   },
+   {
+    "id": 290,
+    "name": "夢幻輪迴",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "MS:D2+",
+    "revive_cond": null,
+    "orig_caption": "將對手出的牌上下順序隨機調換",
+    "revive_caption": "將對手出的牌上下隨機調換。",
+    "text_same": false
+   },
+   {
+    "id": 291,
+    "name": "夢幻輪迴",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "MS:D2+",
+    "revive_cond": null,
+    "orig_caption": "將對手出的牌上下順序隨機調換",
+    "revive_caption": "將對手出的牌上下隨機調換。",
+    "text_same": false
+   }
+  ]
+ }
+]

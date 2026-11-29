@@ -1,0 +1,663 @@
+[
+ {
+  "feat_no": 334,
+  "const": "FEAT_MIKAGAMI",
+  "files": [
+   "ulbot/engine/ported/b18.py"
+  ],
+  "feats": [
+   {
+    "id": 1130,
+    "name": "波環紋脈",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "MS:W*1",
+    "revive_cond": null,
+    "orig_caption": "跟對手出了相同的卡片時，DEF +相同張數×5，防禦成功時，對對手造成相同張數+3的直接傷害(不會解除潛影狀態)",
+    "revive_caption": "跟對手出了上下數值相同的卡片時，DEF+相同張數×2+2。\n防禦成功時，對對手造成相同張數÷2(尾數進位)的直接傷害(不會解除潛影狀態)",
+    "text_same": false
+   },
+   {
+    "id": 1131,
+    "name": "波環紋脈",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*1",
+    "revive_cond": null,
+    "orig_caption": "跟對手出了相同的卡片時，DEF +相同張數×5，防禦成功時，對對手造成相同張數+4的直接傷害(不會解除潛影狀態)",
+    "revive_caption": "跟對手出了上下數值相同的卡片時，DEF+相同張數×2+3。\n防禦成功時，對對手造成(相同張數+1)÷2(尾數進位)的直接傷害(不會解除潛影狀態)",
+    "text_same": false
+   },
+   {
+    "id": 1132,
+    "name": "Ex波環紋脈",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*1",
+    "revive_cond": null,
+    "orig_caption": "跟對手出了相同的卡片時，DEF +相同張數×5，防禦成功時，對對手造成相同張數+5的直接傷害(不會解除潛影狀態)",
+    "revive_caption": "跟對手出了上下數值合計相同的卡片時，DEF+相同張數×2+3。\n防禦成功時，對對手造成(相同張數+1)÷2(尾數進位)的直接傷害(不會解除潛影狀態)",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 335,
+  "const": "FEAT_MUTUAL_LOVE",
+  "files": [
+   "ulbot/engine/ported/b18.py"
+  ],
+  "feats": [
+   {
+    "id": 1133,
+    "name": "銳水流槍",
+    "orig_pow": 4,
+    "revive_pow": 5,
+    "orig_cond": "LM:M1+,A3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+4, 潛影中，攻擊對象變更為對手待機中的角色",
+    "revive_caption": "ATK+5\n潛影中，攻擊對象變更為對手待機中的角色。",
+    "text_same": false
+   },
+   {
+    "id": 1134,
+    "name": "銳水流槍",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LM:M1+,A3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+6, 潛影中，攻擊對象變更為對手待機中的角色",
+    "revive_caption": "ATK+6\n潛影中，攻擊對象變更為對手待機中的角色。",
+    "text_same": true
+   },
+   {
+    "id": 1135,
+    "name": "Ex銳水流槍",
+    "orig_pow": 8,
+    "revive_pow": 6,
+    "orig_cond": "LM:M1+,A3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+8, 潛影中，攻擊對象變更為對手待機中的角色",
+    "revive_caption": "ATK+6\n潛影中，攻擊對象變更為對手待機中的角色。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 336,
+  "const": "FEAT_MERE_SHADOW",
+  "files": [
+   "ulbot/engine/ported/b18.py"
+  ],
+  "feats": [
+   {
+    "id": 1136,
+    "name": "厄毒邪雨",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "S:M2+,S4+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5, 潛影中，攻擊力再+7，隨機破壞1張對手出的牌",
+    "revive_caption": "ATK+5\n潛影中，攻擊力再+7\n隨機破壞1張對手出的牌。",
+    "text_same": true
+   },
+   {
+    "id": 1138,
+    "name": "Ex厄毒邪雨",
+    "orig_pow": 15,
+    "revive_pow": null,
+    "orig_cond": "S:M2+,S4+",
+    "revive_cond": "S:S5+,M2+",
+    "orig_caption": "ATK+5, 潛影中，攻擊力再+15，隨機破壞1張對手出的牌",
+    "revive_caption": "ATK+5\n潛影中，攻擊力再+7\n隨機破壞1張對手出的牌。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 337,
+  "const": "FEAT_SCAPULIMANCY",
+  "files": [
+   "ulbot/engine/ported/b18.py"
+  ],
+  "feats": [
+   {
+    "id": 1139,
+    "name": "鏤冰占命",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:M1",
+    "revive_cond": null,
+    "orig_caption": "發給自身與對戰對手同一種事件卡2張",
+    "revive_caption": "發給自身與對戰對手同一種事件卡2張。",
+    "text_same": true
+   },
+   {
+    "id": 1140,
+    "name": "鏤冰占命",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:M1",
+    "revive_cond": null,
+    "orig_caption": "發給自身與對戰對手同一種事件卡2張",
+    "revive_caption": "發給自身與對戰對手同一種事件卡2張。",
+    "text_same": true
+   },
+   {
+    "id": 1141,
+    "name": "鏤冰占命",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:M1",
+    "revive_cond": null,
+    "orig_caption": "發給自身與對戰對手同一種事件卡3張",
+    "revive_caption": "發給自身與對戰對手同一種事件卡2張。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 338,
+  "const": "FEAT_SOIL_GUARD",
+  "files": [
+   "ulbot/engine/ported/b18.py"
+  ],
+  "feats": [
+   {
+    "id": 1145,
+    "name": "跺地成牆",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "S:D3*2",
+    "revive_cond": null,
+    "orig_caption": "DEF+盾數×3,自身得到「麻痺」(1回合)",
+    "revive_caption": "DEF+盾數×3\n自身｢麻痺｣(1回合)。",
+    "text_same": false
+   },
+   {
+    "id": 1146,
+    "name": "跺地成牆",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "S:D3*2",
+    "revive_cond": null,
+    "orig_caption": "DEF+盾數×4,自身得到「麻痺」(1回合)",
+    "revive_caption": "DEF+盾數×4\n自身｢麻痺｣(1回合)。",
+    "text_same": false
+   },
+   {
+    "id": 1147,
+    "name": "跺地成牆",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "S:D3*2",
+    "revive_cond": null,
+    "orig_caption": "DEF+盾數×4,自身得到「麻痺」(1回合)",
+    "revive_caption": "DEF+盾數×4\n自身｢麻痺｣(1回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 341,
+  "const": "FEAT_AVENGERS",
+  "files": [
+   "ulbot/engine/ported/b18.py"
+  ],
+  "feats": [
+   {
+    "id": 1154,
+    "name": "深邃狂怒",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "MS:D2+,E2+",
+    "revive_cond": null,
+    "orig_caption": "DEF+4, 自身隊伍所有人得到「ATK+對手攻擊力的10%(「操想」時20%)」",
+    "revive_caption": "DEF+4\n自身隊伍全員得到｢ATK+對手攻擊力10%(｢操想｣時20%)｣(可累積)。",
+    "text_same": false
+   },
+   {
+    "id": 1155,
+    "name": "深邃狂怒",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "MS:D2+,E2+",
+    "revive_cond": null,
+    "orig_caption": "DEF+5, 自身隊伍所有人得到「ATK+對手攻擊力的10%(「操想」時20%)」",
+    "revive_caption": "DEF+5\n自身隊伍全員得到｢ATK+對手攻擊力10%(｢操想｣時20%)｣(可累積)。",
+    "text_same": false
+   },
+   {
+    "id": 1156,
+    "name": "Ex深邃狂怒",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "MS:D2+,E2+",
+    "revive_cond": null,
+    "orig_caption": "DEF+7, 自身隊伍所有人得到「ATK+對手攻擊力的10%(「操想」時20%)」",
+    "revive_caption": "DEF+7\n自身隊伍全員得到｢ATK+對手攻擊力10%(｢操想｣時20%)｣(可累積)。\n防禦成功時，自己的攻擊力增加數值再+1。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 342,
+  "const": "FEAT_SHARPEN_EDGE",
+  "files": [
+   "ulbot/engine/ported/b18.py",
+   "ulbot/engine/ported/b03.py"
+  ],
+  "feats": [
+   {
+    "id": 1157,
+    "name": "虛影殘憶",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "MS:M1*4",
+    "revive_cond": null,
+    "orig_caption": "自己得到「ATK+1」(可累積),並且這回合，必定迴避1次即死以外的攻擊",
+    "revive_caption": "自己得到｢ATK+1｣(可累積)。\n這回合必定迴避1次即死以外的攻擊。",
+    "text_same": false
+   },
+   {
+    "id": 1158,
+    "name": "虛影殘憶",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "MS:M1*3",
+    "revive_cond": null,
+    "orig_caption": "自己得到「ATK+1」(可累積),並且這回合，必定迴避1次即死以外的攻擊",
+    "revive_caption": "自己得到｢ATK+1｣(可累積)。\n這回合必定迴避1次即死以外的攻擊。",
+    "text_same": false
+   },
+   {
+    "id": 1159,
+    "name": "Ex虛影殘憶",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "MS:M1*3",
+    "revive_cond": null,
+    "orig_caption": "自己得到「ATK+2」(可累積),並且這回合，必定迴避2次即死以外的攻擊",
+    "revive_caption": "自己得到｢ATK+1｣(可累積)。\n這回合必定迴避1次即死以外的攻擊。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 343,
+  "const": "FEAT_HACKNINE",
+  "files": [
+   "ulbot/engine/ported/b18.py"
+  ],
+  "feats": [
+   {
+    "id": 1160,
+    "name": "惡意祈願",
+    "orig_pow": 13,
+    "revive_pow": null,
+    "orig_cond": "L:S5+,E1+",
+    "revive_cond": null,
+    "orig_caption": "將對戰對手的HP變成(13-自己隊伍受傷的次數)<最小1>， 「操想」時，直接變成1",
+    "revive_caption": "將對戰對手的HP變成(13-自己隊伍受傷的次數)<最小1>\n｢操想｣時，直接變成1。",
+    "text_same": true
+   },
+   {
+    "id": 1162,
+    "name": "Ex惡意祈願",
+    "orig_pow": 9,
+    "revive_pow": null,
+    "orig_cond": "L:S5+,E1+",
+    "revive_cond": "L:S5+,E2+",
+    "orig_caption": "將對戰對手的HP變成(9-自己隊伍受傷的次數)<最小1>， 「操想」時，直接變成0",
+    "revive_caption": "將對戰對手的HP變成(13-自己隊伍受傷的次數)<最小1>\n｢操想｣時，直接變成1。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 344,
+  "const": "FEAT_BLACK_MAGEIA",
+  "files": [
+   "ulbot/engine/ported/b18.py"
+  ],
+  "feats": [
+   {
+    "id": 1163,
+    "name": "黑魔術",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LM:A4+",
+    "revive_cond": null,
+    "orig_caption": "從自身以外的對象中選擇一人，對其造成__POW_直接傷害",
+    "revive_caption": "從自身以外的對象中選擇一人，對其造成3點直接傷害。",
+    "text_same": false
+   },
+   {
+    "id": 1164,
+    "name": "黑魔術",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+",
+    "revive_cond": null,
+    "orig_caption": "從自身以外的對象中選擇一人，對其造成__POW_直接傷害",
+    "revive_caption": "從自身以外的對象中選擇一人，對其造成4點直接傷害。",
+    "text_same": false
+   },
+   {
+    "id": 1165,
+    "name": "黑魔術",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+",
+    "revive_cond": null,
+    "orig_caption": "從自身以外的對象中選擇一人，對其造成__POW_直接傷害",
+    "revive_caption": "從自身以外的對象中選擇一人，對其造成5點直接傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 345,
+  "const": "FEAT_CORPS_DRAIN",
+  "files": [
+   "ulbot/engine/ported/b18.py"
+  ],
+  "feats": [
+   {
+    "id": 1166,
+    "name": "屍骸吸噬",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "S:E2+",
+    "revive_cond": null,
+    "orig_caption": "吸收對戰對手的HP，吸收的數值與死者數量相同",
+    "revive_caption": "依死者數吸收對手的HP。",
+    "text_same": false
+   },
+   {
+    "id": 1167,
+    "name": "屍骸吸噬",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "S:E1+",
+    "revive_cond": null,
+    "orig_caption": "吸收對戰對手的HP，吸收的數值與死者數量相同",
+    "revive_caption": "依死者數吸收對手的HP。",
+    "text_same": false
+   },
+   {
+    "id": 1168,
+    "name": "屍骸吸噬",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "S:E1+",
+    "revive_cond": null,
+    "orig_caption": "吸收對戰對手的HP，吸收的數值與死者數量相同",
+    "revive_caption": "依死者數吸收對手的HP。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 346,
+  "const": "FEAT_INVERT",
+  "files": [
+   "ulbot/engine/ported/b18.py",
+   "ulbot/engine/ported/b23.py"
+  ],
+  "feats": [
+   {
+    "id": 1172,
+    "name": "現象反轉",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "SM:E3+",
+    "revive_cond": null,
+    "orig_caption": "在HP不滿1/2時才能發動，自身受到的傷害轉換為回復HP ",
+    "revive_caption": "在HP低於1/2時才能發動。\n自身受到的傷害轉換為回復HP。",
+    "text_same": false
+   },
+   {
+    "id": 1173,
+    "name": "現象反轉",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "SM:E3+",
+    "revive_cond": null,
+    "orig_caption": "在HP不滿1/2時才能發動，自身受到的傷害轉換為回復HP ",
+    "revive_caption": "在HP低於1/2時才能發動。\n自身受到的傷害轉換為回復HP。",
+    "text_same": false
+   },
+   {
+    "id": 1174,
+    "name": "現象反轉",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "SM:E3+",
+    "revive_cond": null,
+    "orig_caption": "在HP不滿1/2時才能發動，自身受到的傷害轉換為回復HP ",
+    "revive_caption": "在HP低於1/2時才能發動。\n自身受到的傷害轉換為回復HP。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 347,
+  "const": "FEAT_NIGHT_HAWK",
+  "files": [
+   "ulbot/engine/ported/b18.py"
+  ],
+  "feats": [
+   {
+    "id": 1181,
+    "name": "追跡的夜鷹",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "MS:M1+,E1+",
+    "revive_cond": null,
+    "orig_caption": "將對戰對手變成「標靶」狀態，取得主動權時，對手若已經是「標靶」狀態，強制對手更換為未有標靶狀態的角色上場",
+    "revive_caption": "將對戰對手變成｢標靶｣狀態。\n取得主動權時，對手若已經是｢標靶｣狀態，強制對手更換為未有標靶狀態的角色上場。",
+    "text_same": true
+   },
+   {
+    "id": 1182,
+    "name": "追跡的夜鷹",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "MS:M1+,E1+",
+    "revive_cond": null,
+    "orig_caption": "將對戰對手變成「標靶」狀態，取得主動權時，對手若已經是「標靶」狀態，強制對手更換為未有標靶狀態的角色上場",
+    "revive_caption": "移動力+1，將對戰對手變成｢標靶｣狀態。\n取得主動權時，對手若已經是｢標靶｣狀態，強制對手更換為未有標靶狀態的角色上場。",
+    "text_same": false
+   },
+   {
+    "id": 1183,
+    "name": "Ex追跡的夜鷹",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:M1+,E1+",
+    "revive_cond": null,
+    "orig_caption": "將對戰對手變成「標靶」狀態，取得主動權時，對手若已經是「標靶」狀態，強制對手更換為未有標靶狀態的角色上場",
+    "revive_caption": "移動力+1，將對戰對手變成｢標靶｣狀態。\n取得主動權時，對手若已經是｢標靶｣狀態，強制對手更換為未有標靶狀態的角色上場。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 348,
+  "const": "FEAT_PHANTOM_BARRETT",
+  "files": [
+   "ulbot/engine/ported/b18.py"
+  ],
+  "feats": [
+   {
+    "id": 1184,
+    "name": "靈幻的剛彈",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "LM:A4+",
+    "revive_cond": null,
+    "orig_caption": "ATK+7,攻擊成功時，將本次傷害平分給所有「標靶」狀態的對手全員(尾數進位)",
+    "revive_caption": "ATK+7\n攻擊成功時，將本次傷害平分給所有｢標靶｣狀態的對手全員(尾數進位)",
+    "text_same": true
+   },
+   {
+    "id": 1185,
+    "name": "靈幻的剛彈",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "LM:A4+",
+    "revive_cond": null,
+    "orig_caption": "ATK+8,攻擊成功時，將本次傷害平分給所有「標靶」狀態的對手全員(尾數進位)",
+    "revive_caption": "ATK+8\n攻擊成功時，將本次傷害平分給所有｢標靶｣狀態的對手全員(尾數進位)",
+    "text_same": true
+   },
+   {
+    "id": 1186,
+    "name": "Ex靈幻的剛彈",
+    "orig_pow": 10,
+    "revive_pow": 13,
+    "orig_cond": "LM:A4+",
+    "revive_cond": "LM:A6+",
+    "orig_caption": "ATK+10,攻擊成功時，將本次傷害平分給所有「標靶」狀態的對手全員(尾數進位)",
+    "revive_caption": "ATK+13\n攻擊成功時，將本次傷害平分給所有｢標靶｣狀態的對手全員(尾數進位)",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 350,
+  "const": "FEAT_FINAL_BARRETT",
+  "files": [
+   "ulbot/engine/ported/b18.py"
+  ],
+  "feats": [
+   {
+    "id": 1190,
+    "name": "終極的烈彈",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "L:A5+,M1+",
+    "revive_cond": null,
+    "orig_caption": "對有「標靶」狀態的對手全員造成3點直接傷害，對戰對手全員為「標靶」狀態時，全員再追加１點直接傷害",
+    "revive_caption": "對有｢標靶｣狀態的對手全員造成3點直接傷害。\n對戰對手全員為｢標靶｣狀態時，全員再追加1點直接傷害。",
+    "text_same": false
+   },
+   {
+    "id": 1192,
+    "name": "Ex終極的烈彈",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "L:A5+,M1+",
+    "revive_cond": null,
+    "orig_caption": "對有「標靶」狀態的對手全員造成5點直接傷害，對戰對手全員為「標靶」狀態時，全員再追加１點直接傷害",
+    "revive_caption": "對有｢標靶｣狀態的對手全員造成3點直接傷害。\n對戰對手全員為｢標靶｣狀態時，全員再追加3點直接傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 352,
+  "const": "FEAT_WUNDERKAMMER",
+  "files": [
+   "ulbot/engine/ported/b18.py"
+  ],
+  "feats": [
+   {
+    "id": 1196,
+    "name": "陷落常春藤",
+    "orig_pow": 4,
+    "revive_pow": 6,
+    "orig_cond": "LS:A3+,S3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+4, 攻擊成功時，下一回合對手的最大手牌數減１，操想時，下一回合對手的最大手牌數減少為1/2(尾數進位) ",
+    "revive_caption": "ATK+6\n攻擊成功時，下一回合對手的手牌上限減1\n操想時，下一回合對手的手牌上限減少為1/2(尾數進位)",
+    "text_same": false
+   },
+   {
+    "id": 1197,
+    "name": "陷落常春藤",
+    "orig_pow": 5,
+    "revive_pow": 7,
+    "orig_cond": "LS:A3+,S3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5, 攻擊成功時，下一回合對手的最大手牌數減１，操想時，下一回合對手的最大手牌數減少為1/2(尾數進位) ",
+    "revive_caption": "ATK+7\n攻擊成功時，下一回合對手的手牌上限減1\n操想時，下一回合對手的手牌上限減少為1/2(尾數進位)",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 353,
+  "const": "FEAT_CONSTRAINT",
+  "files": [
+   "ulbot/engine/ported/b18.py"
+  ],
+  "feats": [
+   {
+    "id": 1199,
+    "name": "拒絕之光",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LS:D2+,E2+",
+    "revive_cond": null,
+    "orig_caption": "DEF+6,防禦成功時，下一回合移動階段對手將會被隨機禁止１種行動",
+    "revive_caption": "DEF+6\n防禦成功時，下一回合移動階段對手將會被隨機禁止1種行動。",
+    "text_same": false
+   },
+   {
+    "id": 1200,
+    "name": "拒絕之光",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "LS:D2+,E2+",
+    "revive_cond": null,
+    "orig_caption": "DEF+7,防禦成功時，下一回合移動階段對手將會被隨機禁止２種行動",
+    "revive_caption": "DEF+7\n防禦成功時，下一回合移動階段對手將會被隨機禁止2種行動。",
+    "text_same": false
+   },
+   {
+    "id": 1201,
+    "name": "Ex拒絕之光",
+    "orig_pow": 12,
+    "revive_pow": 7,
+    "orig_cond": "LS:D3+,E3+",
+    "revive_cond": "LS:D2+,E2+",
+    "orig_caption": "DEF+12,防禦成功時，下一回合移動階段對手將會被隨機禁止３種行動",
+    "revive_caption": "DEF+7\n防禦成功時，下一回合移動階段對手將會被隨機禁止2種行動。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 354,
+  "const": "FEAT_RENOVATE_ATRANDOM",
+  "files": [
+   "ulbot/engine/ported/b18.py"
+  ],
+  "feats": [
+   {
+    "id": 1202,
+    "name": "惡意贈禮",
+    "orig_pow": 5,
+    "revive_pow": 3,
+    "orig_cond": "L:S4+,M1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5, 移動至近距離，將隊伍內的1個輕度負面狀態轉移給對手，操想時，將所有負面狀態轉移給對手。",
+    "revive_caption": "ATK+3\n移動至近距離。\n將隊伍內的1個輕度負面狀態轉移給對手。\n操想時，將所有負面狀態轉移給對手。",
+    "text_same": false
+   },
+   {
+    "id": 1203,
+    "name": "惡意贈禮",
+    "orig_pow": 5,
+    "revive_pow": 3,
+    "orig_cond": "L:S4+,M1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5, 移動至近距離，將隊伍內的1個輕度負面狀態轉移給對手，操想時，將所有負面狀態轉移給對手。",
+    "revive_caption": "ATK+3\n移動至近距離。\n將隊伍內的1個輕度負面狀態轉移給對手。\n操想時，將所有負面狀態轉移給對手。",
+    "text_same": false
+   }
+  ]
+ }
+]

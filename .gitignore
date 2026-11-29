@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.claude/
+runs/
+reference/Recordings/
+reference/live_frames/
+reference/fonts/

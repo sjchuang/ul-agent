@@ -1,0 +1,589 @@
+[
+ {
+  "feat_no": 56,
+  "const": "FEAT_NINE_SOUL",
+  "files": [
+   "ulbot/engine/ported/b06.py"
+  ],
+  "feats": [
+   {
+    "id": 169,
+    "name": "九個靈魂",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "LM:D5+,E1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+8,HP+特殊÷2(尾數進位)",
+    "revive_caption": "DEF+8\nHP+特殊÷2(尾數進位)",
+    "text_same": true
+   },
+   {
+    "id": 170,
+    "name": "九個靈魂",
+    "orig_pow": 9,
+    "revive_pow": null,
+    "orig_cond": "LM:D5+,E1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+9,HP+特殊÷2(尾數進位)",
+    "revive_caption": "DEF+9\nHP+特殊÷2(尾數進位)",
+    "text_same": true
+   },
+   {
+    "id": 171,
+    "name": "Ex九個靈魂",
+    "orig_pow": 14,
+    "revive_pow": null,
+    "orig_cond": "LM:D4+,E1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+14,HP+1+特殊÷2(尾數捨去)",
+    "revive_caption": "DEF+14\nHP+1+特殊÷2(尾數進位)",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 59,
+  "const": "FEAT_RANDOM_CURSE",
+  "files": [
+   "ulbot/engine/ported/b06.py"
+  ],
+  "feats": [
+   {
+    "id": 183,
+    "name": "詛咒之手",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "S:S3+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，對手得到“中毒”、“麻痺”或“封印”(2回合)",
+    "revive_caption": "攻擊成功時，對手得到｢中毒｣、｢麻痺｣或｢封印｣(2回合)。",
+    "text_same": true
+   },
+   {
+    "id": 184,
+    "name": "詛咒之手",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "S:S3+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，對手得到“中毒”、“麻痺”或“封印”(3回合)",
+    "revive_caption": "攻擊成功時，對手得到｢中毒｣、｢麻痺｣或｢封印｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 252,
+    "name": "殘虐傾向",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，對手得到“中毒‧麻痺‧封印”中的其中一個狀態(2回合)",
+    "revive_caption": "ATK+2\n攻擊成功時，對手得到｢中毒｣、｢麻痺｣、｢封印｣其中一個狀態(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 253,
+    "name": "殘虐傾向",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，對手得到“中毒‧麻痺‧封印”中的其中一個狀態(2回合)",
+    "revive_caption": "ATK+2\n攻擊成功時，對手得到｢中毒｣、｢麻痺｣、｢封印｣其中一個狀態(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 254,
+    "name": "Ex殘虐傾向",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，對手得到“中毒‧麻痺‧封印”中的其中一個狀態(3回合)",
+    "revive_caption": "ATK+2\n攻擊成功時，對手得到｢中毒｣、｢麻痺｣、｢封印｣其中一個狀態(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 297,
+    "name": "魔手",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LM:A4+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，對手得到“中毒‧麻痺‧封印”中的其中一個狀態(1回合)",
+    "revive_caption": "攻擊成功時，對手得到｢中毒｣、｢麻痺｣、｢封印｣其中一個狀態(1回合)。",
+    "text_same": false
+   },
+   {
+    "id": 298,
+    "name": "魔手",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LM:A4+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，對手得到“中毒‧麻痺‧封印”中的其中一個狀態(2回合)",
+    "revive_caption": "攻擊成功時，對手得到｢中毒｣、｢麻痺｣、｢封印｣其中一個狀態(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 299,
+    "name": "魔手",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，對手得到“中毒‧麻痺‧封印”中的其中一個狀態(2回合)",
+    "revive_caption": "攻擊成功時，對手得到｢中毒｣、｢麻痺｣、｢封印｣其中一個狀態(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 302,
+    "name": "黑色魔手",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "MS:A3+",
+    "revive_cond": null,
+    "orig_caption": "攻擊成功時，對手得到“中毒‧麻痺‧封印”中的其中一個狀態(3回合)",
+    "revive_caption": "攻擊成功時，對手得到｢中毒｣、｢麻痺｣、｢封印｣其中一個狀態(3回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 63,
+  "const": "FEAT_GUARD",
+  "files": [
+   "ulbot/engine/ported/b06.py"
+  ],
+  "feats": [
+   {
+    "id": 111,
+    "name": "Ex傷隨光逝",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:D3+",
+    "revive_cond": "LMS:D1,E1",
+    "orig_caption": "將受到的傷害減少2點",
+    "revive_caption": "將受到的傷害固定為3。",
+    "text_same": false
+   },
+   {
+    "id": 200,
+    "name": "消失",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:D3+",
+    "revive_cond": null,
+    "orig_caption": "減輕這場戰鬥中所受到的傷害1點",
+    "revive_caption": "減輕這場戰鬥中所受到的傷害1點。",
+    "text_same": true
+   },
+   {
+    "id": 331,
+    "name": "白之護牆",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:D3+",
+    "revive_cond": null,
+    "orig_caption": "減輕1點所受到的傷害",
+    "revive_caption": "減輕1點所受到的傷害。",
+    "text_same": true
+   },
+   {
+    "id": 332,
+    "name": "白之護牆",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:D1+",
+    "revive_cond": null,
+    "orig_caption": "減輕1點所受到的傷害",
+    "revive_caption": "減輕1點所受到的傷害。",
+    "text_same": true
+   },
+   {
+    "id": 524,
+    "name": "青與白之座",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "S:D3+",
+    "revive_cond": null,
+    "orig_caption": "這次戰鬥所受到的傷害減少1",
+    "revive_caption": "這次戰鬥所受到的傷害減少1。",
+    "text_same": true
+   },
+   {
+    "id": 525,
+    "name": "青與白之座",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "S:D4+",
+    "revive_cond": null,
+    "orig_caption": "這次戰鬥所受到的傷害減少2",
+    "revive_caption": "這次戰鬥所受到的傷害減少2。",
+    "text_same": true
+   },
+   {
+    "id": 526,
+    "name": "青與白之座",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "S:D3+",
+    "revive_cond": null,
+    "orig_caption": "這次戰鬥所受到的傷害減少2",
+    "revive_caption": "這次戰鬥所受到的傷害減少2。",
+    "text_same": true
+   },
+   {
+    "id": 1310,
+    "name": "次元交錯",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "S:D3+",
+    "revive_cond": null,
+    "orig_caption": "減少2點受到的傷害",
+    "revive_caption": "減少2點受到的傷害。",
+    "text_same": true
+   },
+   {
+    "id": 1311,
+    "name": "次元交錯",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "S:D4+",
+    "revive_cond": null,
+    "orig_caption": "減少4點受到的傷害",
+    "revive_caption": "減少4點受到的傷害。",
+    "text_same": true
+   }
+  ]
+ },
+ {
+  "feat_no": 64,
+  "const": "FEAT_DEATH_CONTROL",
+  "files": [
+   "ulbot/engine/ported/b06.py"
+  ],
+  "feats": [
+   {
+    "id": 202,
+    "name": "血統侵食",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "S:S6+",
+    "revive_cond": null,
+    "orig_caption": "ATK+8,攻擊成功時，對手“自壞”(5回合)",
+    "revive_caption": "ATK+8\n攻擊成功時，對手｢自壞｣(5回合)。",
+    "text_same": true
+   },
+   {
+    "id": 261,
+    "name": "律死擊",
+    "orig_pow": 8,
+    "revive_pow": 6,
+    "orig_cond": "S:S4+,E2+",
+    "revive_cond": null,
+    "orig_caption": "ATK+8,攻擊成功時，對戰對手“自壞”(5回合)",
+    "revive_caption": "ATK+6\n攻擊成功時，對戰對手｢自壞｣(5回合)。",
+    "text_same": false
+   },
+   {
+    "id": 263,
+    "name": "Ex律死擊",
+    "orig_pow": 15,
+    "revive_pow": 13,
+    "orig_cond": "S:S6+,E2+",
+    "revive_cond": null,
+    "orig_caption": "ATK+15,攻擊成功時，對戰對手“自壞”(4回合)，當對手已經有“自壞”時吸收1回合剩餘回合數",
+    "revive_caption": "ATK+13\n攻擊成功時，對戰對手｢自壞｣(4回合)。\n當對手已經有｢自壞｣時，吸收1回合剩餘回合數。",
+    "text_same": false
+   },
+   {
+    "id": 1374,
+    "name": "隼鷹標槍",
+    "orig_pow": 8,
+    "revive_pow": 7,
+    "orig_cond": "LM:A4+",
+    "revive_cond": "LM:A4+,D1+",
+    "orig_caption": "ATK+8,攻擊成功時, 給予對戰對手「自壞」(5回合)",
+    "revive_caption": "ATK+7\n攻擊成功時，給予對戰對手｢自壞｣(5回合)。",
+    "text_same": false
+   },
+   {
+    "id": 1375,
+    "name": "隼鷹標槍",
+    "orig_pow": 8,
+    "revive_pow": 7,
+    "orig_cond": "LM:A4+",
+    "revive_cond": "LM:A4+,D1+",
+    "orig_caption": "ATK+8,攻擊成功時, 給予對戰對手「自壞」(5回合)",
+    "revive_caption": "ATK+7\n攻擊成功時，給予對戰對手｢自壞｣(5回合)。",
+    "text_same": false
+   },
+   {
+    "id": 1376,
+    "name": "Ex隼鷹標槍",
+    "orig_pow": 16,
+    "revive_pow": 7,
+    "orig_cond": "LM:A4+",
+    "revive_cond": "LM:A4+,D1+",
+    "orig_caption": "ATK+16,攻擊成功時, 給予對戰對手「自壞」(5回合), 攻擊失敗時，追加傷害值",
+    "revive_caption": "ATK+7\n攻擊成功時，給予對戰對手｢自壞｣(5回合)。\n攻擊失敗時，使對手｢自壞｣縮短2回合。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 67,
+  "const": "FEAT_LIBERATING_SWORD",
+  "files": [
+   "ulbot/engine/ported/b06.py"
+  ],
+  "feats": [
+   {
+    "id": 222,
+    "name": "解放劍",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "S:S4+",
+    "revive_cond": null,
+    "orig_caption": "ATK+4,給予對戰對手自身與對手的狀態異常數X1的傷害",
+    "revive_caption": "ATK+4\n給予對戰對手自身與對手的狀態異常數×1的傷害。",
+    "text_same": true
+   },
+   {
+    "id": 223,
+    "name": "解放劍",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "S:S4+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,給予對戰對手自身與對手的狀態異常數X1的傷害",
+    "revive_caption": "ATK+5\n給予對戰對手自身與對手的狀態異常數×1的傷害。",
+    "text_same": true
+   },
+   {
+    "id": 224,
+    "name": "Ex解放劍",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "S:S5+",
+    "revive_cond": null,
+    "orig_caption": "ATK+7,給予對戰對手自身與對手的狀態異常數X1.5(尾數捨去)的傷害",
+    "revive_caption": "ATK+7\n給予對戰對手自身與對手的狀態異常數×1.5(尾數捨去)的傷害。",
+    "text_same": true
+   },
+   {
+    "id": 605,
+    "name": "惡魔之尾",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LM:A6+",
+    "revive_cond": null,
+    "orig_caption": "ATK+6,對對手造成直接傷害，傷害值為自己與對手的狀態異常總數X1",
+    "revive_caption": "ATK+6\n對對手造成直接傷害，傷害值為自己與對手的狀態異常總數×1",
+    "text_same": true
+   },
+   {
+    "id": 606,
+    "name": "惡魔之尾",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LM:A5+",
+    "revive_cond": null,
+    "orig_caption": "ATK+6,對對手造成直接傷害，傷害值為自己與對手的狀態異常總數X1",
+    "revive_caption": "ATK+6\n對對手造成直接傷害，傷害值為自己與對手的狀態異常總數×1",
+    "text_same": true
+   },
+   {
+    "id": 607,
+    "name": "惡魔之尾",
+    "orig_pow": 8,
+    "revive_pow": 7,
+    "orig_cond": "LM:A4+",
+    "revive_cond": null,
+    "orig_caption": "ATK+8,對對手造成直接傷害，傷害值為自己與對手的狀態異常總數X1",
+    "revive_caption": "ATK+7\n對對手造成直接傷害，傷害值為自己與對手的狀態異常總數×1",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 68,
+  "const": "FEAT_ONE_SLASH",
+  "files": [
+   "ulbot/engine/ported/b06.py"
+  ],
+  "feats": [
+   {
+    "id": 228,
+    "name": "一閃",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:M1+",
+    "revive_cond": null,
+    "orig_caption": "攻擊結束後，“ATK+2”(3回合)",
+    "revive_caption": "攻擊結束後，自己｢ATK+3｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 229,
+    "name": "一閃",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:M1+",
+    "revive_cond": null,
+    "orig_caption": "攻擊結束後，“ATK+3”(3回合)",
+    "revive_caption": "攻擊結束後，自己｢ATK+4｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 230,
+    "name": "Ex一閃",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "LMS:M2+",
+    "revive_cond": null,
+    "orig_caption": "攻擊結束後，“ATK+7”(3回合)",
+    "revive_caption": "攻擊結束後，自己｢ATK+7｣(3回合)。",
+    "text_same": true
+   }
+  ]
+ },
+ {
+  "feat_no": 69,
+  "const": "FEAT_TEN_SLASH",
+  "files": [
+   "ulbot/engine/ported/b06.py"
+  ],
+  "feats": [
+   {
+    "id": 231,
+    "name": "十閃",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "MS:S3+,A3+,M0",
+    "revive_cond": "MS:S2+,A2+,M0",
+    "orig_caption": "給予對戰對手1點傷害。攻擊結束後，“DEF+2”(3回合)",
+    "revive_caption": "給予對戰對手1點傷害。\n攻擊結束後，自己｢DEF+3｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 232,
+    "name": "十閃",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "MS:S3+,A3+,M0",
+    "revive_cond": "MS:S2+,A2+,M0",
+    "orig_caption": "給予對戰對手1點傷害。攻擊結束後，“DEF+3”(3回合)",
+    "revive_caption": "給予對戰對手1點傷害。\n攻擊結束後，自己｢DEF+4｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 233,
+    "name": "Ex十閃",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "MS:S5+,A3+",
+    "revive_cond": "MS:S4+,A3+",
+    "orig_caption": "給予對戰對手1點傷害。攻擊結束後，“DEF+7”(3回合)",
+    "revive_caption": "給予對戰對手1點傷害。\n攻擊結束後，自己｢DEF+7｣(3回合)。",
+    "text_same": true
+   }
+  ]
+ },
+ {
+  "feat_no": 70,
+  "const": "FEAT_HANDLED_SLASH",
+  "files": [
+   "ulbot/engine/ported/b06.py"
+  ],
+  "feats": [
+   {
+    "id": 234,
+    "name": "百閃",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "S:S6+,A0,M0",
+    "revive_cond": "S:S4+,A0,M0",
+    "orig_caption": "ATK+6,自身的ATK跟DEF有增加的時候，骰2次骰子",
+    "revive_caption": "ATK+6\n自身的ATK跟DEF有增加時，骰2次骰子。",
+    "text_same": false
+   },
+   {
+    "id": 235,
+    "name": "百閃",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "S:S6+,A0,M0",
+    "revive_cond": "S:S4+,A0,M0",
+    "orig_caption": "ATK+6,自身的ATK跟DEF有增加的時候，骰2次骰子",
+    "revive_caption": "ATK+6\n自身的ATK跟DEF有增加時，骰2次骰子。",
+    "text_same": false
+   },
+   {
+    "id": 236,
+    "name": "Ex百閃",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "S:S8+,A0,M0",
+    "revive_cond": "S:S6+,A0,M0",
+    "orig_caption": "ATK+6,自身的ATK跟DEF有增加的時候，骰5次骰子",
+    "revive_caption": "ATK+6\n自身的ATK跟DEF有增加時，ATK再+10，骰2次骰子。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 71,
+  "const": "FEAT_CURSE_CARE",
+  "files": [
+   "ulbot/engine/ported/b06.py"
+  ],
+  "feats": [
+   {
+    "id": 237,
+    "name": "修羅架勢",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3+",
+    "revive_cond": "LMS:E1+",
+    "orig_caption": "在這場戰鬥中，HP低於0的時候，對戰對手“ATK-3”，“DEF-3”(3回合)",
+    "revive_caption": "HP低於3以下時，對戰對手｢ATK-3｣、｢DEF-3｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 239,
+    "name": "Ex修羅架勢",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3+",
+    "revive_cond": null,
+    "orig_caption": "當HP低於4以下的時候，使自己回復3HP，再使對手「ATK-7」「DEF-7」「MOV-1」(3回合)",
+    "revive_caption": "HP低於4以下時，使自己回復3HP，使對手｢ATK-7｣、｢DEF-7｣、｢MOV-1｣(3回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 325,
+  "const": "FEAT_EX_THIRTEEN_EYES",
+  "files": [
+   "ulbot/engine/ported/b06.py",
+   "ulbot/engine/ported/b08.py",
+   "ulbot/engine/ported/b12.py"
+  ],
+  "feats": [
+   {
+    "id": 174,
+    "name": "Ex十三隻眼",
+    "orig_pow": 24,
+    "revive_pow": null,
+    "orig_cond": "MS:S3,A3",
+    "revive_cond": null,
+    "orig_caption": "將自己的攻擊力固定成“13”，對手的防禦力固定成“0”。當傷害在3以下時，額外再骰一次，每次攻擊只會發動一次",
+    "revive_caption": "將自己的攻擊力固定成｢13｣，對手的防禦力固定成｢0｣。\n當傷害在3以下時，會再骰一次並加算傷害。",
+    "text_same": false
+   }
+  ]
+ }
+]

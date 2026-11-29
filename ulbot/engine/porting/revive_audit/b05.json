@@ -1,0 +1,642 @@
+[
+ {
+  "feat_no": 31,
+  "const": "FEAT_PAIN_FLEE",
+  "files": [
+   "ulbot/engine/ported/b05.py"
+  ],
+  "feats": [
+   {
+    "id": 103,
+    "name": "解放",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:E4+",
+    "revive_cond": "LMS:E3+",
+    "orig_caption": "自身化為“狂戰士”“ATK+4”(3回合)",
+    "revive_caption": "將自己變成｢狂戰士｣，｢ATK+4｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 104,
+    "name": "解放",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:E4+",
+    "revive_cond": "LMS:E2+",
+    "orig_caption": "自身化為“狂戰士”“ATK+4”(3回合)",
+    "revive_caption": "將自己變成｢狂戰士｣，｢ATK+4｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 105,
+    "name": "Ex解放",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LMS:E4+",
+    "revive_cond": null,
+    "orig_caption": "自身化為“狂戰士”“ATK+7”(4回合)",
+    "revive_caption": "將自己變成｢狂戰士｣，｢ATK+7｣(4回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 32,
+  "const": "FEAT_BODY_OF_LIGHT",
+  "files": [
+   "ulbot/engine/ported/b05.py"
+  ],
+  "feats": [
+   {
+    "id": 109,
+    "name": "傷隨光逝",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1,D1",
+    "revive_cond": "LMS:D3+",
+    "orig_caption": "將受到的傷害固定為2",
+    "revive_caption": "將受到的傷害減少2點。",
+    "text_same": false
+   },
+   {
+    "id": 110,
+    "name": "傷隨光逝",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1,D1",
+    "revive_cond": "LMS:D3+",
+    "orig_caption": "將受到的傷害固定為2",
+    "revive_caption": "將受到的傷害減少2點。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 33,
+  "const": "FEAT_SEAL_CHAIN",
+  "files": [
+   "ulbot/engine/ported/b05.py"
+  ],
+  "feats": [
+   {
+    "id": 112,
+    "name": "封印枷鎖",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "S:S3+,E3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,攻擊成功時，“封印”對手(2回合)",
+    "revive_caption": "ATK+5\n攻擊成功時，使對手｢封印｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 113,
+    "name": "封印枷鎖",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "S:S3+,E3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+6,攻擊成功時，“封印”對手(2回合)",
+    "revive_caption": "ATK+6\n攻擊成功時，使對手｢封印｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 114,
+    "name": "Ex封印枷鎖",
+    "orig_pow": 9,
+    "revive_pow": null,
+    "orig_cond": "S:S5+,E3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+9,攻擊成功時，“封印”對手(2回合)",
+    "revive_caption": "ATK+9\n攻擊成功時，使對手｢封印｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 210,
+    "name": "邪惡的微笑",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "S:S6+",
+    "revive_cond": null,
+    "orig_caption": "ATK+4,攻擊成功時，“封印”對手(2回合)",
+    "revive_caption": "ATK+4\n攻擊成功時，使對手｢封印｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 211,
+    "name": "邪惡的微笑",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "S:S6+",
+    "revive_cond": "S:S5+",
+    "orig_caption": "ATK+5,攻擊成功時，“封印”對手(2回合)",
+    "revive_caption": "ATK+5\n攻擊成功時，使對手｢封印｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 212,
+    "name": "邪惡的微笑",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "S:S6+",
+    "revive_cond": "S:S5+",
+    "orig_caption": "ATK+6,攻擊成功時，“封印”對手(2回合)",
+    "revive_caption": "ATK+6\n攻擊成功時，使對手｢封印｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 527,
+    "name": "不溶之冰",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+7,攻擊成功時“封印”對戰對手(2回合)",
+    "revive_caption": "ATK+7\n攻擊成功時，使對手｢封印｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 528,
+    "name": "不溶之冰",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+7,攻擊成功時“封印”對戰對手(2回合)",
+    "revive_caption": "ATK+7\n攻擊成功時，使對手｢封印｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 619,
+    "name": "冥王之魂",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "LM:A5+",
+    "revive_cond": null,
+    "orig_caption": "ATK+8,攻擊成功時，“封印”對手(2回合)",
+    "revive_caption": "ATK+8\n攻擊成功時，使對手｢封印｣(2回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 34,
+  "const": "FEAT_PURIFICATION_LIGHT",
+  "files": [
+   "ulbot/engine/ported/b05.py"
+  ],
+  "feats": [
+   {
+    "id": 115,
+    "name": "降魔之光",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LM:A1+,S1+,M1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,攻擊成功時，對手“暈眩”(1回合)",
+    "revive_caption": "ATK+5\n攻擊成功時，對手｢暈眩｣(1回合)。",
+    "text_same": true
+   },
+   {
+    "id": 116,
+    "name": "降魔之光",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LM:A1+,S1+,M1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+6,攻擊成功時，對手“暈眩”(1回合)",
+    "revive_caption": "ATK+6\n攻擊成功時，對手｢暈眩｣(1回合)。",
+    "text_same": true
+   },
+   {
+    "id": 117,
+    "name": "Ex降魔之光",
+    "orig_pow": 12,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+,S3+,M1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+12,攻擊成功時，對手“暈眩”(1回合)",
+    "revive_caption": "ATK+12\n攻擊成功時，對手｢暈眩｣(1回合)。",
+    "text_same": true
+   },
+   {
+    "id": 305,
+    "name": "侵蝕之黑",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "S:S5+",
+    "revive_cond": null,
+    "orig_caption": "ATK+7，攻擊成功時，“擊暈”對手(1回合)",
+    "revive_caption": "ATK+7\n攻擊成功時，對手｢暈眩｣(1回合)。",
+    "text_same": false
+   },
+   {
+    "id": 608,
+    "name": "迷魂之眼",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "S:W*5",
+    "revive_cond": null,
+    "orig_caption": "ATK+6,攻擊成功時，對手“暈眩”(1回合)",
+    "revive_caption": "ATK+6\n攻擊成功時，對手｢暈眩｣(1回合)。",
+    "text_same": true
+   },
+   {
+    "id": 609,
+    "name": "迷魂之眼",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "S:W*4",
+    "revive_cond": null,
+    "orig_caption": "ATK+6,攻擊成功時，對手“暈眩”(1回合)",
+    "revive_caption": "ATK+6\n攻擊成功時，對手｢暈眩｣(1回合)。",
+    "text_same": true
+   },
+   {
+    "id": 893,
+    "name": "追憶",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+,E2+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,攻擊成功時對手「暈眩」(1回合)",
+    "revive_caption": "ATK+5\n攻擊成功時，對手｢暈眩｣(1回合)。",
+    "text_same": true
+   },
+   {
+    "id": 920,
+    "name": "追憶",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+,E2+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,攻擊成功時對手「暈眩」(1回合)",
+    "revive_caption": "ATK+5\n攻擊成功時，對手｢暈眩｣(1回合)。",
+    "text_same": true
+   },
+   {
+    "id": 924,
+    "name": "追憶",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+,E2+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,攻擊成功時對手「暈眩」(1回合)",
+    "revive_caption": "ATK+5\n攻擊成功時，對手｢暈眩｣(1回合)。",
+    "text_same": true
+   }
+  ]
+ },
+ {
+  "feat_no": 39,
+  "const": "FEAT_INDOMITABLE_MIND",
+  "files": [
+   "ulbot/engine/ported/b05.py"
+  ],
+  "feats": [
+   {
+    "id": 22,
+    "name": "不屈之心",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:D1*2",
+    "revive_cond": null,
+    "orig_caption": "不論受到多少傷害都一定會留下1HP",
+    "revive_caption": "不論受到多少傷害都一定會留下1HP。",
+    "text_same": true
+   },
+   {
+    "id": 24,
+    "name": "Ex不屈之心",
+    "orig_pow": 99,
+    "revive_pow": null,
+    "orig_cond": "LMS:D1*2",
+    "revive_cond": null,
+    "orig_caption": "除了受到立即死亡傷害以外，一定會留下1HP",
+    "revive_caption": "除了受到即死傷害以外一定會留下1HP。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 40,
+  "const": "FEAT_DRAIN_SOUL",
+  "files": [
+   "ulbot/engine/ported/b05.py"
+  ],
+  "feats": [
+   {
+    "id": 34,
+    "name": "精神力吸收",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1,A1,S1",
+    "revive_cond": null,
+    "orig_caption": "奪取對戰對手手牌中最多3張的特殊卡",
+    "revive_caption": "奪取對戰對手手牌中最多3張的特殊卡。",
+    "text_same": true
+   },
+   {
+    "id": 36,
+    "name": "Ex精神力吸收",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:EW*3",
+    "revive_cond": null,
+    "orig_caption": "奪取對戰對手手牌中最多3張的特殊卡",
+    "revive_caption": "奪取對戰對手手牌中數值最大的2張特殊卡",
+    "text_same": false
+   },
+   {
+    "id": 481,
+    "name": "天使之環",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "MS:M3+",
+    "revive_cond": null,
+    "orig_caption": "奪取對戰對手手牌中最多3張的特殊卡",
+    "revive_caption": "奪取對戰對手手牌中最多3張的特殊卡。",
+    "text_same": true
+   },
+   {
+    "id": 482,
+    "name": "天使之環",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:M3+",
+    "revive_cond": null,
+    "orig_caption": "奪取對戰對手手牌中最多3張的特殊卡",
+    "revive_caption": "奪取對戰對手手牌中最多3張的特殊卡。",
+    "text_same": true
+   },
+   {
+    "id": 483,
+    "name": "天使之環",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:M2+",
+    "revive_cond": null,
+    "orig_caption": "奪取對戰對手手牌中最多3張的特殊卡",
+    "revive_caption": "奪取對戰對手手牌中最多3張的特殊卡。",
+    "text_same": true
+   }
+  ]
+ },
+ {
+  "feat_no": 42,
+  "const": "FEAT_ENLIGHTENED",
+  "files": [
+   "ulbot/engine/ported/b05.py"
+  ],
+  "feats": [
+   {
+    "id": 46,
+    "name": "抽刀斷水計",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "S:E3+",
+    "revive_cond": null,
+    "orig_caption": "“封印”對戰對手(1回合)",
+    "revive_caption": "使對手｢封印｣(1回合)。",
+    "text_same": false
+   },
+   {
+    "id": 48,
+    "name": "Ex抽刀斷水計",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "MS:E5+",
+    "revive_cond": "MS:E3+",
+    "orig_caption": "“封印”對戰對手(2回合)",
+    "revive_caption": "使對手｢封印｣(1回合)。",
+    "text_same": false
+   },
+   {
+    "id": 129,
+    "name": "咒言",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "MS:M2",
+    "revive_cond": null,
+    "orig_caption": "“封印”對戰對手(1回合)",
+    "revive_caption": "使對手｢封印｣(1回合)。",
+    "text_same": false
+   },
+   {
+    "id": 130,
+    "name": "咒言",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "MS:M2+",
+    "revive_cond": null,
+    "orig_caption": "“封印”對戰對手(1回合)",
+    "revive_caption": "使對手｢封印｣(1回合)。",
+    "text_same": false
+   },
+   {
+    "id": 520,
+    "name": "封印之眼",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "M:M1+",
+    "revive_cond": null,
+    "orig_caption": "“封印”對戰對手(1回合)",
+    "revive_caption": "使對手｢封印｣(1回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 45,
+  "const": "FEAT_RECOVERY_WAVE",
+  "files": [
+   "ulbot/engine/ported/b05.py"
+  ],
+  "feats": [
+   {
+    "id": 118,
+    "name": "治癒的波動",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "M:E5+",
+    "revive_cond": "M:E3+",
+    "orig_caption": "隊伍全員的HP+2",
+    "revive_caption": "隊伍全員的HP+3",
+    "text_same": false
+   },
+   {
+    "id": 120,
+    "name": "Ex治癒的波動",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LMS:E5+",
+    "revive_cond": null,
+    "orig_caption": "隊伍全員的HP+5",
+    "revive_caption": "隊伍全員的HP+5",
+    "text_same": true
+   }
+  ]
+ },
+ {
+  "feat_no": 46,
+  "const": "FEAT_SELF_DESTRUCTION",
+  "files": [
+   "ulbot/engine/ported/b05.py"
+  ],
+  "feats": [
+   {
+    "id": 106,
+    "name": "自爆",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "S:E3+",
+    "revive_cond": null,
+    "orig_caption": "給予自己和對戰對手與自己剩餘HP同值的傷害",
+    "revive_caption": "給予自己和對戰對手與自己剩餘HP同值的傷害。",
+    "text_same": true
+   },
+   {
+    "id": 108,
+    "name": "Ex自爆",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "S:E3+,S3+",
+    "revive_cond": null,
+    "orig_caption": "給予自己和對戰對手與自己剩餘HP*2的傷害",
+    "revive_caption": "給予自己和對戰對手與自己剩餘HP×2同值的傷害。",
+    "text_same": false
+   },
+   {
+    "id": 503,
+    "name": "犧牲的一擊",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "S:S6+",
+    "revive_cond": null,
+    "orig_caption": "對自己和對戰對手造成與自己剩餘ＨＰ同值的傷害",
+    "revive_caption": "對自己和對戰對手造成與自己剩餘HP同值的傷害。",
+    "text_same": false
+   },
+   {
+    "id": 504,
+    "name": "犧牲的一擊",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "S:S5+",
+    "revive_cond": null,
+    "orig_caption": "對自己和對戰對手造成與自己剩餘ＨＰ同值的傷害",
+    "revive_caption": "對自己和對戰對手造成與自己剩餘HP同值的傷害。",
+    "text_same": false
+   },
+   {
+    "id": 505,
+    "name": "犧牲的一擊",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "S:S3+",
+    "revive_cond": null,
+    "orig_caption": "對自己和對戰對手造成與自己剩餘ＨＰ同值的傷害",
+    "revive_caption": "對自己和對戰對手造成與自己剩餘HP同值的傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 51,
+  "const": "FEAT_MISFIT",
+  "files": [
+   "ulbot/engine/ported/b05.py"
+  ],
+  "feats": [
+   {
+    "id": 154,
+    "name": "異質者",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3",
+    "revive_cond": null,
+    "orig_caption": "HP低於0時，得到“不死”，“自壞”，“ATK+7”(2回合)",
+    "revive_caption": "HP低於0時，得到｢不死｣、｢自壞｣、｢ATK+7｣(2回合)。",
+    "text_same": true
+   },
+   {
+    "id": 155,
+    "name": "異質者",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3",
+    "revive_cond": null,
+    "orig_caption": "HP低於0時，得到“不死”，“自壞”，“ATK+7”(3回合)",
+    "revive_caption": "HP低於0時，得到｢不死｣、｢自壞｣、｢ATK+7｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 156,
+    "name": "Ex異質者",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3+",
+    "revive_cond": null,
+    "orig_caption": "HP低於0時，得到“不死”，“自壞”，“ATK+7”(3回合)",
+    "revive_caption": "HP低於0時，得到｢不死｣、｢自壞｣、｢ATK+7｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 204,
+    "name": "不死的月",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LMS:D3+",
+    "revive_cond": null,
+    "orig_caption": "HP低於0時，得到“不死”，“自壞”，“ATK+6”(5回合)",
+    "revive_caption": "HP低於0時，得到｢不死｣、｢自壞｣、｢ATK+6｣(5回合)。",
+    "text_same": true
+   },
+   {
+    "id": 255,
+    "name": "異質者",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3",
+    "revive_cond": null,
+    "orig_caption": "HP低於0時，得到“不死”，“自壞”，“ATK+7”(2回合)",
+    "revive_caption": "HP低於0時，得到｢不死｣、｢自壞｣、｢ATK+7｣(2回合)。",
+    "text_same": true
+   },
+   {
+    "id": 256,
+    "name": "異質者",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3",
+    "revive_cond": null,
+    "orig_caption": "HP低於0時，得到“不死”，“自壞”，“ATK+7”(3回合)",
+    "revive_caption": "HP低於0時，得到｢不死｣、｢自壞｣、｢ATK+7｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 257,
+    "name": "Ex異質者",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3+",
+    "revive_cond": null,
+    "orig_caption": "HP低於0時，得到“不死”，“自壞”，“ATK+7”(3回合)",
+    "revive_caption": "HP低於0時，得到｢不死｣、｢自壞｣、｢ATK+7｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 344,
+    "name": "復甦的血脈",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:D5+",
+    "revive_cond": null,
+    "orig_caption": "HP低於0的時候，「不死」「自壞」「ATK+6」(2回合)",
+    "revive_caption": "HP低於0的時候，自己｢不死｣、｢自壞｣、｢ATK+6｣(3回合)。",
+    "text_same": false
+   }
+  ]
+ }
+]

@@ -1,0 +1,638 @@
+[
+ {
+  "feat_no": 95,
+  "const": "FEAT_FIRE_BREATH",
+  "files": [
+   "ulbot/engine/ported/b08.py"
+  ],
+  "feats": [
+   {
+    "id": 350,
+    "name": "火炎吐息",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "L:A4+",
+    "revive_cond": null,
+    "orig_caption": "對對戰隊伍全體造成1點傷害",
+    "revive_caption": "對對戰隊伍全體造成1點傷害。",
+    "text_same": true
+   },
+   {
+    "id": 353,
+    "name": "灼熱的吐息",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "L:A5+",
+    "revive_cond": null,
+    "orig_caption": "對對戰隊伍全體造成3點傷害",
+    "revive_caption": "對對戰隊伍全體造成2點傷害。",
+    "text_same": false
+   },
+   {
+    "id": 1358,
+    "name": "燃燒炸裂彈",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "L:A5+",
+    "revive_cond": null,
+    "orig_caption": "對敵方隊伍全員造成3點直接傷害",
+    "revive_caption": "對敵方隊伍全員造成3點直接傷害。",
+    "text_same": true
+   },
+   {
+    "id": 1359,
+    "name": "燃燒炸裂彈",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "L:A4+",
+    "revive_cond": null,
+    "orig_caption": "對敵方隊伍全員造成3點直接傷害",
+    "revive_caption": "對敵方隊伍全員造成3點直接傷害。",
+    "text_same": true
+   },
+   {
+    "id": 1360,
+    "name": "燃燒炸裂彈",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "L:A4+",
+    "revive_cond": null,
+    "orig_caption": "對敵方隊伍全員造成3點直接傷害",
+    "revive_caption": "對敵方隊伍全員造成3點直接傷害。",
+    "text_same": true
+   },
+   {
+    "id": 1503,
+    "name": "水廉",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LM:A6+",
+    "revive_cond": null,
+    "orig_caption": "對對戰隊伍全員造成2點直接傷害",
+    "revive_caption": "對對戰隊伍全員造成2點直接傷害。",
+    "text_same": true
+   },
+   {
+    "id": 1504,
+    "name": "水廉",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LM:A6+",
+    "revive_cond": null,
+    "orig_caption": "對對戰隊伍全員造成3點直接傷害",
+    "revive_caption": "對對戰隊伍全員造成3點直接傷害。",
+    "text_same": true
+   },
+   {
+    "id": 1505,
+    "name": "水廉",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LM:A6+",
+    "revive_cond": null,
+    "orig_caption": "對對戰隊伍全員造成4點直接傷害",
+    "revive_caption": "對對戰隊伍全員造成4點直接傷害。",
+    "text_same": true
+   }
+  ]
+ },
+ {
+  "feat_no": 100,
+  "const": "FEAT_PURGE",
+  "files": [
+   "ulbot/engine/ported/b08.py"
+  ],
+  "feats": [
+   {
+    "id": 364,
+    "name": "裝甲解除",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+,M2+",
+    "revive_cond": null,
+    "orig_caption": "HP+8 ,自己獲得「封印」「移動力+1」(9回合)",
+    "revive_caption": "HP+8\n自己獲得｢封印｣、｢MOV+1｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 366,
+    "name": "Ex裝甲解除",
+    "orig_pow": 9,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+,M2+",
+    "revive_cond": null,
+    "orig_caption": "移動結果為近距離時，對對戰對手造成與自身剩餘HP等值的直接傷害<MAX:5>, HP+9,自己獲得「封印」「移動力+1」(9回合)",
+    "revive_caption": "移動結果為近距離時，對對戰對手造成與自身剩餘HP等值的直接傷害<MAX:5>。\nHP+9\n自己獲得｢封印｣、｢MOV+2｣(3回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 105,
+  "const": "FEAT_BIRD_CAGE",
+  "files": [
+   "ulbot/engine/ported/b08.py"
+  ],
+  "feats": [
+   {
+    "id": 379,
+    "name": "籠中鳥",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:S1+,A1+",
+    "revive_cond": null,
+    "orig_caption": "「咒縛」對戰對手(2回合)",
+    "revive_caption": "使對手｢咒縛｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 380,
+    "name": "籠中鳥",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:S1+,A1+",
+    "revive_cond": null,
+    "orig_caption": "「咒縛」對戰對手(3回合)",
+    "revive_caption": "使對手｢咒縛｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 381,
+    "name": "Ex籠中鳥",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*3",
+    "revive_cond": null,
+    "orig_caption": "「咒縛」對戰對手(5回合)",
+    "revive_caption": "使對手｢咒縛｣(5回合)。",
+    "text_same": false
+   },
+   {
+    "id": 601,
+    "name": "魂之束縛",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:M2+",
+    "revive_cond": null,
+    "orig_caption": "「咒縛」對戰對手（3回合）",
+    "revive_caption": "使對手｢咒縛｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 1398,
+    "name": "咒縛藤蔓",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*2",
+    "revive_cond": null,
+    "orig_caption": "「咒縛」對戰對手(2回合)",
+    "revive_caption": "使對手｢咒縛｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 1399,
+    "name": "咒縛藤蔓",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*2",
+    "revive_cond": null,
+    "orig_caption": "「咒縛」對戰對手(3回合)",
+    "revive_caption": "使對手｢咒縛｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 1400,
+    "name": "咒縛藤蔓",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*2",
+    "revive_cond": null,
+    "orig_caption": "「咒縛」對戰對手(4回合)",
+    "revive_caption": "使對手｢咒縛｣(4回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 107,
+  "const": "FEAT_BLAST_OFF",
+  "files": [
+   "ulbot/engine/ported/b08.py"
+  ],
+  "feats": [
+   {
+    "id": 385,
+    "name": "迴飛踢",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "S:S3+,A3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+6,向後方移動兩格",
+    "revive_caption": "ATK+6\n向後方移動2格。",
+    "text_same": false
+   },
+   {
+    "id": 386,
+    "name": "迴飛踢",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "S:S3+,A3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+7,向後方移動兩格",
+    "revive_caption": "ATK+7\n向後方移動2格。",
+    "text_same": false
+   },
+   {
+    "id": 387,
+    "name": "Ex迴飛踢",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "MS:S3+,A3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+７,向前移動１格,向後方移動兩格/將對手給打飛。",
+    "revive_caption": "ATK+7\n向前移動1格。\n向後移動2格。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 108,
+  "const": "FEAT_PUPPET_MASTER",
+  "files": [
+   "ulbot/engine/ported/b08.py"
+  ],
+  "feats": [
+   {
+    "id": 388,
+    "name": "操偶師",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "L:S1+,A1+,D1+",
+    "revive_cond": null,
+    "orig_caption": "計算傷害後、奪取對戰對手全部的手牌以及這次戰鬥中所使用的卡片",
+    "revive_caption": "DEF+2\n計算傷害後，奪取對戰對手全部的手牌以及這次戰鬥中所使用的卡片。",
+    "text_same": false
+   },
+   {
+    "id": 390,
+    "name": "Ex操偶師",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LM:S1+,A1+,D1+",
+    "revive_cond": null,
+    "orig_caption": "計算傷害後、奪取對戰對手全部的手牌以及這次戰鬥中所使用的卡片",
+    "revive_caption": "DEF+2\n計算傷害後，奪取對戰對手全部的手牌以及這次戰鬥中所使用的卡片。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 109,
+  "const": "FEAT_CTL",
+  "files": [
+   "ulbot/engine/ported/b08.py"
+  ],
+  "feats": [
+   {
+    "id": 391,
+    "name": "C.T.L",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LM:A4+,E1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,對戰對手的手牌中有特卡的時候、ATK+5",
+    "revive_caption": "ATK+5\n對戰對手的手牌中有特殊卡時，ATK再+5。",
+    "text_same": false
+   },
+   {
+    "id": 392,
+    "name": "C.T.L",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LM:A4+,E1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+6,對戰對手的手牌中有特卡的時候、ATK+6",
+    "revive_caption": "ATK+6\n對戰對手的手牌中有特殊卡時，ATK再+6。",
+    "text_same": false
+   },
+   {
+    "id": 393,
+    "name": "ExC.T.L",
+    "orig_pow": 9,
+    "revive_pow": null,
+    "orig_cond": "LM:A6+,E1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+9,對戰對手的手牌中有特卡的時候、ATK+9",
+    "revive_caption": "ATK+9\n對戰對手的手牌中有特殊卡時，ATK再+9。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 110,
+  "const": "FEAT_BPA",
+  "files": [
+   "ulbot/engine/ported/b08.py"
+  ],
+  "feats": [
+   {
+    "id": 394,
+    "name": "B.P.A",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "MS:E3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+2,對戰對手所丟出的卡片枚數×1的傷害",
+    "revive_caption": "ATK+2\n給予對戰對手所丟出的卡片張數×1的傷害。",
+    "text_same": false
+   },
+   {
+    "id": 395,
+    "name": "B.P.A",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "MS:E3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+3,對戰對手所丟出的卡片枚數×1的傷害",
+    "revive_caption": "ATK+3\n給予對戰對手所丟出的卡片張數×1的傷害。",
+    "text_same": false
+   },
+   {
+    "id": 396,
+    "name": "ExB.P.A",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,在對戰對手有出卡片的時候,給予對手出的卡片張數+1的傷害",
+    "revive_caption": "ATK+5\n對戰對手有出卡時，給予對手出的卡片張數+1的傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 111,
+  "const": "FEAT_LAR",
+  "files": [
+   "ulbot/engine/ported/b08.py"
+  ],
+  "feats": [
+   {
+    "id": 397,
+    "name": "L.A.R",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LM:D3+",
+    "revive_cond": null,
+    "orig_caption": "HP+1。在這個戰鬥受到攻擊的時候、HP+1",
+    "revive_caption": "HP+1\n在這個戰鬥受到攻擊的時候，HP+1。",
+    "text_same": true
+   },
+   {
+    "id": 398,
+    "name": "L.A.R",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LM:D2+",
+    "revive_cond": null,
+    "orig_caption": "HP+1。在這個戰鬥受到攻擊的時候、HP+1",
+    "revive_caption": "HP+1\n在這個戰鬥受到攻擊的時候，HP+1。",
+    "text_same": true
+   },
+   {
+    "id": 399,
+    "name": "ExL.A.R",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LM:D3+",
+    "revive_cond": null,
+    "orig_caption": "HP+1。在這個戰鬥受到攻擊的時候、HP+2",
+    "revive_caption": "HP+1\n處在｢混沌｣狀態時HP+1。\n在這個戰鬥受到攻擊的時候，HP+2。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 112,
+  "const": "FEAT_SSS",
+  "files": [
+   "ulbot/engine/ported/b08.py"
+  ],
+  "feats": [
+   {
+    "id": 400,
+    "name": "S.S.S",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1,E2,E3",
+    "revive_cond": null,
+    "orig_caption": "讓自己陷入「混沌」狀態(3回合)",
+    "revive_caption": "自己｢混沌｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 402,
+    "name": "ExS.S.S",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LMS:E8+",
+    "revive_cond": "LMS:E1,E2,E3",
+    "orig_caption": "讓自己陷入「混沌」狀態(5回合)",
+    "revive_caption": "自己｢混沌｣(3回合)。\n抽5張卡片。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 113,
+  "const": "FEAT_COUNTER_RUSH",
+  "files": [
+   "ulbot/engine/ported/b08.py"
+  ],
+  "feats": [
+   {
+    "id": 403,
+    "name": "致命衝撞",
+    "orig_pow": 10,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*1",
+    "revive_cond": "LMS:W*2",
+    "orig_caption": "以對手的防禦數值為基準+10",
+    "revive_caption": "自身攻擊力以對手的防禦數值為基準+10。",
+    "text_same": false
+   },
+   {
+    "id": 670,
+    "name": "致命衝撞",
+    "orig_pow": 10,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*1",
+    "revive_cond": "LMS:W*2",
+    "orig_caption": "以對手的防禦數值為基準+10",
+    "revive_caption": "自身攻擊力以對手的防禦數值為基準+10。",
+    "text_same": false
+   },
+   {
+    "id": 869,
+    "name": "致命衝撞",
+    "orig_pow": 13,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*1",
+    "revive_cond": "LMS:W*2",
+    "orig_caption": "以對手的防禦數值為基準+13",
+    "revive_caption": "自身攻擊力以對手的防禦數值為基準+13。",
+    "text_same": false
+   },
+   {
+    "id": 871,
+    "name": "致命衝撞",
+    "orig_pow": 13,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*1",
+    "revive_cond": "LMS:W*2",
+    "orig_caption": "以對手的防禦數值為基準+13",
+    "revive_caption": "自身攻擊力以對手的防禦數值為基準+13。",
+    "text_same": false
+   },
+   {
+    "id": 1119,
+    "name": "致命衝撞",
+    "orig_pow": 14,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*1",
+    "revive_cond": "LMS:W*2",
+    "orig_caption": "以對手的防禦數值為基準+14",
+    "revive_caption": "自身攻擊力以對手的防禦數值為基準+14。",
+    "text_same": false
+   },
+   {
+    "id": 1373,
+    "name": "致命衝撞",
+    "orig_pow": 15,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*1",
+    "revive_cond": "LMS:W*2",
+    "orig_caption": "以對手的防禦數值為基準+15",
+    "revive_caption": "自身攻擊力以對手的防禦數值為基準+15。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 115,
+  "const": "FEAT_HELL_FIRE",
+  "files": [
+   "ulbot/engine/ported/b08.py"
+  ],
+  "feats": [
+   {
+    "id": 408,
+    "name": "煉獄",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "S:S5+,E2+",
+    "revive_cond": null,
+    "orig_caption": "ATK+7,給對戰隊伍其中一人這次對戰時所造成的一半傷害(尾數捨去)",
+    "revive_caption": "ATK+7\n給對戰隊伍其中一人這次對戰時所造成的一半傷害(尾數捨去)。",
+    "text_same": true
+   },
+   {
+    "id": 409,
+    "name": "煉獄",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "S:S5+,E2+",
+    "revive_cond": null,
+    "orig_caption": "ATK+8,給對戰隊伍其中一人這次對戰時所造成的一半傷害(尾數捨去)",
+    "revive_caption": "ATK+8\n給對戰隊伍其中一人這次對戰時所造成的一半傷害(尾數捨去)。",
+    "text_same": true
+   },
+   {
+    "id": 410,
+    "name": "Ex煉獄",
+    "orig_pow": 15,
+    "revive_pow": 13,
+    "orig_cond": "S:S6+,E2+",
+    "revive_cond": null,
+    "orig_caption": "ATK+15,給對戰隊伍其中一人這次對戰時所造成的一半傷害(尾數進位)",
+    "revive_caption": "ATK+13\n給對戰隊伍其中一人這次對戰時所造成的一半傷害(尾數進位)。",
+    "text_same": false
+   },
+   {
+    "id": 514,
+    "name": "連鎖離子電",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "S:S6+",
+    "revive_cond": null,
+    "orig_caption": "ATK+6,給予對手隊伍中隨機一人，這次戰鬥造成的傷害值÷2(尾數捨去)的傷害",
+    "revive_caption": "ATK+6\n給予對手隊伍中隨機一人，這次戰鬥造成的傷害值÷2(尾數捨去)的傷害。",
+    "text_same": true
+   },
+   {
+    "id": 529,
+    "name": "不滅之炎",
+    "orig_pow": 9,
+    "revive_pow": null,
+    "orig_cond": "S:S4+",
+    "revive_cond": null,
+    "orig_caption": "ATK+9,給予對手隊伍中隨機一人，這次戰鬥造成的傷害值÷2(尾數捨去)的傷害",
+    "revive_caption": "ATK+9\n給予對手隊伍中隨機一人，這次戰鬥造成的傷害值÷2(尾數捨去)的傷害。",
+    "text_same": true
+   },
+   {
+    "id": 532,
+    "name": "白銀之手",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "S:S5+",
+    "revive_cond": null,
+    "orig_caption": "ATK+4,給予對手隊伍中隨機一人，這次戰鬥造成的傷害值÷2(尾數捨去)的傷害",
+    "revive_caption": "ATK+4\n給予對手隊伍中隨機一人，這次戰鬥造成的傷害值÷2(尾數捨去)的傷害。",
+    "text_same": true
+   }
+  ]
+ },
+ {
+  "feat_no": 116,
+  "const": "FEAT_BLINDNESS",
+  "files": [
+   "ulbot/engine/ported/b08.py"
+  ],
+  "feats": [
+   {
+    "id": 411,
+    "name": "眩彩",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LMS:D3+,E1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+4,當對戰對手手牌0張時，將對手的攻擊力減半",
+    "revive_caption": "DEF+4\n當對戰對手手牌0張時，將對手的攻擊力減半。",
+    "text_same": true
+   },
+   {
+    "id": 412,
+    "name": "眩彩",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LMS:D3+,E1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+5,當對戰對手手牌0張時，將對手的攻擊力減半",
+    "revive_caption": "DEF+5\n當對戰對手手牌0張時，將對手的攻擊力減半。",
+    "text_same": true
+   },
+   {
+    "id": 413,
+    "name": "Ex眩彩",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LMS:D3+,E1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+6,當對戰對手手牌在2張以下時，將對手的攻擊力減半",
+    "revive_caption": "DEF+6\n當對戰對手手牌在1張以下時，將對手的攻擊力減半。",
+    "text_same": false
+   }
+  ]
+ }
+]

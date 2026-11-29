@@ -1,0 +1,171 @@
+[
+ {
+  "feat_no": 266,
+  "const": "FEAT_SMILE",
+  "files": [
+   "ulbot/engine/ported/b15.py",
+   "ulbot/engine/ported/b23.py"
+  ],
+  "feats": [
+   {
+    "id": 895,
+    "name": "櫻花草",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*1",
+    "revive_cond": null,
+    "orig_caption": "恢復2點中意對手的HP，自己的攻擊力變成0。",
+    "revive_caption": "回復中意對手的HP2，自己的攻擊力變成0。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 267,
+  "const": "FEAT_BLUTKONTAMINA",
+  "files": [
+   "ulbot/engine/ported/b15.py"
+  ],
+  "feats": [
+   {
+    "id": 900,
+    "name": "血統污染",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "S:S5+",
+    "revive_cond": null,
+    "orig_caption": "ATK+8,攻擊成功時給予對戰對手「自壞」(5回合)。當對戰對手已經有「自壞」的時候，將剩餘回合數減2",
+    "revive_caption": "ATK+8\n攻擊成功時給予對戰對手｢自壞｣(5回合)。當對戰對手已經為｢自壞｣狀態時，將剩餘回合數減2",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 271,
+  "const": "FEAT_FEAT3",
+  "files": [
+   "ulbot/engine/ported/b15.py"
+  ],
+  "feats": [
+   {
+    "id": 909,
+    "name": "曲惡的安寧",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "L:D3+,E1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+4,回復2點自己的HP",
+    "revive_caption": "DEF+4\n回復2點自己的HP。",
+    "text_same": true
+   },
+   {
+    "id": 910,
+    "name": "曲惡的安寧",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "L:D3+,E1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+6,回復2點自己的HP",
+    "revive_caption": "DEF+6\n回復2點自己的HP。",
+    "text_same": true
+   },
+   {
+    "id": 911,
+    "name": "Ex曲惡的安寧",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "L:D3+,E1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+8,回復2點自己的HP。超載時，回復隊伍全員2點HP，「臨界」-1",
+    "revive_caption": "DEF+8\n回復2點自己的HP。\n超載時，回復己方全待機角色2點HP，防禦失敗時｢臨界｣-1。",
+    "text_same": false
+   },
+   {
+    "id": 917,
+    "name": "曲惡的安寧",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "L:D3+,E1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+6,回復2點自己的HP。超載時，回復隊伍全員2點HP，「臨界」-1",
+    "revive_caption": "DEF+6\n回復2點自己的HP。\n超載時，回復己方全待機角色2點HP，｢臨界｣-1。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 272,
+  "const": "FEAT_FEAT4",
+  "files": [
+   "ulbot/engine/ported/b15.py"
+  ],
+  "feats": [
+   {
+    "id": 912,
+    "name": "超載",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1+",
+    "revive_cond": null,
+    "orig_caption": "「臨界」+1,當「臨界」有3的時候封印自身(1回合)，並且這回合攻擊·防禦力變成2倍。回合結束時解除全部的狀態異常",
+    "revive_caption": "｢臨界｣+1。\n當｢臨界｣3時，自身｢封印｣(1回合)，並且這回合攻擊·防禦力變成2倍。\n回合結束時解除全部的狀態異常。",
+    "text_same": false
+   },
+   {
+    "id": 914,
+    "name": "Ex超載",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1+",
+    "revive_cond": "LMS:E2+",
+    "orig_caption": "「臨界」+2,當「臨界」有3的時候封印自身(1回合)，並且這回合攻擊·防禦力變成2倍。回合結束時解除全部的狀態異常",
+    "revive_caption": "｢臨界｣+2。\n當｢臨界｣3時，自身｢封印｣(1回合)，並且這回合攻擊·防禦力變成2倍。\n回合結束時解除全部的狀態異常。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 278,
+  "const": "FEAT_BATAFLY_DEF",
+  "files": [
+   "ulbot/engine/ported/b15.py",
+   "ulbot/engine/ported/b23.py",
+   "ulbot/engine/ported/b16.py"
+  ],
+  "feats": [
+   {
+    "id": 947,
+    "name": "蜂巢",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:M1+,[SAD]3+",
+    "revive_cond": null,
+    "orig_caption": "DEF+提出卡片張數×2-盾卡防禦力,數值最大的相對應位置設置陷阱(劍:近、盾:中、槍:遠),陷阱效果:「恐怖」(2回合)、破壞對手2張手牌",
+    "revive_caption": "DEF+提出卡片張數×2-盾卡防禦力\n數值最大的相對應位置設置陷阱(劍:近，盾:中，槍:遠)，陷阱效果:｢恐怖｣(2回合)、破壞對手2張手牌。",
+    "text_same": true
+   },
+   {
+    "id": 948,
+    "name": "蜂巢",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:M1+,[SAD]3+",
+    "revive_cond": null,
+    "orig_caption": "DEF+提出卡片張數×2-盾卡防禦力,數值最大的相對應位置設置陷阱(劍:近、盾:中、槍:遠),陷阱效果:「恐怖」(2回合)、破壞對手3張手牌",
+    "revive_caption": "DEF+提出卡片張數×2-盾卡防禦力\n數值最大的相對應位置設置陷阱(劍:近，盾:中，槍:遠)，陷阱效果:｢恐怖｣(2回合)、破壞對手3張手牌。",
+    "text_same": true
+   },
+   {
+    "id": 949,
+    "name": "Ex蜂巢",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LMS:M1+,[SAD]3+",
+    "revive_cond": null,
+    "orig_caption": "DEF+提出卡片張數×2-盾卡防禦力,數值最大的相對應位置設置陷阱(劍:近、盾:中、槍:遠),陷阱效果:「恐怖」(2回合)、破壞對手4張手牌",
+    "revive_caption": "DEF+提出卡片張數×2-盾卡防禦力\n數值最大的相對應位置設置陷阱(劍:近，盾:中，槍:遠)，陷阱效果:｢恐怖｣(5回合)、破壞對手3張手牌。",
+    "text_same": false
+   }
+  ]
+ }
+]

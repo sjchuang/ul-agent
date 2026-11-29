@@ -1,0 +1,117 @@
+[
+ {
+  "feat_no": 397,
+  "const": "FEAT_PANIC",
+  "files": [
+   "ulbot/engine/ported/b21.py"
+  ],
+  "feats": [
+   {
+    "id": 1392,
+    "name": "恐慌榴彈",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "L:A3+,M1+",
+    "revive_cond": "LM:A3+,M1+",
+    "orig_caption": "ATK+5，攻撃成功時，對戰對手「中毒」(3回合)。與地雷連動時，對對手造成3點直接傷害並且「ATK-5」(2回合)",
+    "revive_caption": "追加陷阱剩餘回合數×1的傷害。\n提出特殊1以上，且已設置陷阱時，將陷阱移動至當前距離。\n若已設置陷阱，則追加以下效果:\n･給予對手隊伍全體1點傷害\n･給予對手｢ATK-4｣(2回合)\n･給予對手｢中毒｣(3回合)",
+    "text_same": false
+   },
+   {
+    "id": 1393,
+    "name": "恐慌榴彈",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "L:A3+,M1+",
+    "revive_cond": "LM:A3+,M1+",
+    "orig_caption": "ATK+7，攻撃成功時，對戰對手「中毒」(3回合)。與地雷連動時，對對手造成3點直接傷害並且「ATK-7」(2回合)",
+    "revive_caption": "追加陷阱剩餘回合數×1的傷害。\n提出特殊1以上，且已設置陷阱時，將陷阱移動至當前距離。\n若已設置陷阱，則追加以下效果:\n･給予對手隊伍全體1～2點傷害\n･給予對手｢ATK-5｣(2回合)\n･給予對手｢中毒｣(3回合)",
+    "text_same": false
+   },
+   {
+    "id": 1394,
+    "name": "Ex恐慌榴彈",
+    "orig_pow": 12,
+    "revive_pow": null,
+    "orig_cond": "L:A3+,M1+",
+    "revive_cond": "LM:A3+,M1+",
+    "orig_caption": "ATK+12，攻撃成功時，對戰對手「中毒」(3回合)。與地雷連動時，對對手造成3點直接傷害並且「ATK-12」(2回合)",
+    "revive_caption": "追加陷阱剩餘回合數×1的傷害。\n提出特殊1以上，且已設置陷阱時，將陷阱移動至當前距離。\n若已設置陷阱，則追加以下效果:\n･給予對手隊伍全體1～2點傷害\n･給予對手｢ATK-5｣(2回合)\n･給予對手｢中毒｣(3回合)",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 398,
+  "const": "FEAT_BULLET_COUNTER",
+  "files": [
+   "ulbot/engine/ported/b21.py"
+  ],
+  "feats": [
+   {
+    "id": 1395,
+    "name": "槍彈反擊",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "LS:D4+",
+    "revive_cond": "LS:D3+,M1+",
+    "orig_caption": "DEF+7，防禦成功時，對「中毒」狀態的全部對手成員造成3點直接傷害",
+    "revive_caption": "DEF+陷阱剩餘回合數×2+4\n防禦成功時，將陷阱所給予的異常狀態效果回合數延長1回合。\n提出特殊1以上，且已設置陷阱時，將陷阱移動至當前距離。\n若已設置陷阱，則追加以下效果:\n･給予對手｢封印｣(1回合)",
+    "text_same": false
+   },
+   {
+    "id": 1397,
+    "name": "Ex槍彈反擊",
+    "orig_pow": 10,
+    "revive_pow": null,
+    "orig_cond": "LS:D4+",
+    "revive_cond": "LS:D3+,M1+",
+    "orig_caption": "DEF+10，防禦成功時，對「中毒」狀態的全部對手成員造成3點直接傷害",
+    "revive_caption": "DEF+陷阱剩餘回合數×2+4\n防禦成功時，將陷阱所給予的異常狀態效果回合數延長1回合。\n提出特殊1以上，且已設置陷阱時，將陷阱移動至當前距離。\n若已設置陷阱，則追加以下效果:\n･給予對手｢封印｣(1回合)",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 417,
+  "const": "FEAT_CARP_LIGHTNING",
+  "files": [
+   "ulbot/engine/ported/b21.py"
+  ],
+  "feats": [
+   {
+    "id": 1497,
+    "name": "閃電",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*3",
+    "revive_cond": null,
+    "orig_caption": "ATK+8, 改變對手事件卡的數值。傷害5以上時、數值下降1, 4以下時數值1上升<MAX:7枚>",
+    "revive_caption": "ATK+8\n改變對手行動卡的數值。傷害5以上時，數值下降1，4以下時數值上升1<MAX:7枚>",
+    "text_same": false
+   },
+   {
+    "id": 1498,
+    "name": "閃電",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*3",
+    "revive_cond": null,
+    "orig_caption": "ATK+12, 改變對手事件卡的數值。傷害5以上時、數值下降2, 4以下時數值2上升<MAX:7枚>",
+    "revive_caption": "ATK+12\n改變對手行動卡的數值。傷害5以上時，數值下降2，4以下時數值上升2<MAX:7枚>",
+    "text_same": false
+   },
+   {
+    "id": 1499,
+    "name": "閃電",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*3",
+    "revive_cond": null,
+    "orig_caption": "ATK+16, 改變對手事件卡的數值。傷害5以上時、數值下降3, 4以下時數值3上升<MAX:7枚>",
+    "revive_caption": "ATK+16\n改變對手行動卡的數值。傷害5以上時，數值下降3，4以下時數值上升3<MAX:7枚>",
+    "text_same": false
+   }
+  ]
+ }
+]

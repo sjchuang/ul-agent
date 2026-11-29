@@ -1,0 +1,285 @@
+[
+ {
+  "feat_no": 73,
+  "const": "FEAT_RAPTURE",
+  "files": [
+   "ulbot/engine/ported/b07.py"
+  ],
+  "feats": [
+   {
+    "id": 243,
+    "name": "恍惚",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "S:D3+,M1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+4,防禦成功時，“麻痺”對手(2回合)",
+    "revive_caption": "DEF+4\n防禦成功時，對手｢麻痺｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 244,
+    "name": "恍惚",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "S:D3+,M1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+5,防禦成功時，“麻痺”對手(2回合)",
+    "revive_caption": "DEF+5\n防禦成功時，對手｢麻痺｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 245,
+    "name": "Ex恍惚",
+    "orig_pow": 9,
+    "revive_pow": null,
+    "orig_cond": "S:D3+,M1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+9,防禦成功時，“麻痺”對手(2回合)",
+    "revive_caption": "DEF+9\n防禦成功時，對手｢麻痺｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 354,
+    "name": "風之咒縛",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "MS:D3+",
+    "revive_cond": null,
+    "orig_caption": "DEF+5 防禦成功時，對戰對手「麻痺」(2回合)",
+    "revive_caption": "DEF+5\n防禦成功時，對戰對手｢麻痺｣(2回合)。",
+    "text_same": true
+   }
+  ]
+ },
+ {
+  "feat_no": 76,
+  "const": "FEAT_AWAKING",
+  "files": [
+   "ulbot/engine/ported/b07.py"
+  ],
+  "feats": [
+   {
+    "id": 258,
+    "name": "超級女主角",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LMS:S3+,A3+,E2+",
+    "revive_cond": "LMS:S2+,A2+,E1+",
+    "orig_caption": "“ATK+6”，“DEF+4”，“Move+1”(4回合)",
+    "revive_caption": "自己｢ATK+6｣、｢DEF+4｣、｢MOV+1｣(4回合)。",
+    "text_same": false
+   },
+   {
+    "id": 259,
+    "name": "超級女主角",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LMS:S3+,A3+,E2+",
+    "revive_cond": "LMS:S2+,A2+,E1+",
+    "orig_caption": "“ATK+6”，“DEF+4”，“Move+1”(5回合)",
+    "revive_caption": "自己｢ATK+6｣、｢DEF+4｣、｢MOV+1｣(5回合)。",
+    "text_same": false
+   },
+   {
+    "id": 260,
+    "name": "Ex超級女主角",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "LMS:S2+,A2+,E2+",
+    "revive_cond": null,
+    "orig_caption": "“ATK+6”，“DEF+4”，“Move+1”(8回合)",
+    "revive_caption": "自己｢ATK+6｣、｢DEF+4｣、｢MOV+1｣(8回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 79,
+  "const": "FEAT_EATING_ONE",
+  "files": [
+   "ulbot/engine/ported/b07.py"
+  ],
+  "feats": [
+   {
+    "id": 270,
+    "name": "貪食者",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "S:S4+,M1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+移動×4，後退1格",
+    "revive_caption": "ATK+移動×4\n後退1格。",
+    "text_same": true
+   },
+   {
+    "id": 271,
+    "name": "貪食者",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "S:S4+,M1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+移動×5，後退1格",
+    "revive_caption": "ATK+移動×5\n後退1格。",
+    "text_same": true
+   },
+   {
+    "id": 272,
+    "name": "Ex貪食者",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "S:S5+,M1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+移動×6，當對手「恐怖」的時候， ATK+移動×8，後退一格",
+    "revive_caption": "ATK+移動×6\n當對手在｢恐怖｣狀態時，ATK+移動×8。\n後退一格。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 80,
+  "const": "FEAT_REVIVING_ONE",
+  "files": [
+   "ulbot/engine/ported/b07.py"
+  ],
+  "feats": [
+   {
+    "id": 273,
+    "name": "甦醒者",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3+",
+    "revive_cond": null,
+    "orig_caption": "“再生”(3回合)，對戰對手感到“恐怖”(3回合)",
+    "revive_caption": "自己｢再生｣(3回合)。\n使對戰對手｢恐怖｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 275,
+    "name": "Ex甦醒者",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LMS:E5+",
+    "revive_cond": null,
+    "orig_caption": "HP+1,“再生” “ATK+4”“DEF+4”(5回合)，對戰對手感到“恐怖”(5回合)",
+    "revive_caption": "HP+1\n自己｢再生｣、｢ATK+4｣、｢DEF+4｣(5回合)。\n使對戰對手｢恐怖｣(5回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 81,
+  "const": "FEAT_WHITE_LIGHT",
+  "files": [
+   "ulbot/engine/ported/b07.py"
+  ],
+  "feats": [
+   {
+    "id": 276,
+    "name": "雪光",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": null,
+    "orig_caption": "抽2張卡片。若是對戰對手的HP是最大值的話，則再抽2張卡片。",
+    "revive_caption": "抽2張卡片。\n若對戰對手的HP為最大值，則再抽2張卡片。",
+    "text_same": false
+   },
+   {
+    "id": 277,
+    "name": "雪光",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": null,
+    "orig_caption": "抽2張卡片。若是對戰對手的HP是最大值的話，則再抽2張卡片。",
+    "revive_caption": "抽2張卡片。\n若對戰對手的HP為最大值，則再抽2張卡片。",
+    "text_same": false
+   },
+   {
+    "id": 278,
+    "name": "Ex雪光",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1+",
+    "revive_cond": null,
+    "orig_caption": "抽2張卡片。若是對戰對手的HP是最大值的話，則再抽2張卡片。",
+    "revive_caption": "抽2張卡片。\n若對戰對手的HP為最大值，則再抽2張卡片。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 84,
+  "const": "FEAT_SOLVENT_RAIN",
+  "files": [
+   "ulbot/engine/ported/b07.py"
+  ],
+  "feats": [
+   {
+    "id": 285,
+    "name": "溶魂之雨",
+    "orig_pow": 10,
+    "revive_pow": null,
+    "orig_cond": "S:S1+,A1+,E1+,M1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+10，出的牌在10張以上的時候，ATK+10；在15張以上的時候，ATK+15",
+    "revive_caption": "ATK+10\n出的牌在10張以上的時候，ATK+10。\n在15張以上的時候，ATK+15。",
+    "text_same": true
+   },
+   {
+    "id": 287,
+    "name": "Ex溶魂之雨",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "SM:S3+,A3+,E1+,M1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+10，自己或是對手所出的牌在10張以上的時候，ATK+10；在15張以上的時候，ATK+15；給於隨機2人「自壞」（3回合）/操控亡者大軍襲擊對手。",
+    "revive_caption": "ATK+10\n自己與對手所出的牌合計在11張以上時，ATK+10。\n在16張以上時，ATK+15。\n給予隨機2人｢自壞｣(3回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 85,
+  "const": "FEAT_AWAKING_DOOR",
+  "files": [
+   "ulbot/engine/ported/b07.py"
+  ],
+  "feats": [
+   {
+    "id": 306,
+    "name": "知覺之門",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*2",
+    "revive_cond": null,
+    "orig_caption": "HP-1 自身隨機獲得某種狀態異常(2回合)",
+    "revive_caption": "HP-1\n自身隨機獲得狀態異常(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 307,
+    "name": "知覺之門",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*1",
+    "revive_cond": null,
+    "orig_caption": "HP-1 自身隨機獲得某種狀態異常(3回合)",
+    "revive_caption": "HP-1\n自身隨機獲得狀態異常(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 308,
+    "name": "Ex知覺之門",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*1",
+    "revive_cond": null,
+    "orig_caption": "HP-1 自身隨機獲得某種狀態異常(4回合)",
+    "revive_caption": "HP-1\n自身隨機獲得狀態異常(4回合)。",
+    "text_same": false
+   }
+  ]
+ }
+]

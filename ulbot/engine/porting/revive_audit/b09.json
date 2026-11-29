@@ -1,0 +1,829 @@
+[
+ {
+  "feat_no": 119,
+  "const": "FEAT_TANNHAUSER_GATE",
+  "files": [
+   "ulbot/engine/ported/b09.py"
+  ],
+  "feats": [
+   {
+    "id": 420,
+    "name": "異次元之門",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "S:D2+,E2+",
+    "revive_cond": null,
+    "orig_caption": "奪取對手的牌2張,有50%的機率可以發動黑洞",
+    "revive_caption": "奪取對手手牌2張。\n有50%的機率可以發動黑洞。",
+    "text_same": false
+   },
+   {
+    "id": 421,
+    "name": "異次元之門",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "MS:D2+,E2+",
+    "revive_cond": null,
+    "orig_caption": "奪取對手的牌2張,有50%的機率可以發動黑洞",
+    "revive_caption": "奪取對手手牌2張。\n有50%的機率可以發動黑洞。",
+    "text_same": false
+   },
+   {
+    "id": 422,
+    "name": "Ex異次元之門",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "MS:D2+,E2+",
+    "revive_cond": null,
+    "orig_caption": "奪取對手的牌4張,有55%的機率可以發動黑洞",
+    "revive_caption": "奪取對手手牌4張。\n有55%的機率可以發動黑洞。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 120,
+  "const": "FEAT_SCHWAR_BLITZ",
+  "files": [
+   "ulbot/engine/ported/b09.py"
+  ],
+  "feats": [
+   {
+    "id": 423,
+    "name": "漆黑迅雷",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LM:A4+,E1+",
+    "revive_cond": "LM:A3+,E1+",
+    "orig_caption": "ATK+6,對手「MOV-1」(5回合)",
+    "revive_caption": "ATK+6\n對戰對手｢MOV-1｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 424,
+    "name": "漆黑迅雷",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "LM:A4+,E1+",
+    "revive_cond": "LM:A3+,E1+",
+    "orig_caption": "ATK+7,對手「MOV-1」(5回合)",
+    "revive_caption": "ATK+7\n對戰對手｢MOV-1｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 425,
+    "name": "Ex漆黑迅雷",
+    "orig_pow": 11,
+    "revive_pow": null,
+    "orig_cond": "LM:A5+,E1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+11,對手「MOV-1」(5回合)",
+    "revive_caption": "ATK+11\n對戰對手｢MOV-1｣(5回合)。",
+    "text_same": true
+   },
+   {
+    "id": 1367,
+    "name": "燦爛光刃",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "S:S5+,E1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5, 讓對手「MOV-2」(3回合)",
+    "revive_caption": "ATK+5\n讓對手｢MOV-2｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 1368,
+    "name": "燦爛光刃",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "MS:S5+,E1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+7, 讓對手「MOV-2」(3回合)",
+    "revive_caption": "ATK+7\n讓對手｢MOV-2｣(3回合)。",
+    "text_same": true
+   }
+  ]
+ },
+ {
+  "feat_no": 121,
+  "const": "FEAT_HI_ROUNDER",
+  "files": [
+   "ulbot/engine/ported/b09.py"
+  ],
+  "feats": [
+   {
+    "id": 426,
+    "name": "高地爆擊",
+    "orig_pow": 4,
+    "revive_pow": 5,
+    "orig_cond": "S:S5+,A5+",
+    "revive_cond": "S:S4+,A4+",
+    "orig_caption": "ATK+4,給對戰隊伍隨機一人4點傷害",
+    "revive_caption": "ATK+5\n給對戰隊伍隨機一人3點傷害。",
+    "text_same": false
+   },
+   {
+    "id": 428,
+    "name": "Ex高地爆擊",
+    "orig_pow": 4,
+    "revive_pow": 6,
+    "orig_cond": "S:S4+,A4+",
+    "revive_cond": null,
+    "orig_caption": "ATK+4,給對戰隊伍隨機一人4點傷害",
+    "revive_caption": "ATK+6\n給對戰隊伍隨機一人4點傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 122,
+  "const": "FEAT_BLOOD_RETTING",
+  "files": [
+   "ulbot/engine/ported/b09.py"
+  ],
+  "feats": [
+   {
+    "id": 429,
+    "name": "放血療法",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:D3+",
+    "revive_cond": null,
+    "orig_caption": "將這場戰鬥受到的傷害、回復除自己以外的隊伍成員HP",
+    "revive_caption": "將這場戰鬥受到的傷害，回復除自己以外的隊伍成員HP。",
+    "text_same": true
+   },
+   {
+    "id": 430,
+    "name": "放血療法",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:D3+",
+    "revive_cond": null,
+    "orig_caption": "將這場戰鬥受到的傷害、回復除自己以外的隊伍成員HP",
+    "revive_caption": "將這場戰鬥受到的傷害，回復除自己以外的隊伍成員HP。",
+    "text_same": true
+   },
+   {
+    "id": 431,
+    "name": "Ex放血療法",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:D1+",
+    "revive_cond": null,
+    "orig_caption": "將這場戰鬥受到的傷害、回復除自己以外的隊伍成員HP",
+    "revive_caption": "將這場戰鬥受到的傷害，回復除自己以外的隊伍成員HP。",
+    "text_same": true
+   },
+   {
+    "id": 1377,
+    "name": "鮮血吸收",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "S:D2+",
+    "revive_cond": null,
+    "orig_caption": "自己以外的隊伍成員，回復與這次戰鬥受到之傷害等值的HP",
+    "revive_caption": "將這場戰鬥受到的傷害，回復除自己以外的隊伍成員HP。",
+    "text_same": false
+   },
+   {
+    "id": 1378,
+    "name": "鮮血吸收",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LS:D2+",
+    "revive_cond": null,
+    "orig_caption": "自己以外的隊伍成員，回復與這次戰鬥受到之傷害等值的HP",
+    "revive_caption": "將這場戰鬥受到的傷害，回復除自己以外的隊伍成員HP。",
+    "text_same": false
+   },
+   {
+    "id": 1379,
+    "name": "Ex鮮血吸收",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LS:D2+",
+    "revive_cond": null,
+    "orig_caption": "自己以外的隊伍成員，回復與這次戰鬥受到之傷害等值的HP",
+    "revive_caption": "將這場戰鬥受到的傷害，回復除自己以外的隊伍成員HP。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 123,
+  "const": "FEAT_ACUPUNCTURE",
+  "files": [
+   "ulbot/engine/ported/b09.py"
+  ],
+  "feats": [
+   {
+    "id": 432,
+    "name": "針灸術",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LM:S3+",
+    "revive_cond": null,
+    "orig_caption": "使對手「MOV-1」(3回合),無法原地待機、換角色",
+    "revive_caption": "使對手｢MOV-1｣(3回合)。\n無法原地待機，換角色。",
+    "text_same": true
+   },
+   {
+    "id": 433,
+    "name": "針灸術",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LM:S3+",
+    "revive_cond": null,
+    "orig_caption": "使對手「MOV-1」(3回合),無法原地待機、換角色",
+    "revive_caption": "使對手｢MOV-1｣(3回合)。\n無法原地待機，換角色。",
+    "text_same": true
+   },
+   {
+    "id": 434,
+    "name": "Ex針灸術",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LM:S3+",
+    "revive_cond": null,
+    "orig_caption": "使對手「MOV-1」(3回合),無法原地待機、換角色，無效成功時，給予對手2傷害",
+    "revive_caption": "使對手｢MOV-1｣(3回合)。\n將待機、換角色行動無效化。\n無效化成功時，給予對手2點傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 124,
+  "const": "FEAT_DISSECTION",
+  "files": [
+   "ulbot/engine/ported/b09.py"
+  ],
+  "feats": [
+   {
+    "id": 435,
+    "name": "自我解剖",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": null,
+    "orig_caption": "戰鬥中當自身HP為0以下時、最大持牌數增加1張",
+    "revive_caption": "戰鬥中當自身HP為0以下時，最大持牌數增加1張。",
+    "text_same": true
+   },
+   {
+    "id": 436,
+    "name": "自我解剖",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": null,
+    "orig_caption": "戰鬥中當自身HP為0以下時、最大持牌數增加1張",
+    "revive_caption": "戰鬥中當自身HP為0以下時，最大持牌數增加1張。",
+    "text_same": true
+   },
+   {
+    "id": 437,
+    "name": "Ex自我解剖",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3+",
+    "revive_cond": null,
+    "orig_caption": "防禦成功時，自己以外的隊伍全員回復2HP，這次戰鬥中自身HP低於0的時後，自己的手牌最大數額外再增加1張",
+    "revive_caption": "防禦成功時，自己以外的隊伍全員回復2HP。\n戰鬥中當自身HP為0以下時，最大持牌數增加1張。",
+    "text_same": false
+   },
+   {
+    "id": 491,
+    "name": "古老之棺",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:D4+",
+    "revive_cond": null,
+    "orig_caption": "這場戰鬥中ＨＰ低於０之時，增加自己的手牌上限1張",
+    "revive_caption": "這場戰鬥中HP低於0時，增加自己的手牌上限1張。",
+    "text_same": false
+   },
+   {
+    "id": 492,
+    "name": "古老之棺",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:D3+",
+    "revive_cond": null,
+    "orig_caption": "這場戰鬥中ＨＰ低於０之時，增加自己的手牌上限1張",
+    "revive_caption": "這場戰鬥中HP低於0時，增加自己的手牌上限1張。",
+    "text_same": false
+   },
+   {
+    "id": 493,
+    "name": "古老之棺",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:D2+",
+    "revive_cond": null,
+    "orig_caption": "這場戰鬥中ＨＰ低於０之時，增加自己的手牌上限1張",
+    "revive_caption": "這場戰鬥中HP低於0時，增加自己的手牌上限1張。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 126,
+  "const": "FEAT_ANGER_NAIL",
+  "files": [
+   "ulbot/engine/ported/b09.py"
+  ],
+  "feats": [
+   {
+    "id": 441,
+    "name": "憤怒之爪",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": null,
+    "orig_caption": "增加自己的「聖痕」1",
+    "revive_caption": "自己的｢聖痕｣+1。",
+    "text_same": false
+   },
+   {
+    "id": 442,
+    "name": "憤怒之爪",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1+",
+    "revive_cond": null,
+    "orig_caption": "增加自己的「聖痕」1",
+    "revive_caption": "自己的｢聖痕｣+1。",
+    "text_same": false
+   },
+   {
+    "id": 443,
+    "name": "Ex憤怒之爪",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": null,
+    "orig_caption": "增加自己的「聖痕」2",
+    "revive_caption": "自己的｢聖痕｣+2。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 128,
+  "const": "FEAT_BLUE_EYES",
+  "files": [
+   "ulbot/engine/ported/b09.py"
+  ],
+  "feats": [
+   {
+    "id": 447,
+    "name": "慈悲的藍眼",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LM:S7+",
+    "revive_cond": null,
+    "orig_caption": "ATK=0,HP+2，自己的「聖痕」增加2",
+    "revive_caption": "ATK=0\nHP+2\n戰鬥結束後，自己的｢聖痕｣增加2。",
+    "text_same": false
+   },
+   {
+    "id": 448,
+    "name": "慈悲的藍眼",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LM:S6+",
+    "revive_cond": null,
+    "orig_caption": "ATK=0,HP+2，自己的「聖痕」增加2",
+    "revive_caption": "ATK=0\nHP+2\n戰鬥結束後，自己的｢聖痕｣增加2。",
+    "text_same": false
+   },
+   {
+    "id": 449,
+    "name": "Ex慈悲的藍眼",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LM:S5+",
+    "revive_cond": "LM:S6+",
+    "orig_caption": "ATK=0,HP+2_，自己的「聖痕」增加2、使用劍8以上的手牌時、HP再+1、「聖痕」再+1",
+    "revive_caption": "ATK=0\nHP+2\n戰鬥結束後，自己的｢聖痕｣增加2。\n劍合計8以上時，HP再+1、｢聖痕｣再+1。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 131,
+  "const": "FEAT_REPPU",
+  "files": [
+   "ulbot/engine/ported/b09.py"
+  ],
+  "feats": [
+   {
+    "id": 460,
+    "name": "烈風",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LM:E2+",
+    "revive_cond": null,
+    "orig_caption": "移動力+1,強制對戰對手更換角色",
+    "revive_caption": "移動力+1\n強制對手更換角色。",
+    "text_same": true
+   },
+   {
+    "id": 461,
+    "name": "烈風",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LM:E2+",
+    "revive_cond": null,
+    "orig_caption": "移動力+1,強制對戰對手更換角色",
+    "revive_caption": "移動力+1\n強制對手更換角色。",
+    "text_same": true
+   },
+   {
+    "id": 462,
+    "name": "Ex烈風",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": "LM:E2+",
+    "orig_caption": "移動力+1,強制對戰對手更換角色",
+    "revive_caption": "移動力+1\n對手的移動力-2\n強制對手更換角色。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 132,
+  "const": "FEAT_ENPI",
+  "files": [
+   "ulbot/engine/ported/b09.py"
+  ],
+  "feats": [
+   {
+    "id": 463,
+    "name": "燕飛",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+,M1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+3,對戰對手的HP是最大值的時候，擲２次骰子",
+    "revive_caption": "ATK+3\n對戰對手的HP是最大值的時候，擲2次骰子。",
+    "text_same": false
+   },
+   {
+    "id": 464,
+    "name": "燕飛",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+,M1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+4,對戰對手的HP是最大值的時候，擲２次骰子",
+    "revive_caption": "ATK+4\n對戰對手的HP是最大值的時候，擲2次骰子。",
+    "text_same": false
+   },
+   {
+    "id": 465,
+    "name": "Ex燕飛",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "LM:A4+,M1+",
+    "revive_cond": "LM:A5+,M1+",
+    "orig_caption": "ATK+7,對戰對手的HP是最大值-3以上的時候，擲２次骰子",
+    "revive_caption": "ATK+7\n對戰對手的HP是最大值-2以上的時候，擲2次骰子。",
+    "text_same": false
+   },
+   {
+    "id": 502,
+    "name": "無限的齒輪",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*3",
+    "revive_cond": null,
+    "orig_caption": "ATK+6,對戰對手的HP為最大值之時，擲2次骰子",
+    "revive_caption": "ATK+6\n對戰對手的HP為最大值時，擲2次骰子。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 133,
+  "const": "FEAT_MIKAZUKI",
+  "files": [
+   "ulbot/engine/ported/b09.py"
+  ],
+  "feats": [
+   {
+    "id": 466,
+    "name": "三日月",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "S:S5+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,將對戰對手全部的異常狀態吸收轉變成自己的",
+    "revive_caption": "ATK+5\n將對戰對手全部的異常狀態吸收化為己物。",
+    "text_same": false
+   },
+   {
+    "id": 468,
+    "name": "Ex三日月",
+    "orig_pow": 10,
+    "revive_pow": null,
+    "orig_cond": "S:S6+",
+    "revive_cond": null,
+    "orig_caption": "ATK+10,將對戰對手的「ATK增加、DEF增加、MOV增加、不死、混沌、聖痕、棍術」吸收轉變成自己的",
+    "revive_caption": "ATK+10\n將對戰對手的｢ATK增加｣、｢DEF增加｣、｢MOV增加｣、｢不死｣、｢混沌｣、｢聖痕｣、｢棍術｣吸收化為己物。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 134,
+  "const": "FEAT_CASABLANCA",
+  "files": [
+   "ulbot/engine/ported/b09.py"
+  ],
+  "feats": [
+   {
+    "id": 469,
+    "name": "卡薩布蘭卡之風",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1+",
+    "revive_cond": null,
+    "orig_caption": "「MOV+1」(３回合),當移動力已有上昇之時，MOV額外再+1",
+    "revive_caption": "自己｢MOV+1｣(3回合)。\n當移動力已有上昇之時，MOV額外再+1。",
+    "text_same": false
+   },
+   {
+    "id": 470,
+    "name": "卡薩布蘭卡之風",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1+",
+    "revive_cond": null,
+    "orig_caption": "「MOV+1」(３回合),當移動力已有上昇之時，MOV額外再+1",
+    "revive_caption": "自己｢MOV+1｣(3回合)。\n當移動力已有上昇之時，MOV額外再+1。",
+    "text_same": false
+   },
+   {
+    "id": 471,
+    "name": "Ex卡薩布蘭卡之風",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1+",
+    "revive_cond": null,
+    "orig_caption": "「MOV+1～2」(4回合),當移動力已有上昇之時，MOV額外再+1～2",
+    "revive_caption": "自己｢MOV+1~2｣(4回合)。\n當移動力已有上昇之時，MOV額外再+1~2。",
+    "text_same": true
+   },
+   {
+    "id": 596,
+    "name": "魂之行進",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:M2+",
+    "revive_cond": null,
+    "orig_caption": "MOV+1(3回合),當移動力已有上昇之時，MOV額外再+1",
+    "revive_caption": "自身｢MOV+1｣(3回合)。\n當移動力已有上昇之時，MOV額外再+1",
+    "text_same": true
+   },
+   {
+    "id": 597,
+    "name": "魂之行進",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:M1+",
+    "revive_cond": null,
+    "orig_caption": "MOV+1(3回合),當移動力已有上昇之時，MOV額外再+1",
+    "revive_caption": "自身｢MOV+1｣(3回合)。\n當移動力已有上昇之時，MOV額外再+1",
+    "text_same": true
+   },
+   {
+    "id": 598,
+    "name": "魂之行進",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:M2+",
+    "revive_cond": null,
+    "orig_caption": "「MOV+1～2」(4回合),當移動力已有上昇之時，MOV額外再+1～2",
+    "revive_caption": "自身｢MOV+2｣(3回合)。\n當移動力已有上昇之時，MOV額外再+2",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 135,
+  "const": "FEAT_RHODESIA",
+  "files": [
+   "ulbot/engine/ported/b09.py"
+  ],
+  "feats": [
+   {
+    "id": 472,
+    "name": "羅德西亞之海",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LM:D3+,E2+",
+    "revive_cond": null,
+    "orig_caption": "DEF+5,有33%的機率將受到的傷害變成０",
+    "revive_caption": "DEF+5\n有33%的機率將受到的傷害變成0。",
+    "text_same": false
+   },
+   {
+    "id": 473,
+    "name": "羅德西亞之海",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LM:D3+,E2+",
+    "revive_cond": null,
+    "orig_caption": "DEF+6,有33%的機率將受到的傷害變成０",
+    "revive_caption": "DEF+6\n有33%的機率將受到的傷害變成0。",
+    "text_same": false
+   },
+   {
+    "id": 474,
+    "name": "Ex羅德西亞之海",
+    "orig_pow": 9,
+    "revive_pow": null,
+    "orig_cond": "LM:D3+,E2+",
+    "revive_cond": null,
+    "orig_caption": "DEF+9,有43%的機率將受到的傷害變成０",
+    "revive_caption": "DEF+9\n有43%的機率將受到的傷害變成0。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 136,
+  "const": "FEAT_MADRIPOOL",
+  "files": [
+   "ulbot/engine/ported/b09.py"
+  ],
+  "feats": [
+   {
+    "id": 475,
+    "name": "馬德里布魯的喧囂",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LM:A3",
+    "revive_cond": null,
+    "orig_caption": "給予對戰對伍隨機一人１點傷害,這個效果將發動2次",
+    "revive_caption": "給予對戰對伍隨機一人1點傷害。\n此效果將發動2次。",
+    "text_same": false
+   },
+   {
+    "id": 476,
+    "name": "馬德里布魯的喧囂",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LM:A3",
+    "revive_cond": null,
+    "orig_caption": "給予對戰對伍隨機一人１點傷害,這個效果將發動3次",
+    "revive_caption": "給予對戰對伍隨機一人1點傷害。\n此效果將發動3次。",
+    "text_same": false
+   },
+   {
+    "id": 477,
+    "name": "Ex馬德里布魯的喧囂",
+    "orig_pow": 99,
+    "revive_pow": null,
+    "orig_cond": "LM:A3",
+    "revive_cond": null,
+    "orig_caption": "給予對戰對伍隨機一人１點傷害,這個效果將發動3次, 第3次的傷害會加上MOV補正值÷3(尾數捨去)",
+    "revive_caption": "給予對戰對伍隨機一人1點傷害。\n此效果將發動3次。\n第3次的傷害會加上MOV補正值÷3(尾數捨去)。",
+    "text_same": false
+   },
+   {
+    "id": 535,
+    "name": "烈燃冰風暴",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LM:A5+",
+    "revive_cond": null,
+    "orig_caption": "給予對戰隊伍隨機一人１點傷害,這個效果將發動6次",
+    "revive_caption": "給予對戰隊伍隨機一人1點傷害，此效果將發動6次。",
+    "text_same": false
+   },
+   {
+    "id": 1286,
+    "name": "種子噴射",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LM:A4+",
+    "revive_cond": null,
+    "orig_caption": "隨機對對戰隊伍的成員造成1點傷害,這個效果會發動3次",
+    "revive_caption": "隨機對對戰隊伍的成員造成1點傷害，此效果會發動3次。",
+    "text_same": false
+   },
+   {
+    "id": 1287,
+    "name": "種子噴射",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+",
+    "revive_cond": "LM:A4+",
+    "orig_caption": "隨機對對戰隊伍的成員造成1點傷害,這個效果會發動4次",
+    "revive_caption": "隨機對對戰隊伍的成員造成1點傷害，此效果會發動4次。",
+    "text_same": false
+   },
+   {
+    "id": 1288,
+    "name": "種子噴射",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+",
+    "revive_cond": "LM:A4+",
+    "orig_caption": "隨機對對戰隊伍的成員造成1點傷害,這個效果會發動5次",
+    "revive_caption": "隨機對對戰隊伍的成員造成1點傷害，此效果會發動5次。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 137,
+  "const": "FEAT_ASIA",
+  "files": [
+   "ulbot/engine/ported/b09.py",
+   "ulbot/engine/ported/b23.py"
+  ],
+  "feats": [
+   {
+    "id": 478,
+    "name": "亞細亞的曙光",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "S:E4+",
+    "revive_cond": null,
+    "orig_caption": "在3的倍數回合時才可以發動,給予對戰隊伍全體3傷害",
+    "revive_caption": "在3的倍數回合時才可以發動。\n給予對戰隊伍全體3點傷害。",
+    "text_same": false
+   },
+   {
+    "id": 480,
+    "name": "Ex亞細亞的曙光",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "S:E6+",
+    "revive_cond": "S:E5+",
+    "orig_caption": "在5的倍數回合時才可以發動,給予對戰隊伍全體5傷害",
+    "revive_caption": "只有在5的倍數時可發動。\n給予對戰隊伍全體5點傷害。\n對手｢暈眩｣(1回合)。\n讓對手捨棄目前所有手牌，讓對手捨棄的牌回到手中。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 139,
+  "const": "FEAT_SHADOW_SWORD",
+  "files": [
+   "ulbot/engine/ported/b09.py"
+  ],
+  "feats": [
+   {
+    "id": 496,
+    "name": "殘像劍",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "L:A4+",
+    "revive_cond": null,
+    "orig_caption": "ATK=0,將對手的ＨＰ減半（尾數捨去）",
+    "revive_caption": "ATK=0\n將對手的HP減半(尾數進位)",
+    "text_same": false
+   },
+   {
+    "id": 1563,
+    "name": "光輪波",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "S:E1+",
+    "revive_cond": null,
+    "orig_caption": "將對戰對手的HP減半(尾數進位) ,自身與對戰對手皆抽取3張卡片",
+    "revive_caption": "將對戰對手的HP減半(尾數進位)。\n自身與對戰對手皆抽取3張卡片。",
+    "text_same": true
+   },
+   {
+    "id": 1564,
+    "name": "光輪波",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "S:E1+",
+    "revive_cond": null,
+    "orig_caption": "將對戰對手的HP減半(尾數進位) ,自身與對戰對手皆抽取3張卡片",
+    "revive_caption": "將對戰對手的HP減半(尾數進位)。\n自身與對戰對手皆抽取3張卡片。",
+    "text_same": true
+   },
+   {
+    "id": 1565,
+    "name": "光輪波",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "S:E1+",
+    "revive_cond": null,
+    "orig_caption": "將對戰對手的HP減半(尾數進位) ,自身與對戰對手皆抽取3張卡片",
+    "revive_caption": "將對戰對手的HP減半(尾數進位)。\n自身與對戰對手皆抽取3張卡片。",
+    "text_same": true
+   }
+  ]
+ }
+]

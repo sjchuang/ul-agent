@@ -1,0 +1,234 @@
+[
+ {
+  "feat_no": 279,
+  "const": "FEAT_BATAFLY_SLD",
+  "files": [
+   "ulbot/engine/ported/b16.py",
+   "ulbot/engine/ported/b23.py",
+   "ulbot/engine/ported/b15.py"
+  ],
+  "feats": [
+   {
+    "id": 953,
+    "name": "蟲笛",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+,[SAD]1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+4,於最小數值(>0)的卡片類型相對位置，做出在2回合之內傷害無效的領域(劍:近、盾:中、槍:遠)",
+    "revive_caption": "DEF+2\n於最小數值(>0)的卡片類型相對位置，做出在2回合之內傷害無效的領域(劍:近，盾:中，槍:遠)",
+    "text_same": false
+   },
+   {
+    "id": 955,
+    "name": "Ex蟲笛",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1+,[SAD]1+",
+    "revive_cond": "LMS:[SAD]1+,E2+",
+    "orig_caption": "DEF+4,於最小數值(>0)的卡片類型相對位置，做出在4回合之內傷害無效的領域(劍:近、盾:中、槍:遠)",
+    "revive_caption": "DEF+2\n於最小數值(>0)的卡片類型相對位置，做出在4回合之內傷害無效的領域(劍:近，盾:中，槍:遠)",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 288,
+  "const": "FEAT_PILUM",
+  "files": [
+   "ulbot/engine/ported/b16.py"
+  ],
+  "feats": [
+   {
+    "id": 976,
+    "name": "顧忌的絕望",
+    "orig_pow": 5,
+    "revive_pow": 3,
+    "orig_cond": "MS:W*3",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,每出一張數值5以上的劍·槍卡ATK就再+15，這次攻擊不會使對戰對手的HP變為0",
+    "revive_caption": "ATK+3\n每出一張數值5以上的劍·槍卡時，ATK再+9。\n這次攻擊不會使對戰對手的HP變為0。",
+    "text_same": false
+   },
+   {
+    "id": 980,
+    "name": "顧忌的絕望",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "MS:W*3",
+    "revive_cond": null,
+    "orig_caption": "ATK+4,每出一張數值5以上的劍·槍卡ATK就再+12，這次攻擊不會使對戰對手的HP變為0",
+    "revive_caption": "ATK+4\n每出一張數值5以上的劍·槍卡時，ATK再+12。\n這次攻擊不會使對戰對手的HP變為0。",
+    "text_same": false
+   },
+   {
+    "id": 984,
+    "name": "顧忌的絕望",
+    "orig_pow": 3,
+    "revive_pow": 5,
+    "orig_cond": "MS:W*3",
+    "revive_cond": null,
+    "orig_caption": "ATK+3,每出一張數值5以上的劍·槍卡ATK就再+9，這次攻擊不會使對戰對手的HP變為0",
+    "revive_caption": "ATK+5\n每出一張數值5以上的劍·槍卡時，ATK再+15。\n這次攻擊不會使對戰對手的HP變為0。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 289,
+  "const": "FEAT_ROAD_OF_UNDERGROUND",
+  "files": [
+   "ulbot/engine/ported/b16.py"
+  ],
+  "feats": [
+   {
+    "id": 977,
+    "name": "狂舞襲來的氣息",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3+",
+    "revive_cond": null,
+    "orig_caption": "「麻痺」對手(1回合),在下次的移動階段結束時,如果距離跟現在一樣的話,對對手造成6點直接傷害",
+    "revive_caption": "對手｢麻痺｣(1回合)\n在下次的移動階段結束時，如果距離跟現在一樣的話，對對手造成4點直接傷害。",
+    "text_same": false
+   },
+   {
+    "id": 981,
+    "name": "狂舞襲來的氣息",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3+",
+    "revive_cond": null,
+    "orig_caption": "「麻痺」對手(1回合),在下次的移動階段結束時,如果距離跟現在一樣的話,對對手造成5點直接傷害",
+    "revive_caption": "對手｢麻痺｣(1回合)\n在下次的移動階段結束時，如果距離跟現在一樣的話，對對手造成5點直接傷害。",
+    "text_same": false
+   },
+   {
+    "id": 985,
+    "name": "狂舞襲來的氣息",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3+",
+    "revive_cond": null,
+    "orig_caption": "「麻痺」對手(1回合),在下次的移動階段結束時,如果距離跟現在一樣的話,對對手造成4點直接傷害",
+    "revive_caption": "對手｢麻痺｣(1回合)\n在下次的移動階段結束時，如果距離跟現在一樣的話，對對手造成6點直接傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 290,
+  "const": "FEAT_FOX_SHADOW",
+  "files": [
+   "ulbot/engine/ported/b16.py"
+  ],
+  "feats": [
+   {
+    "id": 986,
+    "name": "分裂幻影",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LM:D3+",
+    "revive_cond": null,
+    "orig_caption": "DEF+2+上下皆為１的卡片出牌張數×3",
+    "revive_caption": "DEF+2+上下皆為1的卡片出牌張數×3",
+    "text_same": false
+   },
+   {
+    "id": 987,
+    "name": "分裂幻影",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LM:D3+",
+    "revive_cond": null,
+    "orig_caption": "DEF+3+上下皆為１的卡片出牌張數×3",
+    "revive_caption": "DEF+3+上下皆為1的卡片出牌張數×3",
+    "text_same": false
+   },
+   {
+    "id": 988,
+    "name": "Ex分裂幻影",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LM:D2+",
+    "revive_cond": null,
+    "orig_caption": "DEF+4+上下皆為１的卡片出牌張數×４",
+    "revive_caption": "DEF+4+上下皆為1的卡片出牌張數×4",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 291,
+  "const": "FEAT_FOX_SHOOT",
+  "files": [
+   "ulbot/engine/ported/b16.py"
+  ],
+  "feats": [
+   {
+    "id": 989,
+    "name": "夜雨磅礴",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LM:A4+",
+    "revive_cond": null,
+    "orig_caption": "ATK+2+上下皆為１的卡片出牌張數×3, 其中若含有「移動」「特殊」，攻擊成功時給予對手對應的異常狀態",
+    "revive_caption": "ATK+2+上下皆為1的卡片出牌張數×3\n其中若含有｢移動｣、｢特殊｣且攻擊成功時，給予對手對應的異常狀態。",
+    "text_same": false
+   },
+   {
+    "id": 990,
+    "name": "夜雨磅礴",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LM:A4+",
+    "revive_cond": null,
+    "orig_caption": "ATK+4+上下皆為１的卡片出牌張數×3, 其中若含有「移動」「特殊」，攻擊成功時給予對手對應的異常狀態",
+    "revive_caption": "ATK+4+上下皆為1的卡片出牌張數×3\n其中若含有｢移動｣、｢特殊｣且攻擊成功時，給予對手對應的異常狀態。",
+    "text_same": false
+   },
+   {
+    "id": 991,
+    "name": "Ex夜雨磅礴",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LM:A5+",
+    "revive_cond": null,
+    "orig_caption": "ATK+6+上下皆為１的卡片出牌張數×3, 其中若含有「移動」「特殊」，攻擊成功時給予對手對應的異常狀態",
+    "revive_caption": "ATK+6+上下皆為1的卡片出牌張數×4\n其中若含有｢移動｣、｢特殊｣且攻擊成功時，給予對手對應的異常狀態。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 293,
+  "const": "FEAT_ARROW_RAIN",
+  "files": [
+   "ulbot/engine/ported/b16.py"
+  ],
+  "feats": [
+   {
+    "id": 995,
+    "name": "墜落流星",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "L:S5+,E1+",
+    "revive_cond": null,
+    "orig_caption": "依上下皆為１的卡片出牌張數，對對戰隊伍隨機一人造成１點直接傷害<MAX:對手的稀有度>",
+    "revive_caption": "依上下皆為1的卡片出牌張數，對對戰隊伍隨機一人造成1點直接傷害<MAX:對手的稀有度>",
+    "text_same": false
+   },
+   {
+    "id": 997,
+    "name": "Ex墜落流星",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "L:S5+,E1+",
+    "revive_cond": null,
+    "orig_caption": "依上下皆為１的卡片出牌張數，對對戰隊伍隨機一人造成１點直接傷害<MAX:對手的稀有度+3>",
+    "revive_caption": "依上下皆為1的卡片出牌張數，對對戰隊伍隨機一人造成1點直接傷害<MAX:對手的稀有度+3>",
+    "text_same": false
+   }
+  ]
+ }
+]

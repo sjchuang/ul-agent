@@ -1,0 +1,343 @@
+[
+ {
+  "feat_no": 140,
+  "const": "FEAT_PERFECT_DEAD",
+  "files": [
+   "ulbot/engine/ported/b10.py"
+  ],
+  "feats": [
+   {
+    "id": 497,
+    "name": "完美之死",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "S:D3+",
+    "revive_cond": null,
+    "orig_caption": "這場戰鬥中ＨＰ低於０之時，給予對戰對手，與這次所受到之傷害值同值的傷害",
+    "revive_caption": "這場戰鬥中HP低於0時，給予對手與這次所受到的傷害值同值的傷害。",
+    "text_same": false
+   },
+   {
+    "id": 498,
+    "name": "完美之死",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "MS:D3+",
+    "revive_cond": null,
+    "orig_caption": "這場戰鬥中ＨＰ低於０之時，給予對戰對手，與這次所受到之傷害值同值的傷害",
+    "revive_caption": "這場戰鬥中HP低於0時，給予對手與這次所受到的傷害值同值的傷害。",
+    "text_same": false
+   },
+   {
+    "id": 499,
+    "name": "完美之死",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:D3+",
+    "revive_cond": null,
+    "orig_caption": "這場戰鬥中ＨＰ低於０之時，給予對戰對手，與這次所受到之傷害值同值的傷害",
+    "revive_caption": "這場戰鬥中HP低於0時，給予對手與這次所受到的傷害值同值的傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 141,
+  "const": "FEAT_DESTRUCT_GEAR",
+  "files": [
+   "ulbot/engine/ported/b10.py"
+  ],
+  "feats": [
+   {
+    "id": 500,
+    "name": "破壞的齒輪",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "S:W*3",
+    "revive_cond": "S:W*4",
+    "orig_caption": "自己的ＨＰ減半（尾數捨去）,這次戰鬥造成的傷害變成2倍",
+    "revive_caption": "自己的HP減半(尾數捨去)，這次戰鬥造成的傷害變成2倍。",
+    "text_same": false
+   },
+   {
+    "id": 501,
+    "name": "破壞的齒輪",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "MS:W*2",
+    "revive_cond": "MS:W*3",
+    "orig_caption": "自己的ＨＰ減半（尾數捨去）,這次戰鬥造成的傷害變成2倍",
+    "revive_caption": "自己的HP減半(尾數捨去)，這次戰鬥造成的傷害變成2倍。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 142,
+  "const": "FEAT_POWER_SHIFT",
+  "files": [
+   "ulbot/engine/ported/b10.py"
+  ],
+  "feats": [
+   {
+    "id": 506,
+    "name": "力量轉移",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:D3+",
+    "revive_cond": null,
+    "orig_caption": "將這次戰鬥所受到的傷害給予自己隊伍的隨機一人，自己所受的傷害變成０",
+    "revive_caption": "將這次戰鬥所受到的傷害給予自己隊伍的隨機一人，自己所受的傷害變成0。",
+    "text_same": false
+   },
+   {
+    "id": 507,
+    "name": "力量轉移",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:D1+",
+    "revive_cond": null,
+    "orig_caption": "將這次戰鬥所受到的傷害給予自己隊伍的隨機一人，自己所受的傷害變成０",
+    "revive_caption": "將這次戰鬥所受到的傷害給予自己隊伍的隨機一人，自己所受的傷害變成0。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 143,
+  "const": "FEAT_KILL_SHOT",
+  "files": [
+   "ulbot/engine/ported/b10.py"
+  ],
+  "feats": [
+   {
+    "id": 508,
+    "name": "絕殺射擊",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+",
+    "revive_cond": null,
+    "orig_caption": "將自己的攻擊力變成與對戰對手的防禦力同值，這次戰鬥的傷害變成3倍",
+    "revive_caption": "將自己的攻擊力變成與對戰對手的防禦力同值，這次戰鬥造成的傷害變成3倍。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 145,
+  "const": "FEAT_FLAME_OFFERING",
+  "files": [
+   "ulbot/engine/ported/b10.py"
+  ],
+  "feats": [
+   {
+    "id": 531,
+    "name": "炎之供品",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*1",
+    "revive_cond": null,
+    "orig_caption": "將自己手上的槍卡全部丟棄，然後抽與丟棄的數量同值的卡片",
+    "revive_caption": "將自己手上的槍卡全部丟棄，然後抽與丟棄數同值的卡片。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 147,
+  "const": "FEAT_FIRE_PRIZON",
+  "files": [
+   "ulbot/engine/ported/b10.py"
+  ],
+  "feats": [
+   {
+    "id": 534,
+    "name": "焰之牢獄",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LMS:M2+",
+    "revive_cond": null,
+    "orig_caption": "捨棄對手手牌到剩下5張，然後抽與捨棄張數等量卡片",
+    "revive_caption": "捨棄對手手牌到剩下6張，然後抽與捨棄張數等量卡片",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 149,
+  "const": "FEAT_DEAD_GUARD",
+  "files": [
+   "ulbot/engine/ported/b10.py"
+  ],
+  "feats": [
+   {
+    "id": 537,
+    "name": "永凍之守",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "S:D3+",
+    "revive_cond": null,
+    "orig_caption": "受到剩餘HP+1以上的戰鬥傷害時，將戰鬥傷害變成０",
+    "revive_caption": "受到剩餘HP以上的戰鬥傷害時，將戰鬥傷害變成0。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 157,
+  "const": "FEAT_PROMINENCE",
+  "files": [
+   "ulbot/engine/ported/b10.py"
+  ],
+  "feats": [
+   {
+    "id": 611,
+    "name": "吸魂",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:M3+",
+    "revive_cond": null,
+    "orig_caption": "吸收1點對手的ＨＰ,抽1張卡片",
+    "revive_caption": "吸收1點對手的HP，抽1張卡片。",
+    "text_same": false
+   },
+   {
+    "id": 612,
+    "name": "吸魂",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:M2+",
+    "revive_cond": null,
+    "orig_caption": "吸收1點對手的ＨＰ,抽1張卡片",
+    "revive_caption": "吸收1點對手的HP，抽1張卡片。",
+    "text_same": false
+   },
+   {
+    "id": 613,
+    "name": "吸魂",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:M3+",
+    "revive_cond": null,
+    "orig_caption": "吸收2點對手的ＨＰ,抽2張卡片",
+    "revive_caption": "吸收2點對手的HP，抽2張卡片。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 159,
+  "const": "FEAT_MOAB",
+  "files": [
+   "ulbot/engine/ported/b10.py"
+  ],
+  "feats": [
+   {
+    "id": 554,
+    "name": "MOAB",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LM:A8+",
+    "revive_cond": null,
+    "orig_caption": "給予自己與對戰隊伍全體2的傷害",
+    "revive_caption": "給予自己與對戰隊伍全體2點傷害。",
+    "text_same": false
+   },
+   {
+    "id": 555,
+    "name": "MOAB",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LM:A7+",
+    "revive_cond": null,
+    "orig_caption": "給予自己與對戰隊伍全體2的傷害",
+    "revive_caption": "給予自己與對戰隊伍全體2點傷害。",
+    "text_same": false
+   },
+   {
+    "id": 556,
+    "name": "ExMOAB",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LM:A8+",
+    "revive_cond": null,
+    "orig_caption": "給予自己與對戰隊伍全體3的傷害",
+    "revive_caption": "給予自己與對戰隊伍全體3點傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 160,
+  "const": "FEAT_OVER_HEAT",
+  "files": [
+   "ulbot/engine/ported/b10.py"
+  ],
+  "feats": [
+   {
+    "id": 557,
+    "name": "過熱",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+,M2+",
+    "revive_cond": null,
+    "orig_caption": "自己得到「DEF+6」防禦「麻痺」(9回合)",
+    "revive_caption": "自己｢DEF+6｣、｢麻痺｣(9回合)。",
+    "text_same": false
+   },
+   {
+    "id": 559,
+    "name": "Ex過熱",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+,M2+",
+    "revive_cond": null,
+    "orig_caption": "自己得到「DEF+8」防禦(9回合)和「麻痺」(3回合)",
+    "revive_caption": "自己｢DEF+8｣(9回合)、｢麻痺｣(3回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 161,
+  "const": "FEAT_BLUE_ROSE",
+  "files": [
+   "ulbot/engine/ported/b10.py"
+  ],
+  "feats": [
+   {
+    "id": 560,
+    "name": "蒼藍薔薇",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LM:D5+,S6+",
+    "revive_cond": null,
+    "orig_caption": "DEF+對戰對手的HP，防禦成功時，對戰對手的HP減半",
+    "revive_caption": "DEF+對戰對手的HP\n防禦成功時，對戰對手的HP減半。",
+    "text_same": true
+   },
+   {
+    "id": 561,
+    "name": "蒼藍薔薇",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LM:D5+,S5+",
+    "revive_cond": null,
+    "orig_caption": "DEF+對戰對手的HP，防禦成功時，對戰對手的HP減半",
+    "revive_caption": "DEF+對戰對手的HP\n防禦成功時，對戰對手的HP減半。",
+    "text_same": true
+   },
+   {
+    "id": 562,
+    "name": "Ex蒼藍薔薇",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LM:D4+,S5+",
+    "revive_cond": null,
+    "orig_caption": "DEF+對戰對手的HP+4，防御成功時，對戰對手的HP減半",
+    "revive_caption": "DEF+對戰對手的HP+4\n防禦成功時，對戰對手的HP減半。",
+    "text_same": false
+   }
+  ]
+ }
+]

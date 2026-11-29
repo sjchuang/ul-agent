@@ -1,0 +1,317 @@
+[
+ {
+  "feat_no": 304,
+  "const": "FEAT_KENGI",
+  "files": [
+   "ulbot/engine/ported/b17.py"
+  ],
+  "feats": [
+   {
+    "id": 1020,
+    "name": "沉醉於本大爺的劍術之中吧!",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "S:S1*2",
+    "revive_cond": null,
+    "orig_caption": "ATK+2,將對手的X個防禦骰翻面，X的值=「數值１的卡片」的出牌數",
+    "revive_caption": "ATK+2\n依｢數值1卡片｣的出牌數，將對手的防禦正面骰翻面。",
+    "text_same": false
+   },
+   {
+    "id": 1021,
+    "name": "沉醉於本大爺的劍術之中吧!",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "S:S1*2",
+    "revive_cond": null,
+    "orig_caption": "ATK+3,將對手的X個防禦骰翻面，X的值=「數值１的卡片」的出牌數",
+    "revive_caption": "ATK+3\n依｢數值1卡片｣的出牌數，將對手的防禦正面骰翻面。",
+    "text_same": false
+   },
+   {
+    "id": 1022,
+    "name": "Ex沉醉於本大爺的劍術之中吧!",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "SM:S1*2",
+    "revive_cond": null,
+    "orig_caption": "ATK+3,將對手的X個防禦骰翻面，X的值=「數值１的卡片」的出牌數",
+    "revive_caption": "ATK+3\n依｢數值1卡片｣的出牌數，將對手的防禦正面骰翻面。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 305,
+  "const": "FEAT_DOKOWO",
+  "files": [
+   "ulbot/engine/ported/b17.py"
+  ],
+  "feats": [
+   {
+    "id": 1023,
+    "name": "你是在看哪裡!",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LM:M1,E1",
+    "revive_cond": null,
+    "orig_caption": "使對戰對手往相反方向移動",
+    "revive_caption": "使對戰對手往相反方向移動。",
+    "text_same": true
+   },
+   {
+    "id": 1024,
+    "name": "你是在看哪裡!",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LM:M1,E1",
+    "revive_cond": null,
+    "orig_caption": "使對戰對手往相反方向移動",
+    "revive_caption": "使對戰對手往相反方向移動。",
+    "text_same": true
+   },
+   {
+    "id": 1025,
+    "name": "Ex你是在看哪裡!",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LM:M1,E1",
+    "revive_cond": null,
+    "orig_caption": "使對戰對手往相反方向移動",
+    "revive_caption": "移動力+｢數值1卡片｣的出牌數×1\n使對戰對手往相反方向移動。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 306,
+  "const": "FEAT_MIKITTA",
+  "files": [
+   "ulbot/engine/ported/b17.py"
+  ],
+  "feats": [
+   {
+    "id": 1026,
+    "name": "本大爺已經看穿你的技倆了!",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "S:D1,A1",
+    "revive_cond": null,
+    "orig_caption": "來自對手的傷害變成０，自身受到１點傷害",
+    "revive_caption": "來自對手的傷害變成0，自身受到1點傷害。",
+    "text_same": false
+   },
+   {
+    "id": 1027,
+    "name": "本大爺已經看穿你的技倆了!",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "SM:D1,A1",
+    "revive_cond": null,
+    "orig_caption": "來自對手的傷害變成０，自身受到１點傷害",
+    "revive_caption": "來自對手的傷害變成0，自身受到1點傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 310,
+  "const": "FEAT_PROF_BREATH",
+  "files": [
+   "ulbot/engine/ported/b17.py"
+  ],
+  "feats": [
+   {
+    "id": 1038,
+    "name": "深遠之息",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*3",
+    "revive_cond": null,
+    "orig_caption": "得到特殊事件卡。使用時，移動階段造成的傷害+20",
+    "revive_caption": "得到特別的事件卡。\n使用時，移動階段造成的傷害+20",
+    "text_same": false
+   },
+   {
+    "id": 1039,
+    "name": "深遠之息",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*3",
+    "revive_cond": null,
+    "orig_caption": "得到特殊事件卡。使用時，移動階段造成的傷害+20",
+    "revive_caption": "得到特別的事件卡。\n使用時，移動階段造成的傷害+20",
+    "text_same": false
+   },
+   {
+    "id": 1040,
+    "name": "深遠之息",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*3",
+    "revive_cond": null,
+    "orig_caption": "得到特殊事件卡。使用時，移動階段造成的傷害+20",
+    "revive_caption": "得到特別的事件卡。\n使用時，移動階段造成的傷害+20",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 320,
+  "const": "FEAT_BALANCE_LIFE",
+  "files": [
+   "ulbot/engine/ported/b17.py"
+  ],
+  "feats": [
+   {
+    "id": 1089,
+    "name": "白妙的幼山羊",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:W2*2",
+    "revive_cond": null,
+    "orig_caption": "DEF+隊友生存者數X3, 受到的傷害將分攤給隊友",
+    "revive_caption": "DEF+隊友生存者數×3\n受到的傷害將分攤給隊友。",
+    "text_same": true
+   },
+   {
+    "id": 1090,
+    "name": "白妙的幼山羊",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:W2*2",
+    "revive_cond": null,
+    "orig_caption": "DEF+隊友生存者數X3, 受到的傷害將平分(尾數捨去)給隊友",
+    "revive_caption": "DEF+隊友生存者數×3\n受到的傷害將平分(尾數捨去)給隊友。",
+    "text_same": true
+   },
+   {
+    "id": 1091,
+    "name": "Ex白妙的幼山羊",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:W2*2",
+    "revive_cond": null,
+    "orig_caption": "DEF+隊友生存者數X3, 受到的傷害將平分(尾數捨去)給隊友，這個效果不會讓隊友的HP歸0",
+    "revive_caption": "DEF+隊友生存者數×3\n受到的傷害將平分(尾數捨去)給隊友。\n此效果不會讓隊友的HP歸0。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 321,
+  "const": "FEAT_LIFETIME_SOUND",
+  "files": [
+   "ulbot/engine/ported/b17.py"
+  ],
+  "feats": [
+   {
+    "id": 1092,
+    "name": "萬物之杖",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LM:E4-,A3+",
+    "revive_cond": null,
+    "orig_caption": "有生存隊友待機時，ATK+特殊×4，並吸取待機隊友中HP最高者與特殊數值等量的HP",
+    "revive_caption": "有生存隊友待機時，ATK+特殊×4\n吸取待機隊友中HP最高者與特殊數值等量的HP。",
+    "text_same": false
+   },
+   {
+    "id": 1093,
+    "name": "萬物之杖",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LM:E5-,A3+",
+    "revive_cond": null,
+    "orig_caption": "有生存隊友待機時，ATK+特殊×4，並吸取待機隊友中HP最高者與特殊數值等量的HP，這個效果不會讓隊友的HP歸0",
+    "revive_caption": "有生存隊友待機時，ATK+特殊×4\n吸取待機隊友中HP最高者與特殊數值等量的HP，此效果不會讓隊友的HP歸0。",
+    "text_same": false
+   },
+   {
+    "id": 1094,
+    "name": "Ex萬物之杖",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LM:E6-,A3+",
+    "revive_cond": "LM:A3+,E7-",
+    "orig_caption": "有生存隊友待機時，ATK+特殊×5，並吸取待機隊友中HP最高者與特殊數值等量的HP，這個效果不會讓隊友的HP歸0",
+    "revive_caption": "ATK+特殊×5\n吸收存活的待機隊友中HP最高者與特殊數值等量的HP。\n若無存活的待機隊友時，對自身造成特殊÷2(尾數進位)的傷害。\n此效果造成的傷害不會使對象的HP歸0。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 323,
+  "const": "FEAT_GOES_TO_DARK",
+  "files": [
+   "ulbot/engine/ported/b17.py"
+  ],
+  "feats": [
+   {
+    "id": 1098,
+    "name": "豐收之吻",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1,W2,W3",
+    "revive_cond": null,
+    "orig_caption": "只能使用一次，讓死亡的隊友以封印2回合的狀態復活，自身最大手牌數-1",
+    "revive_caption": "只能使用一次。\n讓死亡的隊友以｢封印｣(2回合)的狀態復活，自身手牌上限-1",
+    "text_same": false
+   },
+   {
+    "id": 1099,
+    "name": "豐收之吻",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1,W2,W3",
+    "revive_cond": null,
+    "orig_caption": "只能使用一次，讓死亡的隊友以封印2回合的狀態復活，自身最大手牌數-1",
+    "revive_caption": "只能使用一次。\n讓死亡的隊友以｢封印｣(2回合)的狀態復活，自身手牌上限-1",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 333,
+  "const": "FEAT_KIRIGAKURE",
+  "files": [
+   "ulbot/engine/ported/b17.py",
+   "ulbot/engine/ported/b18.py"
+  ],
+  "feats": [
+   {
+    "id": 1127,
+    "name": "潛影迷霧",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": null,
+    "orig_caption": "改以手牌中的移動卡來計算移動力，當桌面上的移動值為正值時必定後手， 1回合內，潛身於迷霧之中。",
+    "revive_caption": "改以手牌中的移動卡來計算移動力。\n當打出移動卡時必為後手。\n1回合內，潛身於迷霧之中。",
+    "text_same": false
+   },
+   {
+    "id": 1128,
+    "name": "潛影迷霧",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1+",
+    "revive_cond": null,
+    "orig_caption": "改以手牌中的移動卡來計算移動力，當桌面上的移動值為正值時必定後手， 1回合內，潛身於迷霧之中。",
+    "revive_caption": "改以手牌中的移動卡來計算移動力。\n當打出移動卡時必為後手。\n1回合內，潛身於迷霧之中。",
+    "text_same": false
+   },
+   {
+    "id": 1129,
+    "name": "Ex潛影迷霧",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1+",
+    "revive_cond": null,
+    "orig_caption": "改以手牌中的移動卡來計算移動力，移動力+1，當桌面上的移動值為正值時必定後手， 1回合內，潛身於迷霧之中。",
+    "revive_caption": "改以手牌中的移動卡來計算移動力，移動力+1。\n當打出移動卡時必為後手。\n1回合內，潛身於迷霧之中。",
+    "text_same": false
+   }
+  ]
+ }
+]

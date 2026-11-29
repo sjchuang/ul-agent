@@ -1,0 +1,589 @@
+[
+ {
+  "feat_no": 162,
+  "const": "FEAT_WHITE_CROW",
+  "files": [
+   "ulbot/engine/ported/b11.py"
+  ],
+  "feats": [
+   {
+    "id": 563,
+    "name": "白鴉",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:M1+,E1+",
+    "revive_cond": null,
+    "orig_caption": "解除自已以及對戰對手的異常狀態，並且回復以此效果所解除的狀態數×1的HP",
+    "revive_caption": "解除自己以及對戰對手的異常狀態。\n並且回復以此效果所解除的狀態數×1的HP。",
+    "text_same": false
+   },
+   {
+    "id": 564,
+    "name": "白鴉",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:M1+,E1+",
+    "revive_cond": null,
+    "orig_caption": "解除自已以及對戰對手的異常狀態，並且回復以此效果所解除的狀態數×1的HP",
+    "revive_caption": "解除自己以及對戰對手的異常狀態。\n並且回復以此效果所解除的狀態數×1的HP。",
+    "text_same": false
+   },
+   {
+    "id": 565,
+    "name": "Ex白鴉",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:M2+,E1+",
+    "revive_cond": null,
+    "orig_caption": "解除自已以及對戰對手的異常狀態，並且回復以此效果所解除的狀態數×2的HP",
+    "revive_caption": "解除自己以及對戰對手的異常狀態。\n並且回復以此效果所解除的狀態數×2的HP。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 163,
+  "const": "FEAT_RED_MOON",
+  "files": [
+   "ulbot/engine/ported/b11.py",
+   "ulbot/engine/ported/b19.py"
+  ],
+  "feats": [
+   {
+    "id": 566,
+    "name": "深紅之月",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "MS:S3+,A3+,E2+",
+    "revive_cond": null,
+    "orig_caption": "攻擊力+對手的防禦力，並且回復這次戰鬥傷害一半數值的HP",
+    "revive_caption": "ATK+對手的防禦力\n並且回復這次戰鬥傷害一半數值的HP。",
+    "text_same": false
+   },
+   {
+    "id": 567,
+    "name": "深紅之月",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "MS:S3+,A3+,E2+",
+    "revive_cond": null,
+    "orig_caption": "攻擊力+對手的防禦力+2，並且回復這次戰鬥傷害一半數值的HP",
+    "revive_caption": "ATK+對手的防禦力+2\n並且回復這次戰鬥傷害一半數值的HP。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 164,
+  "const": "FEAT_BLACK_SUN",
+  "files": [
+   "ulbot/engine/ported/b11.py"
+  ],
+  "feats": [
+   {
+    "id": 569,
+    "name": "漆黑太陽",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LM:E5+",
+    "revive_cond": null,
+    "orig_caption": "對自己以及對手造成與特殊同值的傷害，此效果不會將自己的HP歸0",
+    "revive_caption": "對自己以及對手造成與特殊同值的傷害。\n此效果不會將自己的HP歸0。",
+    "text_same": true
+   },
+   {
+    "id": 571,
+    "name": "Ex漆黑太陽",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LM:E4+",
+    "revive_cond": null,
+    "orig_caption": "对自己及对手造成特殊+4的伤害，此效果将不会使自身的HP降至7以下",
+    "revive_caption": "對自己以及對手造成與特殊同值的傷害。\n當自身HP為8以上時，給予對手的傷害追加2點。\n此效果不會將自己的HP低於4。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 165,
+  "const": "FEAT_GIRASOLE",
+  "files": [
+   "ulbot/engine/ported/b11.py"
+  ],
+  "feats": [
+   {
+    "id": 572,
+    "name": "向日葵",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*1",
+    "revive_cond": null,
+    "orig_caption": "將這場戰鬥造成的傷害，給予對手隊伍中隨機一位，這次戰鬥的傷害歸0",
+    "revive_caption": "將這場戰鬥造成的傷害，給予對手隊伍中隨機一位，這次戰鬥的傷害歸0。",
+    "text_same": true
+   },
+   {
+    "id": 573,
+    "name": "向日葵",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*1",
+    "revive_cond": null,
+    "orig_caption": "將這場戰鬥造成的傷害，給予對手隊伍中隨機一位，這次戰鬥的傷害歸0",
+    "revive_caption": "將這場戰鬥造成的傷害，給予對手隊伍中隨機一位，這次戰鬥的傷害歸0。",
+    "text_same": true
+   },
+   {
+    "id": 574,
+    "name": "Ex向日葵",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*1",
+    "revive_cond": null,
+    "orig_caption": "ATK+3,將這場戰鬥造成的傷害，給予對手隊伍中隨機一位，這次戰鬥的傷害歸0/使用鞭子揮劃出一個大圓來打垮對手。",
+    "revive_caption": "ATK+3\n將這場戰鬥造成的傷害，給予對手隊伍中隨機一位，這次戰鬥的傷害歸0。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 166,
+  "const": "FEAT_VIOLETTA",
+  "files": [
+   "ulbot/engine/ported/b11.py"
+  ],
+  "feats": [
+   {
+    "id": 575,
+    "name": "紫羅蘭",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*4",
+    "revive_cond": null,
+    "orig_caption": "給予給對戰對手隨機2個異常狀態",
+    "revive_caption": "給予對戰對手隨機2個異常狀態。",
+    "text_same": false
+   },
+   {
+    "id": 576,
+    "name": "紫羅蘭",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*3",
+    "revive_cond": null,
+    "orig_caption": "給予給對戰對手隨機2個異常狀態",
+    "revive_caption": "給予對戰對手隨機2個異常狀態。",
+    "text_same": false
+   },
+   {
+    "id": 577,
+    "name": "Ex紫羅蘭",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*3",
+    "revive_cond": "LMS:W*4",
+    "orig_caption": "給予給對戰對手隨機3個異常狀態, 不會覆蓋「自壞」",
+    "revive_caption": "給予對戰對手隨機3個異常狀態，不會覆蓋｢自壞｣。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 167,
+  "const": "FEAT_DIGITALE",
+  "files": [
+   "ulbot/engine/ported/b11.py"
+  ],
+  "feats": [
+   {
+    "id": 578,
+    "name": "洋地黃",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LMS:S3+,A3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+6,對戰對手所有的異常狀態延長2回合",
+    "revive_caption": "ATK+6\n對戰對手所有的異常狀態延長1回合。對戰對手為怪物卡時，再延長1回合。",
+    "text_same": false
+   },
+   {
+    "id": 579,
+    "name": "洋地黃",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "LMS:S3+,A3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+7,對戰對手所有的異常狀態延長2回合",
+    "revive_caption": "ATK+7\n對戰對手所有的異常狀態延長1回合。對戰對手為怪物卡時，再延長1回合。",
+    "text_same": false
+   },
+   {
+    "id": 580,
+    "name": "Ex洋地黃",
+    "orig_pow": 9,
+    "revive_pow": null,
+    "orig_cond": "LMS:S3+,A3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+7,對戰對手所有的異常狀態延長3回合",
+    "revive_caption": "ATK+7\n對戰對手所有的異常狀態延長2回合。對戰對手為怪物卡時，再延長1回合。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 168,
+  "const": "FEAT_ROSMARINO",
+  "files": [
+   "ulbot/engine/ported/b11.py"
+  ],
+  "feats": [
+   {
+    "id": 581,
+    "name": "迷迭香",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "M:E3+",
+    "revive_cond": null,
+    "orig_caption": "將自己與對手的HP互換",
+    "revive_caption": "將自己與對手的HP互換。",
+    "text_same": true
+   },
+   {
+    "id": 583,
+    "name": "Ex迷迭香",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "M:E3+",
+    "revive_cond": "MS:E3+",
+    "orig_caption": "將自己與對手的HP互換",
+    "revive_caption": "自己與對戰隊伍中HP最高的角色HP互換。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 172,
+  "const": "FEAT_ILLUSION",
+  "files": [
+   "ulbot/engine/ported/b11.py"
+  ],
+  "feats": [
+   {
+    "id": 593,
+    "name": "夢幻",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "MS:S5+,A5+",
+    "revive_cond": null,
+    "orig_caption": "ATK+隊伍全員最大HP合計值，隊伍中HP最低的角色的HP變為0。",
+    "revive_caption": "ATK+隊伍全員最大HP合計值\n隊伍中HP最低的角色的HP變為0。",
+    "text_same": true
+   },
+   {
+    "id": 595,
+    "name": "Ex夢幻",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "MS:S3+,A3+",
+    "revive_cond": "MS:S4+,A4+",
+    "orig_caption": "ATK+隊伍全員最大HP合計值，隊伍中HP最低的角色的HP變為0。",
+    "revive_caption": "ATK+隊伍全員最大HP合計值\n隊伍中HP最低的角色的HP變為0。\n當自身因此效果陣亡時，自己的｢ATK上昇｣、｢DEF上昇｣、｢MOV上昇｣、｢再生｣狀態將隨機給予隊伍其他成員(4-生存的角色數×1回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 173,
+  "const": "FEAT_DESPAIR_SHOUT",
+  "files": [
+   "ulbot/engine/ported/b11.py"
+  ],
+  "feats": [
+   {
+    "id": 602,
+    "name": "惡魔之爪",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "MS:M2+",
+    "revive_cond": null,
+    "orig_caption": "使對手ATK-1、DEF-1（3回合）,ATK・DEF已經降低時，額外再-1",
+    "revive_caption": "使對手｢ATK-1｣、｢DEF-1｣(3回合)。\nATK･DEF已經降低時，額外再-1",
+    "text_same": false
+   },
+   {
+    "id": 603,
+    "name": "惡魔之爪",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "MS:M3+",
+    "revive_cond": null,
+    "orig_caption": "使對手ATK-2、DEF-2（3回合）,ATK・DEF已經降低時，額外再-2",
+    "revive_caption": "使對手｢ATK-2｣、｢DEF-2｣(3回合)。\nATK･DEF已經降低時，額外再-2",
+    "text_same": false
+   },
+   {
+    "id": 604,
+    "name": "惡魔之爪",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "MS:M2+",
+    "revive_cond": null,
+    "orig_caption": "使對手ATK-2、DEF-2（3回合）,ATK・DEF已經降低時，額外再-2",
+    "revive_caption": "使對手｢ATK-2｣、｢DEF-2｣(3回合)。\nATK･DEF已經降低時，額外再-2",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 176,
+  "const": "FEAT_SLAUGHTER_ORGAN",
+  "files": [
+   "ulbot/engine/ported/b11.py"
+  ],
+  "feats": [
+   {
+    "id": 620,
+    "name": "殺戮器官",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*4",
+    "revive_cond": null,
+    "orig_caption": "自己獲得「殺戮」",
+    "revive_caption": "化為在回合結束前攻擊力2倍的｢殺戮｣狀態。",
+    "text_same": false
+   },
+   {
+    "id": 621,
+    "name": "殺戮器官",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*3",
+    "revive_cond": "LMS:W*4",
+    "orig_caption": "自己獲得「殺戮」",
+    "revive_caption": "化為在回合結束前攻擊力2倍的｢殺戮｣狀態。",
+    "text_same": false
+   },
+   {
+    "id": 622,
+    "name": "Ex殺戮器官",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*2",
+    "revive_cond": "LMS:W*3",
+    "orig_caption": "自己獲得「殺戮」",
+    "revive_caption": "化為在回合結束前攻擊力2倍的｢殺戮｣狀態。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 179,
+  "const": "FEAT_IRONGATE_OF_FATE",
+  "files": [
+   "ulbot/engine/ported/b11.py"
+  ],
+  "feats": [
+   {
+    "id": 629,
+    "name": "命運的鐵門",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "L:S9+",
+    "revive_cond": null,
+    "orig_caption": "使除了自己之外的所有角色中，HP最低的一名角色立即死亡，殺戮狀態時，回復3HP",
+    "revive_caption": "使除了自己之外的所有角色中，HP最低的一名角色立即死亡。\n殺戮狀態時，回復2HP。",
+    "text_same": false
+   },
+   {
+    "id": 631,
+    "name": "Ex命運的鐵門",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "L:S9+",
+    "revive_cond": null,
+    "orig_caption": "使除了自己之外的所有角色中，HP最低的一名角色立即死亡，殺戮狀態時，回復5HP",
+    "revive_caption": "HP+2\n｢殺戮｣狀態時吸收對戰對手HP2，此效果不會使對方HP變為0。\n使除了自己之外的所有角色中，HP最低的一名角色立即死亡。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 182,
+  "const": "FEAT_DREAM",
+  "files": [
+   "ulbot/engine/ported/b11.py"
+  ],
+  "feats": [
+   {
+    "id": 638,
+    "name": "『夢』",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:S2+,A2+,E3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+對手所出牌數×3，對手受到手牌張數×1的傷害",
+    "revive_caption": "在對戰對手有出卡片時，ATK+(對手所出牌數-1)×3\n對手受到手牌張數×1的傷害。",
+    "text_same": false
+   },
+   {
+    "id": 639,
+    "name": "『夢』",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LMS:S2+,A2+,E3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+對手所出牌數×4，對手受到手牌張數×1的傷害",
+    "revive_caption": "ATK+對手所出牌數×4\n對手受到手牌張數×1的傷害。",
+    "text_same": true
+   },
+   {
+    "id": 640,
+    "name": "Ex『夢』",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LMS:S2+,A2+,E3+",
+    "revive_cond": "LMS:S3+,A3+,E3+",
+    "orig_caption": "ATK+對手所出牌數×5，對手受到手牌張數×1的傷害",
+    "revive_caption": "ATK+對手所出牌數×5\n對手受到手牌張數×1的傷害。",
+    "text_same": true
+   }
+  ]
+ },
+ {
+  "feat_no": 183,
+  "const": "FEAT_ONE_ABOVE_ALL",
+  "files": [
+   "ulbot/engine/ported/b11.py"
+  ],
+  "feats": [
+   {
+    "id": 641,
+    "name": "『萬物主宰』",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E9+",
+    "revive_cond": null,
+    "orig_caption": "奪取對手全部手牌，自己受到最大HP一半的傷害",
+    "revive_caption": "奪取對手全部手牌。\n自己受到最大HP一半(尾數進位)的傷害。",
+    "text_same": false
+   },
+   {
+    "id": 643,
+    "name": "Ex『萬物主宰』",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E7+",
+    "revive_cond": "LMS:E8+",
+    "orig_caption": "奪取對手全部手牌，自己受到最大HP一半的傷害",
+    "revive_caption": "奪取對手全部手牌。\n自己受到5傷害。\n回收對手丟出的牌中數字最大的牌一張。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 184,
+  "const": "FEAT_ANTISEPTIC",
+  "files": [
+   "ulbot/engine/ported/b11.py",
+   "ulbot/engine/ported/b03.py"
+  ],
+  "feats": [
+   {
+    "id": 646,
+    "name": "滅菌空間",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LM:E1+",
+    "revive_cond": null,
+    "orig_caption": "回合結束時，解除自己的異常狀態並恢復全隊成員1HP",
+    "revive_caption": "回合結束時，解除自己的異常狀態並回復全隊成員1HP。",
+    "text_same": false
+   },
+   {
+    "id": 647,
+    "name": "滅菌空間",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1+",
+    "revive_cond": null,
+    "orig_caption": "回合結束時，解除自己的異常狀態並恢復全隊成員1HP",
+    "revive_caption": "回合結束時，解除自己的異常狀態並回復全隊成員1HP。",
+    "text_same": false
+   },
+   {
+    "id": 648,
+    "name": "Ex滅菌空間",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": null,
+    "orig_caption": "回合結束時，解除自己的異常狀態並恢復全隊成員1HP(3回合)",
+    "revive_caption": "回合結束時，解除自己的異常狀態並回復全隊成員1HP(3回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 185,
+  "const": "FEAT_SILVER_MACHINE",
+  "files": [
+   "ulbot/engine/ported/b11.py"
+  ],
+  "feats": [
+   {
+    "id": 649,
+    "name": "白銀戰機",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LM:S2+,A2+",
+    "revive_cond": null,
+    "orig_caption": "ATK+3,回合結束時，給對戰隊伍全員0～2傷害",
+    "revive_caption": "ATK+3\n回合結束時，給對戰隊伍全員0~2傷害。",
+    "text_same": true
+   },
+   {
+    "id": 650,
+    "name": "白銀戰機",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LM:S2+,A2+",
+    "revive_cond": null,
+    "orig_caption": "ATK+4,回合結束時，給對戰隊伍全員0～2傷害",
+    "revive_caption": "ATK+4\n回合結束時，給對戰隊伍全員0~2傷害。",
+    "text_same": true
+   },
+   {
+    "id": 651,
+    "name": "Ex白銀戰機",
+    "orig_pow": 8,
+    "revive_pow": 6,
+    "orig_cond": "LMS:S3+,A3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+8,回合結束時，給對戰隊伍全員0～2傷害",
+    "revive_caption": "ATK+6\n回合結束時，給對戰隊伍全員0~2傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 327,
+  "const": "FEAT_EX_RED_MOON",
+  "files": [
+   "ulbot/engine/ported/b11.py",
+   "ulbot/engine/ported/b19.py"
+  ],
+  "feats": [
+   {
+    "id": 568,
+    "name": "Ex深紅之月",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "MS:S3+,A3+,E1+",
+    "revive_cond": null,
+    "orig_caption": "攻擊力+對手的防禦力+5，並且回復這次戰鬥傷害一半數值的HP",
+    "revive_caption": "ATK+對手的防禦力+5\n並且回復這次戰鬥傷害一半數值的HP。",
+    "text_same": false
+   }
+  ]
+ }
+]

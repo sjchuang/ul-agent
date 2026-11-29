@@ -1,0 +1,597 @@
+[
+ {
+  "feat_no": 207,
+  "const": "FEAT_SECRET_MEDICINE",
+  "files": [
+   "ulbot/engine/ported/b13.py"
+  ],
+  "feats": [
+   {
+    "id": 717,
+    "name": "秘密苦藥",
+    "orig_pow": 10,
+    "revive_pow": null,
+    "orig_cond": "LM:S1+,D1+,E1+",
+    "revive_cond": null,
+    "orig_caption": "回復除了自己以外所有隊友10HP，但自己死亡。當在成長狀態發動這個效果時，手牌上限增加1",
+    "revive_caption": "回復除了自己以外所有隊友10HP，但自己死亡。\n當在成長狀態發動此效果時，手牌上限增加1。",
+    "text_same": false
+   },
+   {
+    "id": 719,
+    "name": "Ex秘密苦藥",
+    "orig_pow": 20,
+    "revive_pow": null,
+    "orig_cond": "LMS:S1+,D1+,E1+",
+    "revive_cond": "LMS:S2+,D1+,E1+",
+    "orig_caption": "回復除了自己以外所有隊友20HP，但自己死亡。當在成長狀態發動這個效果時，手牌上限增加1",
+    "revive_caption": "回復除了自己以外所有隊友10HP，但自己死亡。\n當在成長狀態發動此效果時，額外回復3HP，手牌上限增加1。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 208,
+  "const": "FEAT_ICE_GATE",
+  "files": [
+   "ulbot/engine/ported/b13.py"
+  ],
+  "feats": [
+   {
+    "id": 720,
+    "name": "冰之門",
+    "orig_pow": 10,
+    "revive_pow": null,
+    "orig_cond": "LM:W*1",
+    "revive_cond": "LM:W*2",
+    "orig_caption": "ATK+10,當現在的回合數跟對手的等級同在奇數時、對對手造成10點傷害",
+    "revive_caption": "ATK+10\n當現在的回合數跟對手的等級同為奇數時，對對手造成10點傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 209,
+  "const": "FEAT_FIRE_GATE",
+  "files": [
+   "ulbot/engine/ported/b13.py"
+  ],
+  "feats": [
+   {
+    "id": 721,
+    "name": "炎之門",
+    "orig_pow": 10,
+    "revive_pow": null,
+    "orig_cond": "MS:W*1",
+    "revive_cond": "MS:W*2",
+    "orig_caption": "ATK+10,當現在的回合數跟對手的等級同在偶數時，對對手造成10點傷害",
+    "revive_caption": "ATK+10\n當現在的回合數跟對手的等級同為偶數時，對對手造成10點傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 210,
+  "const": "FEAT_BREAK_GATE",
+  "files": [
+   "ulbot/engine/ported/b13.py"
+  ],
+  "feats": [
+   {
+    "id": 722,
+    "name": "崩壞之門",
+    "orig_pow": 10,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*1",
+    "revive_cond": "LMS:W*2",
+    "orig_caption": "隨機距離，當現在的回合數是5的倍數時自己受到10點傷害",
+    "revive_caption": "隨機移動。\n當現在的回合數是5的倍數時，自己受到10點傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 212,
+  "const": "FEAT_FERREOUS_ANGER",
+  "files": [
+   "ulbot/engine/ported/b13.py"
+  ],
+  "feats": [
+   {
+    "id": 724,
+    "name": "無上之怒",
+    "orig_pow": 7,
+    "revive_pow": 3,
+    "orig_cond": "MS:S2+,A2+",
+    "revive_cond": null,
+    "orig_caption": "ATK+7,於「棍術」攻擊狀態時、解除對手異常狀態",
+    "revive_caption": "ATK+3\n｢棍術｣攻擊狀態時，ATK再+4，解除對手異常狀態。",
+    "text_same": false
+   },
+   {
+    "id": 725,
+    "name": "無上之怒",
+    "orig_pow": 8,
+    "revive_pow": 4,
+    "orig_cond": "MS:S2+,A2+",
+    "revive_cond": null,
+    "orig_caption": "ATK+8,於「棍術」攻擊狀態時、解除對手異常狀態",
+    "revive_caption": "ATK+4\n｢棍術｣攻擊狀態時，ATK再+4，解除對手異常狀態。",
+    "text_same": false
+   },
+   {
+    "id": 726,
+    "name": "Ex無上之怒",
+    "orig_pow": 10,
+    "revive_pow": 6,
+    "orig_cond": "MS:S2+,A2+",
+    "revive_cond": "MS:S3+,A3+",
+    "orig_caption": "ATK+10，「棍術」攻擊狀態時，解除對手異常狀態，防禦狀態時，解除自身「棍術」以外的異常狀態",
+    "revive_caption": "ATK+6\n｢棍術｣攻擊狀態時，ATK再+4，解除對手異常狀態。\n防禦狀態時，解除自身｢棍術｣以外的異常狀態。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 213,
+  "const": "FEAT_NAME_OF_CHARITY",
+  "files": [
+   "ulbot/engine/ported/b13.py"
+  ],
+  "feats": [
+   {
+    "id": 727,
+    "name": "慈悲之名",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:S2+,A2+",
+    "revive_cond": null,
+    "orig_caption": "給予自己「棍術」狀態,當對手是怪獸卡時、「封印」對手（1回合）",
+    "revive_caption": "給予自己｢棍術｣狀態。\n當對手是怪物卡時，使對手｢封印｣(1回合)。",
+    "text_same": false
+   },
+   {
+    "id": 728,
+    "name": "慈悲之名",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:S2+,A2+",
+    "revive_cond": null,
+    "orig_caption": "給予自己「棍術」狀態,當對手是怪獸卡時、「封印」對手（2回合）",
+    "revive_caption": "給予自己｢棍術｣狀態。\n當對手是怪物卡時，使對手｢封印｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 729,
+    "name": "Ex慈悲之名",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:S1+,A1+",
+    "revive_cond": null,
+    "orig_caption": "給予自己「棍術」狀態,當對手是怪獸卡時、「封印」對手（2回合）",
+    "revive_caption": "給予自己｢棍術｣狀態。\n當對手是怪物卡時，使對手｢封印｣(2回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 214,
+  "const": "FEAT_GOOD_WILL",
+  "files": [
+   "ulbot/engine/ported/b13.py"
+  ],
+  "feats": [
+   {
+    "id": 730,
+    "name": "祝善之意",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "MS:D2+,M1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+2,於「棍術」防禦狀態時、回復1HP",
+    "revive_caption": "DEF+2\n｢棍術｣防禦狀態時，回復1HP。",
+    "text_same": false
+   },
+   {
+    "id": 731,
+    "name": "祝善之意",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "MS:D2+,M1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+3,於「棍術」防禦狀態時、回復2HP",
+    "revive_caption": "DEF+3\n｢棍術｣防禦狀態時，回復2HP。",
+    "text_same": false
+   },
+   {
+    "id": 732,
+    "name": "Ex祝善之意",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "MS:D3+,M1+",
+    "revive_cond": "MS:D1+,M1+",
+    "orig_caption": "DEF+4,於「棍術」防禦狀態時、回復3HP",
+    "revive_caption": "DEF+4\n｢棍術｣防禦狀態時，回復2HP。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 215,
+  "const": "FEAT_GREAT_VENGEANCE",
+  "files": [
+   "ulbot/engine/ported/b13.py"
+  ],
+  "feats": [
+   {
+    "id": 733,
+    "name": "極致復仇",
+    "orig_pow": 9,
+    "revive_pow": null,
+    "orig_cond": "L:S6+,A6+",
+    "revive_cond": "L:S6+,A7+",
+    "orig_caption": "ATK+9,於「棍術」攻擊狀態時，對手隊伍隨機一人受到與本次戰鬥傷害同值的傷害",
+    "revive_caption": "ATK+9\n｢棍術｣攻擊狀態時，對手隊伍隨機一人受到與本次戰鬥傷害同值的傷害。",
+    "text_same": false
+   },
+   {
+    "id": 735,
+    "name": "Ex極致復仇",
+    "orig_pow": 12,
+    "revive_pow": 9,
+    "orig_cond": "L:S6+,A6+",
+    "revive_cond": "L:S4+,A7+",
+    "orig_caption": "ATK+12,於「棍術」攻擊狀態時，對手隊伍隨機一人受到與本次戰鬥傷害同值的傷害",
+    "revive_caption": "ATK+9\n｢棍術｣攻擊狀態時，攻擊力追加｢自身隊伍中死亡角色數x2｣，對手隊伍隨機一人受到與本次戰鬥傷害同值的傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 216,
+  "const": "FEAT_INNOCENT_SOUL",
+  "files": [
+   "ulbot/engine/ported/b13.py"
+  ],
+  "feats": [
+   {
+    "id": 736,
+    "name": "無縫天衣",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*1,M0",
+    "revive_cond": null,
+    "orig_caption": "HP-2,抽3張卡片",
+    "revive_caption": "HP-2\n抽3張卡片。",
+    "text_same": true
+   },
+   {
+    "id": 737,
+    "name": "無縫天衣",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*1,M0",
+    "revive_cond": null,
+    "orig_caption": "HP-3,抽4張卡片",
+    "revive_caption": "HP-3\n抽4張卡片。",
+    "text_same": true
+   },
+   {
+    "id": 738,
+    "name": "Ex無縫天衣",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*2,M0",
+    "revive_cond": null,
+    "orig_caption": "HP-3,抽5張卡片",
+    "revive_caption": "HP-3\n抽5張卡片。\n光彩陸離發動時，移動力+1。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 217,
+  "const": "FEAT_INFALLIBLE_DEED",
+  "files": [
+   "ulbot/engine/ported/b13.py"
+  ],
+  "feats": [
+   {
+    "id": 739,
+    "name": "光彩陸離",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LM:E1+",
+    "revive_cond": null,
+    "orig_caption": "移動力+1,這次移動值多過對手時，強制將對方HP最低的角色換上場",
+    "revive_caption": "移動力+1\n這次移動值超過對手時，強制將對方HP最低的角色換上場。",
+    "text_same": false
+   },
+   {
+    "id": 740,
+    "name": "光彩陸離",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1+",
+    "revive_cond": null,
+    "orig_caption": "移動力+1,這次移動值多過對手時，強制將對方HP最低的角色換上場",
+    "revive_caption": "移動力+1\n這次移動值超過對手時，強制將對方HP最低的角色換上場。",
+    "text_same": false
+   },
+   {
+    "id": 741,
+    "name": "Ex光彩陸離",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": null,
+    "orig_caption": "移動力+2,這次移動值多過對手時，強制將對方HP最低的角色換上場",
+    "revive_caption": "移動力+2\n這次移動值超過對手時，強制將對方HP最低的角色換上場。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 218,
+  "const": "FEAT_IDLE_FATE",
+  "files": [
+   "ulbot/engine/ported/b13.py"
+  ],
+  "feats": [
+   {
+    "id": 742,
+    "name": "轉生輪迴",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+,S3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,在這場戰鬥中對手死亡的時候,使對手能持有手牌的最多張數減少一張",
+    "revive_caption": "ATK+5\n在這場戰鬥中對手死亡時，使對手手牌上限-1。",
+    "text_same": false
+   },
+   {
+    "id": 743,
+    "name": "轉生輪迴",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+,S3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+6,在這場戰鬥中對手死亡的時候,使對手能持有手牌的最多張數減少一張",
+    "revive_caption": "ATK+6\n在這場戰鬥中對手死亡時，使對手手牌上限-1。",
+    "text_same": false
+   },
+   {
+    "id": 744,
+    "name": "Ex轉生輪迴",
+    "orig_pow": 9,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+,S3+",
+    "revive_cond": "LM:S2+,A4+",
+    "orig_caption": "ATK+9,在這場戰鬥中對手死亡的時候,使對手能持有手牌的最多張數減少一張",
+    "revive_caption": "ATK+9\n在這場戰鬥中對手死亡時，使對手手牌上限-1。",
+    "text_same": false
+   },
+   {
+    "id": 1380,
+    "name": "強襲彗星",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "L:A3",
+    "revive_cond": null,
+    "orig_caption": "ATK+3，這次戰鬥中對手死亡的話，將對戰對手的手牌上限減少1張",
+    "revive_caption": "ATK+3\n本次戰鬥中對手死亡的話，將對戰對手的手牌上限減少1張。",
+    "text_same": false
+   },
+   {
+    "id": 1381,
+    "name": "強襲彗星",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "L:A3",
+    "revive_cond": null,
+    "orig_caption": "ATK+5，這次戰鬥中對手死亡的話，將對戰對手的手牌上限減少1張",
+    "revive_caption": "ATK+5\n本次戰鬥中對手死亡的話，將對戰對手的手牌上限減少1張。",
+    "text_same": false
+   },
+   {
+    "id": 1382,
+    "name": "Ex強襲彗星",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "L:A3",
+    "revive_cond": null,
+    "orig_caption": "ATK+8，這次戰鬥中對手死亡的話，將對戰對手的手牌上限減少1張",
+    "revive_caption": "ATK+8\n本次戰鬥中對手死亡的話，將對戰對手的手牌上限減少1張。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 219,
+  "const": "FEAT_REGRETTABLE_JUDGMENT",
+  "files": [
+   "ulbot/engine/ported/b13.py"
+  ],
+  "feats": [
+   {
+    "id": 745,
+    "name": "往生極樂",
+    "orig_pow": 99,
+    "revive_pow": null,
+    "orig_cond": "MS:D3+,E3+",
+    "revive_cond": null,
+    "orig_caption": "當這次戰鬥中自己的HP低於0的時候，將對手的HP變成0",
+    "revive_caption": "當這次戰鬥中自己的HP低於0時，將對手的HP變成0。",
+    "text_same": false
+   },
+   {
+    "id": 747,
+    "name": "Ex往生極樂",
+    "orig_pow": 99,
+    "revive_pow": null,
+    "orig_cond": "MS:D2+,E2+",
+    "revive_cond": "MS:D3+,E3+",
+    "orig_caption": "當這次戰鬥中自己的HP低於0的時候，將對手的HP變成0",
+    "revive_caption": "當這次戰鬥中自己的HP低於0時，將對手的HP變成0。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 221,
+  "const": "FEAT_IDLE_GROAN",
+  "files": [
+   "ulbot/engine/ported/b13.py"
+  ],
+  "feats": [
+   {
+    "id": 751,
+    "name": "懶惰的呻吟",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+,E1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,當牌堆剩餘張數為奇數的時候，對手的「ATK-5」（3回合）；為偶數的時候，對手的「DEF-5」（3回合）",
+    "revive_caption": "ATK+5\n當牌堆剩餘張數為奇數的時候，對手的｢ATK-5｣(3回合)；為偶數的時候，對手的｢DEF-5｣(3回合)。",
+    "text_same": true
+   },
+   {
+    "id": 752,
+    "name": "懶惰的呻吟",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+,E1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+6,當剩下的牌堆剩下基數的時候，對手的「ATK-5」（3回合），偶數的時候，對手的「DEF-5」（3回合）",
+    "revive_caption": "ATK+6\n當牌堆剩餘張數為奇數的時候，對手的｢ATK-5｣(3回合)；為偶數的時候，對手的｢DEF-5｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 753,
+    "name": "Ex懶惰的呻吟",
+    "orig_pow": 10,
+    "revive_pow": null,
+    "orig_cond": "LM:A4+,E1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+10,當剩下的牌堆剩下基數的時候，對手的「ATK-7」（3回合），偶數的時候，對手的「DEF-7」（3回合）",
+    "revive_caption": "ATK+10\n當牌堆剩餘張數為奇數的時候，對手的｢ATK-7｣(3回合)；為偶數的時候，對手的｢DEF-7｣(3回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 224,
+  "const": "FEAT_CATHEDRAL",
+  "files": [
+   "ulbot/engine/ported/b13.py"
+  ],
+  "feats": [
+   {
+    "id": 760,
+    "name": "大聖堂",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "MS:E2+",
+    "revive_cond": null,
+    "orig_caption": "擲2次骰子，並選擇較好的那一次結果",
+    "revive_caption": "擲2次骰子，並選擇結果較好的一方。",
+    "text_same": false
+   },
+   {
+    "id": 761,
+    "name": "大聖堂",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": null,
+    "orig_caption": "擲2次骰子，並選擇較好的那一次結果",
+    "revive_caption": "擲2次骰子，並選擇結果較好的一方。",
+    "text_same": false
+   },
+   {
+    "id": 762,
+    "name": "Ex大聖堂",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": null,
+    "orig_caption": "DEF+3,擲2次骰子，並選擇較好的那一次結果",
+    "revive_caption": "DEF+3\n擲2次骰子，並選擇結果較好的一方。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 227,
+  "const": "FEAT_FORTUNATE_REASON",
+  "files": [
+   "ulbot/engine/ported/b13.py"
+  ],
+  "feats": [
+   {
+    "id": 769,
+    "name": "幸福的理由",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3+",
+    "revive_cond": null,
+    "orig_caption": "自己的手牌最大數量減1,將自己下3回合的事件卡變成機會5",
+    "revive_caption": "自己的手牌上限減1，將自己下3回合的事件卡變成機會5。",
+    "text_same": false
+   },
+   {
+    "id": 771,
+    "name": "Ex幸福的理由",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3+",
+    "revive_cond": null,
+    "orig_caption": "自己的手牌最大數量減1,將自己下4回合的事件卡變成機會5",
+    "revive_caption": "手牌上限4張以上時，自己的手牌上限減1。\n3回合內，在抽卡階段抽事件卡時將能抽到機會5卡。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 229,
+  "const": "FEAT_VON_NUM",
+  "files": [
+   "ulbot/engine/ported/b13.py"
+  ],
+  "feats": [
+   {
+    "id": 775,
+    "name": "Von-541",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:D1+,E1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+3,在這次戰鬥中，將會受到10點以上的戰鬥傷害時，會將此次傷害全部反射到對手身上",
+    "revive_caption": "DEF+3\n在這次戰鬥中，將會受到10點以上的戰鬥傷害時，將此次傷害全部反射到對手身上。",
+    "text_same": false
+   },
+   {
+    "id": 776,
+    "name": "Von-541",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LMS:D1+,E1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+4,在這次戰鬥中，將會受到10點以上的戰鬥傷害時，會將此次傷害全部反射到對手身上",
+    "revive_caption": "DEF+4\n在這次戰鬥中，將會受到10點以上的戰鬥傷害時，將此次傷害全部反射到對手身上。",
+    "text_same": false
+   },
+   {
+    "id": 777,
+    "name": "Ex Von-541",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LMS:D1+,E1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+6,在這次戰鬥中，將會受到8點以上的戰鬥傷害時，會將此次傷害全部反射到對手身上",
+    "revive_caption": "DEF+6\n在這次戰鬥中，將會受到8點以上的戰鬥傷害時，將此次傷害全部反射到對手身上。",
+    "text_same": false
+   }
+  ]
+ }
+]

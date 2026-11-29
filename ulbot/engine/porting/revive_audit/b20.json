@@ -1,0 +1,414 @@
+[
+ {
+  "feat_no": 381,
+  "const": "FEAT_RESTRICTION",
+  "files": [
+   "ulbot/engine/ported/b20.py"
+  ],
+  "feats": [
+   {
+    "id": 1313,
+    "name": "次元盜掠",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "MS:D2+,M1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+提出的盾卡張數, 並且應現在距離從墓地抽最多(墓地張數÷15)張卡片(尾數進位)",
+    "revive_caption": "DEF+盾卡出牌數\n因應現在距離從墓地抽最多(墓地張數÷15)張卡片(尾數進位)。",
+    "text_same": false
+   },
+   {
+    "id": 1314,
+    "name": "次元盜掠",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LMS:D2+,M1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+提出的盾卡張數, 並且應現在距離從墓地抽最多(墓地張數÷15)張卡片(尾數進位)",
+    "revive_caption": "DEF+盾卡出牌數\n因應現在距離從墓地抽最多(墓地張數÷15)張卡片(尾數進位)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 384,
+  "const": "FEAT_TOT",
+  "files": [
+   "ulbot/engine/ported/b20.py"
+  ],
+  "feats": [
+   {
+    "id": 1331,
+    "name": "地獄的咆嘯",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "MS:S3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+4, 對應現在距離破壞對手2張手牌, 破壞2枚失敗時，對對手造成4點直接傷害、「恐怖」",
+    "revive_caption": "ATK+4\n對應現在距離破壞對手2張手牌。\n破壞數不足2枚時，對對手造成4點直接傷害，「恐怖」(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 1332,
+    "name": "地獄的咆嘯",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "MS:S4+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5, 對應現在距離破壞對手2張手牌, 破壞2枚失敗時，對對手造成5點直接傷害、「恐怖」",
+    "revive_caption": "ATK+5\n對應現在距離破壞對手2張手牌。\n破壞數不足2枚時，對對手造成5點直接傷害，「恐怖」(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 1333,
+    "name": "地獄的咆嘯",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "MS:S5+",
+    "revive_cond": null,
+    "orig_caption": "ATK+7, 對應現在距離破壞對手2張手牌, 破壞2枚失敗時，對對手造成7點直接傷害、「恐怖」",
+    "revive_caption": "ATK+7\n對應現在距離破壞對手2張手牌。\n破壞數不足2枚時，對對手造成7點直接傷害，「恐怖」(3回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 385,
+  "const": "FEAT_DUCK_APPLE",
+  "files": [
+   "ulbot/engine/ported/b20.py"
+  ],
+  "feats": [
+   {
+    "id": 1334,
+    "name": "灰暗之眼",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LM:W*2",
+    "revive_cond": null,
+    "orig_caption": "追加抽牌直到手牌中的劍卡數值合計達到4以上<MAX:6張>",
+    "revive_caption": "追加抽牌，直到手牌中的劍卡數值合計達到4以上。<MAX:6張>",
+    "text_same": true
+   },
+   {
+    "id": 1335,
+    "name": "灰暗之眼",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LM:W*2",
+    "revive_cond": null,
+    "orig_caption": "追加抽牌直到手牌中的劍卡數值合計達到5以上<MAX:8張>充滿是憎恨的昏暗空虛雙眼。",
+    "revive_caption": "追加抽牌，直到手牌中的劍卡數值合計達到5以上。<MAX:8張>",
+    "text_same": false
+   },
+   {
+    "id": 1336,
+    "name": "灰暗之眼",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*2",
+    "revive_cond": null,
+    "orig_caption": "追加抽牌直到手牌中的劍卡數值合計達到7以上<MAX:10張>",
+    "revive_caption": "追加抽牌，直到手牌中的劍卡數值合計達到7以上。<MAX:10張>",
+    "text_same": true
+   }
+  ]
+ },
+ {
+  "feat_no": 386,
+  "const": "FEAT_RAMPAGE",
+  "files": [
+   "ulbot/engine/ported/b20.py"
+  ],
+  "feats": [
+   {
+    "id": 1340,
+    "name": "紫色狂躁",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LM:A4+,D2+",
+    "revive_cond": null,
+    "orig_caption": "本次戰鬥對對手造成的傷害增加-2～5, 「操想」時，傷害再+4",
+    "revive_caption": "本次戰鬥對對手造成的傷害增加-2~5。\n｢操想｣時，傷害再+4。",
+    "text_same": true
+   },
+   {
+    "id": 1341,
+    "name": "紫色狂躁",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LM:A4+,D2+",
+    "revive_cond": null,
+    "orig_caption": "本次戰鬥對對手造成的傷害增加-1～5, 「操想」時，傷害再+4",
+    "revive_caption": "本次戰鬥對對手造成的傷害增加-1~5。\n｢操想｣時，傷害再+4。",
+    "text_same": true
+   },
+   {
+    "id": 1342,
+    "name": "Ex紫色狂躁",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LM:A6+,D2+",
+    "revive_cond": "LM:A4+,D2+",
+    "orig_caption": "本次戰鬥對對手造成的傷害增加1～8, 「操想」時，傷害再+4",
+    "revive_caption": "本次戰鬥對對手造成的傷害增加-1~5。\n｢操想｣時，傷害再+4。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 387,
+  "const": "FEAT_SCRATCH_FIRE",
+  "files": [
+   "ulbot/engine/ported/b20.py",
+   "ulbot/engine/ported/b23.py"
+  ],
+  "feats": [
+   {
+    "id": 1337,
+    "name": "撩亂射擊",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "S:S5-,A1+,M1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+劍卡數值，本次戰鬥對對手造成的傷害增加0～2，並往後方移動一格 ",
+    "revive_caption": "ATK+劍卡數值\n本次戰鬥對對手造成的傷害增加0~2。\n往後方移動一格。",
+    "text_same": false
+   },
+   {
+    "id": 1338,
+    "name": "撩亂射擊",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "S:S6-,A1+,M1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+劍卡數值，本次戰鬥對對手造成的傷害增加0～3，並往後方移動一格 ",
+    "revive_caption": "ATK+劍卡數值\n本次戰鬥對對手造成的傷害增加0~3。\n往後方移動一格。",
+    "text_same": false
+   },
+   {
+    "id": 1339,
+    "name": "Ex撩亂射擊",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "S:S8-,A1+,M1+",
+    "revive_cond": "S:S6-,A1+,M1+",
+    "orig_caption": "ATK+劍卡數值，本次戰鬥對對手造成的傷害增加1～4，並往後方移動一格 ",
+    "revive_caption": "ATK+劍卡數值\n本次戰鬥對對手造成的傷害增加0~3。\n往後方移動一格。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 388,
+  "const": "FEAT_BLUE_RUIN",
+  "files": [
+   "ulbot/engine/ported/b20.py",
+   "ulbot/engine/ported/b23.py"
+  ],
+  "feats": [
+   {
+    "id": 1343,
+    "name": "亂彈掃射",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "M:A4-",
+    "revive_cond": null,
+    "orig_caption": "對對戰隊伍中隨機一人造成1點直接傷害，此效果隨機發動 (1～槍數值)次，被擊中的對手將被「斷絕」（4回合）",
+    "revive_caption": "對對戰隊伍中隨機一人造成1點直接傷害，此效果隨機發動(1~槍數值)次。\n被擊中的對手將被｢斷絕｣(4回合)。",
+    "text_same": true
+   },
+   {
+    "id": 1344,
+    "name": "亂彈掃射",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "M:A5-",
+    "revive_cond": null,
+    "orig_caption": "對對戰隊伍中隨機一人造成1點直接傷害，此效果隨機發動 (1～槍數值)次，被擊中的對手將被「斷絕」（4回合）",
+    "revive_caption": "對對戰隊伍中隨機一人造成1點直接傷害，此效果隨機發動 (1~槍數值)次。\n被擊中的對手將被｢斷絕｣(4回合)。",
+    "text_same": true
+   },
+   {
+    "id": 1345,
+    "name": "Ex亂彈掃射",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "M:A9-",
+    "revive_cond": "M:A5-",
+    "orig_caption": "對對戰隊伍中隨機一人造成1點直接傷害，此效果隨機發動 (1～槍數值)次，被擊中的對手將被「斷絕」（５回合）",
+    "revive_caption": "對對戰隊伍中隨機一人造成1點直接傷害，此效果隨機發動 (1~槍數值)次。\n被擊中的對手將被｢斷絕｣(4回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 389,
+  "const": "FEAT_THIRD_STEP",
+  "files": [
+   "ulbot/engine/ported/b20.py"
+  ],
+  "feats": [
+   {
+    "id": 1346,
+    "name": "痴狂亂步",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LM:D2+",
+    "revive_cond": null,
+    "orig_caption": "受到的傷害值隨機減少(2～盾數值)， 「操想」時，傷害再-3，並往前方移動１格",
+    "revive_caption": "往前方移動1格。\n受到的傷害值隨機減少(2~盾數值)。\n｢操想｣時，傷害再-3。",
+    "text_same": false
+   },
+   {
+    "id": 1348,
+    "name": "Ex痴狂亂步",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LM:D4+",
+    "revive_cond": "LM:D2+",
+    "orig_caption": "受到的傷害值隨機減少(4～盾數值)， 「操想」時，傷害再-3，並往前方移動１格",
+    "revive_caption": "往前方移動1格。\n受到的傷害值隨機減少(2~盾數值)。\n｢操想｣時，傷害再-3。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 392,
+  "const": "FEAT_AFTERGLOW",
+  "files": [
+   "ulbot/engine/ported/b20.py"
+  ],
+  "feats": [
+   {
+    "id": 1364,
+    "name": "拒絕餘光",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:D2+,A2+,S2+",
+    "revive_cond": null,
+    "orig_caption": "盾數值+2時將傷害無效化，並將無效化的傷害反射到對手身上",
+    "revive_caption": "將盾數值～盾數值+2的骰子傷害無效化。\n將無效化的傷害反射到對手身上。",
+    "text_same": false
+   },
+   {
+    "id": 1365,
+    "name": "拒絕餘光",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:D2+,A2+,S2+",
+    "revive_cond": null,
+    "orig_caption": "等同於盾數値～盾數値+3的傷害無效化，並將無效化的傷害反射到對手身上",
+    "revive_caption": "將盾數值～盾數值+3的骰子傷害無效化。\n將無效化的傷害反射到對手身上。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 393,
+  "const": "FEAT_KEEPER",
+  "files": [
+   "ulbot/engine/ported/b20.py",
+   "ulbot/engine/ported/b23.py"
+  ],
+  "feats": [
+   {
+    "id": 1370,
+    "name": "夕輝守護者",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LM:S3+,E5-",
+    "revive_cond": null,
+    "orig_caption": "將特殊數值以下的直接傷害反射到對手身上",
+    "revive_caption": "將對自身隊伍造成的特殊數值以下的直接傷害反射到對手身上。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 395,
+  "const": "FEAT_CLAYMORE",
+  "files": [
+   "ulbot/engine/ported/b20.py",
+   "ulbot/engine/ported/b23.py"
+  ],
+  "feats": [
+   {
+    "id": 1386,
+    "name": "地雷",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LS:E2+,A1+,S1+",
+    "revive_cond": "LMS:E0,W*4",
+    "orig_caption": "在中距離設置陷阱(1回合)，發動時，對對手造成1點直接傷害，並隨機移動到遠距離或近距離後，丟棄自己1張手牌與其他技能連動",
+    "revive_caption": "在中距離設置3回合後消失的陷阱。\n陷阱發動時，給予對手1點傷害，依照必殺技發動能給予的效果，並於該回合中將自身的行動卡數值變更為(8-行動卡數值)。",
+    "text_same": false
+   },
+   {
+    "id": 1387,
+    "name": "地雷",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LS:E1+,A1+,S1+",
+    "revive_cond": "LMS:E0,W*3",
+    "orig_caption": "在中距離設置陷阱(1回合)，發動時，對對手造成2點直接傷害，並隨機移動到遠距離或近距離後，丟棄自己1張手牌與其他技能連動",
+    "revive_caption": "在中距離設置3回合後消失的陷阱。\n陷阱發動時，給予對手2點傷害，依照必殺技發動能給予的效果，並於該回合中將自身的行動卡數值變更為(9-行動卡數值)。",
+    "text_same": false
+   },
+   {
+    "id": 1388,
+    "name": "Ex地雷",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LS:E1+,A1+,S1+",
+    "revive_cond": "LMS:E0,W*3",
+    "orig_caption": "在中距離設置陷阱(2回合)，發動時，對對手造成3點直接傷害，並隨機移動到遠距離或近距離後，丟棄自己2張手牌與其他技能連動",
+    "revive_caption": "在中距離設置3回合後消失的陷阱。\n陷阱發動時，給予對手2點傷害，依照必殺技發動能給予的效果，並於該回合中將自身的行動卡數值變更為(9-行動卡數值)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 396,
+  "const": "FEAT_TRAP_CHASE",
+  "files": [
+   "ulbot/engine/ported/b20.py",
+   "ulbot/engine/ported/b21.py"
+  ],
+  "feats": [
+   {
+    "id": 1389,
+    "name": "陷阱追擊",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "S:S4+",
+    "revive_cond": "MS:S3+",
+    "orig_caption": "ATK+4，破壞對手與傷害等量的手牌。與地雷連動時，對對手造成2點直接傷害以及「DEF-4」(2回合)",
+    "revive_caption": "ATK+陷阱剩餘回合數×2+2\n提出特殊1以上，且已設置陷阱時，將陷阱移動至當前距離。\n若已設置陷阱，則追加以下效果:\n･給予對手2點傷害\n･給予對手｢DEF-4｣(2回合)",
+    "text_same": false
+   },
+   {
+    "id": 1390,
+    "name": "陷阱追擊",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "S:S4+",
+    "revive_cond": "MS:S3+",
+    "orig_caption": "ATK+5，破壞對手與傷害等量的手牌。與地雷連動時，對對手造成2點直接傷害以及「DEF-5」(2回合)",
+    "revive_caption": "ATK+陷阱剩餘回合數×2+3\n提出特殊1以上，且已設置陷阱時，將陷阱移動至當前距離。\n若已設置陷阱，則追加以下效果:\n･給予對手2點傷害\n･給予對手｢DEF-5｣(2回合)",
+    "text_same": false
+   },
+   {
+    "id": 1391,
+    "name": "Ex陷阱追擊",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "S:S3+,E2+",
+    "revive_cond": "MS:S3+",
+    "orig_caption": "ATK+7，破壞對手與傷害等量的手牌。與地雷連動時，對對手造成2點直接傷害以及「DEF-7」(2回合)",
+    "revive_caption": "ATK+陷阱剩餘回合數×2+3\n提出特殊1以上，且已設置陷阱時，將陷阱移動至當前距離。\n若已設置陷阱，則追加以下效果:\n･給予對手2點傷害\n･給予對手｢DEF-5｣(2回合)",
+    "text_same": false
+   }
+  ]
+ }
+]

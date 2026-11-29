@@ -1,0 +1,126 @@
+# 介面層（Steam 版，macOS）
+
+- 視窗：App「UNLIGHT Revive」，含標題列 760x712，遊戲畫面 760x680（= 基準座標，不必縮放）。
+- 權限：Antigravity IDE 需有「螢幕錄製」與「輔助使用」（點擊）。
+- 模組：
+  - `ulbot/ui/capture.py`：找視窗、擷取、基準座標 → 螢幕座標的點擊。
+  - `ulbot/ui/record.py`：邊玩邊存畫面（reference/live_frames/）。
+  - `ulbot/ui/layout.py`：固定座標、階段判斷（階段列顏色）、是否在對戰、手牌讀取（色條 → 種類，數字樣板 → 數值）。
+  - `ulbot/ui/digits.py` + `templates/digits.npz`：白色數字樣板辨識；`label_digits.py` 收集分群後標註。
+
+## 已驗證（reference/live_frames，240 張）
+- 階段：Draw 白、Move 洋紅、Defense 藍、Attack 紅；第 3/4 格哪格亮代表本回合先攻或先守。
+- 手牌：上下兩色條決定兩面種類（紅=劍、綠=槍、藍=盾、紫=移動、黃=特殊、暗紅灰底=事件卡），數字約 95% 的讀值可以對應到真實牌庫，其餘多半是動畫途中的畫面 → 實際使用時需連續兩幀一致。
+- 數字：牌庫張數、回合、雙方 HP（"9/9"）、後備 HP、作用方的攻防總值（白字）可讀；非作用方的黑字攻防總值不讀（可由引擎狀態計算）。
+
+## 規則更正
+- 防守方看得到攻擊牌：攻擊方確定後，牌會先蓋著，接著在防守方選牌期間翻開（CPU 也一樣）。
+
+## 待辦
+- 出牌、翻面、確定的操作方式與座標。
+- 畫面分類：地圖、讀取、VS、對戰、換角視窗、結算、寶箱、QUEST CLEAR、升級。
+- 讀取敵方翻開的出牌（上方中央，同樣的卡面）、距離文字、技能亮起狀態。
+
+## 操作方式（使用者確認 2026-11-28）
+- 出牌：單擊手牌 → 牌移到桌上。收回：單擊桌上的牌。
+- 翻面：滑鼠移到牌的中間，會出現旋轉按鈕，點它。
+- 確定：右下 OK 圓鈕。移動階段先選方向（← 前進、椅子 停留、↻ 換角、→ 後退）再按 OK。
+
+## 控制後端：CDP（預設）
+- 遊戲是 Electron 外殼載入 playunlight.online 的網頁。Steam 啟動選項加 `--remote-debugging-port=9222` 後，
+  `ulbot/ui/cdp.py` 的 `Game` 透過 Chrome DevTools Protocol 截圖（Page.captureScreenshot）與點擊（Input.dispatchMouseEvent）。
+- 不移動系統游標、遊戲在背景或被遮住也能運作（已驗證 2026-11-28）。頁面座標 = 760x680 基準座標。
+- `capture.py`（Quartz）保留作為備案：會移動真實游標、需要前景。
+
+## 實戰驗證（2026-11-28，妖魔之泉2 全程通關）
+- 開始任務：點任務清單項目 (580, 51+16*n) → START (38, 88)。地圖節點直接點。
+- 出牌點牌的上半部 (x+27, 482)；點中間 (x+27, 511) 是翻面（hover 後出現旋轉鈕）。出牌後手牌往左補位，每次出牌前要重讀。
+- 當前階段不能用的牌會變暗 → 種類用色相判斷。受傷的後備 HP 是黃字。
+- 事件卡（下色條灰色）：白 = DRAW 抽牌、紅 = ATK+ 劍、綠 = ATK+ 槍、紫 = MOV+、藍 = DEF+。補血 / 解除異常的外觀未知。
+- 換角：按 ↻ 再按 OK，等雙方移動結算後才出現 CHARACTER CHANGE 視窗，用樣板 change_ok 找候選的 OK（兩人時 (285,389)、(477,389)）。
+- 陣亡角色下一戰以 1 HP 出場。
+- 結算 OK (668, 621)；寶箱 OK (380, 480)；QUEST CLEAR OK (380, 392)（後兩者同一樣板 treasure_ok）。
+- 程式：perception.py（讀狀態）、brain.py（過渡決策：技能條件窮舉）、bot.py（主迴圈）。地圖選路尚未自動化。
+
+## 地圖選路（ulbot/ui/questmap.py）
+- 3 欄格狀節點（x = 127/222/318；圖示中心 y = 120 + 72*列），START 在第 -1 列。點不相鄰的節點沒有反應。
+- 節點：樣板 map_monster / map_chest；通道顏色 BGR(134,149,160)，獎勵對話框會蓋住通道（視為可通行）。
+- 小人造型依隊長而異：在 START 時存樣板 map_avatar，之後比對位置。
+- plan()：從目前位置往下建圖，動態規劃選成本最低的路（寶箱 -0.5、怪物 1、有獎勵的怪物 0.4）。
+- bot.py 在任務地圖穩定 3 秒後自動點下一個節點；`bot <log> <秒> <隊伍> <任務列>` 可從世界地圖開始任務。
+- 彈窗只按確定認得的（獲得寶箱標題 / QUEST CLEAR 字樣 / 結算畫面）。搜索任務等確認視窗不碰。
+
+## 決策（brain.py）
+- 棄牌：每張牌的邊際價值 = 拿掉後手牌價值的下降（技能條件需要的牌高、重複的牌趨近 0）；丟到 5 張以下可多抽牌另計。
+- 已知問題：紅寶箱對話框的獎勵偵測偏低；補血 / 解除異常事件卡尚未辨識；敵方技能未納入。
+
+## 角色辨識（names.py）與引擎精算（sim.py）— 2026-11-28
+- 遊戲字型（SourceHanSerif，取自 app.asar → reference/fonts/）把候選名稱畫出來與畫面比對：
+  我方 = 名稱 + 技能列 + 卡片 ATK/DEF 數字選等級版本；敵方 = 左上名稱 + 最大 HP。
+- 事件卡 = 兩面相同的 ActionCard（劍N: 61,97,133,169,187,205,223,241；槍N: 259…；盾N: 457…；移N: 601…；特N: 709…；抽牌: 835,871,889,907,925）。
+- sim.simulate_phase：用 ulbot/engine 建沙盒對局，直接跑一個攻防階段（含雙方技能 / 被動），每次約 3ms。
+  brain.choose_battle 先用估值分組挑出最多 18 組候選，再用引擎以 HP 變化期望值重排。
+- 限制：跨回合狀態（異常狀態、陷阱、詛咒層數）畫面上還讀不到，沙盒以無狀態開始；移動階段仍是估算。
+- 工作流程（技能翻譯）在 IDE 重啟時中斷過，已用 resumeFromRunId 接續。
+
+## 移動階段（movebrain.py，依使用者指定的思考順序，2026-11-28）
+1. 先打抽牌卡、重讀手牌。
+2. 對每個活著的角色算「這手牌在各距離的價值」= 我方攻擊的預期收益（引擎模擬）− 對手威脅 + 防守緩解。
+   後備明顯較好（差 1.0 以上）→ 按 ↻；換角視窗出現時距離已確定（遠距離看視窗左側露出的綠色弧線，近/中看戰鬥紀錄），
+   依實際距離重算，原角色較好就按視窗右上的 X 不換。
+3. 不換 → 選分數最高的目標距離，出移動牌與移動技能需要的牌。
+4. 出牌後等 4 秒數對手蓋牌張數（count_backs），預估最後距離；到不了目標就收回（點桌上的牌），改選停留回血或換角。
+- 對手移動習慣：每回合結算後由實際距離反推位移，存到 ulbot/ui/foe_moves.json，之後預測優先用紀錄。
+- 視窗的 X = 不換角：從遊戲程式確認，X 送出的是 change_ready(目前角色)，且只有目前角色還活著時才有 X。
+
+## 直接讀遊戲資料（ulbot/ui/gamestate.py）— 2026-11-29
+- 遊戲是 Phaser 網頁（iframe: playunlight.online），CDP 連到 iframe 的 target，用 Runtime.evaluate 讀全域 `game`。只讀不寫。
+- `game.scene.getScene('MainA')`：
+  - `chara1..3` / `_chara1..3`（我方 / 敵方）：card_id、hp、hp_max、main（是否在場）、state `[{type, turn}]`、weapon、skill。
+  - `player_card` / `opponent_card`：牌的容器。card_type（action / event / back）、card_rotated（True = 第二面朝上）、
+    card_image.card_base_alpha / beta 的 frame（swd gun shi mov spe）與 card_value_alpha / beta 的數字；
+    事件卡的 frame 是 `event_<EventCards id>`。y > 440 是手牌，否則在桌上。陣列裡可能有 null。
+  - `turn_text.text` 才是回合數（`turn` 欄位不更新）；距離看 BackA 的 `distance_text` frame（short / middle / long），`distance` 欄位是 0 起算。
+- `game.cache.json.get('State')`：75 種狀態名稱（poison、mahi、atkB1..9、stun、curse…）。`get('EventCards')`：事件卡效果（兩面的種類數值、draw、heal、holy、break）。
+- 狀態 → 引擎：gamestate.STATE_MAP；atkB3 = 攻擊 +3（turn = 剩餘回合）；聖痕 / 詛咒 / 能力降低 / 臨界的 turn 欄位是層數；棍術 sticka / stickd = 強度 1 / 2。
+- bot.read() = 畫面（階段列、OK 鈕是否亮）+ 遊戲資料（其餘）。角色辨識（names.py）、數字與牌面辨識降為備援。
+- sim.STATES：每次決策前由 bot 設定，沙盒在攻防階段開始前把狀態套到角色卡上。
+- 功能牌（移動階段先處理）：DRAW、BREAK（詛咒術）一律打；HEAL 受傷且沒有「斷絕」時打；CURE（聖水）身上有負面狀態時打；未知事件卡（聚焦、病毒）不打。
+- 尚未帶入沙盒：武器加成（weapon 欄位讀得到）、陷阱。
+
+## Revive 版資料 ≠ 原版開源資料（2026-11-29 發現）
+- 實際營運中的遊戲調整過平衡。和 reference/Unlight 的原版資料比：941 張角色卡中 104 張數值不同、283 張技能組合不同；
+  1156 個技能中 160 個發動條件不同、至少 31 個 ATK/DEF 加值不同；部分技能的效果邏輯也改了（看說明文字才知道）。
+  例：Ex無上之怒 原版「劍2+槍2、ATK+10」→ Revive「劍3+槍3、ATK+6，棍術攻擊狀態再 +4」。
+- 遊戲內建資料存在 data/revive/*.json（Feats、CharaCards、PassiveSkills、WeaponCards、EventCards、State、Quests、QuestLands、QuestMaps），
+  從 `game.cache.json.get(<名稱>)` 讀出。遊戲改版後要重抓。
+- 引擎：`db.use_revive()` 套用 Revive 的角色數值、技能組合、被動組合、技能條件與 pow（generated/feat_conditions_revive.json，
+  由 `python3 -m ulbot.engine.porting.revive_conditions` 產生）。預設關閉，Ruby 對照測試一律用原版資料；sim.py 匯入時開啟。
+- 效果邏輯的差異只能逐一對照說明修改（以 `db.USE_REVIVE` 判斷），目前只改了無上之怒（b13）。其餘靠下面的核對機制在實戰中找出來。
+- 決策端 brain.chara() 改由 data/revive 組角色（條件、pow、說明都用遊戲的），docs/chara_feats_tcn.csv 只剩備援。
+
+## 沙盒核對（bot.check_sim）
+- 攻防階段出完牌、按 OK 前，把畫面上的攻防合計（AttackPhaseA.player_attack / DefensePhaseA.player_defense、opponent_attack）
+  和沙盒算的 bp 比對，記錄「核對：… 畫面 X / 沙盒 Y」，不一致加上「!! 不一致」。`grep 核對 runs/*/stdout.txt` 可彙整。
+- 沙盒已帶入：異常狀態（sim.STATES）、武器攻防加成（sim.WEAPONS；distance 0 近 / 1 遠 / 2 全距離）。未帶入：陷阱、武器被動。
+- 防守時對手的攻擊合計直接讀畫面上的數字（含技能與狀態），不再用估的。
+
+## 地圖選路改用遊戲資料（ulbot/ui/questdata.py）— 2026-11-29
+- Quests.json：quest_land_id_<列>_<欄>（0 = 沒有節點）、next_<列>_<欄> = 下一列相連的欄位（位元 4 / 2 / 1 = 第 0 / 1 / 2 欄）。
+- QuestLands.json：monster_no > 0 有怪物、treasure_no > 0 有寶箱。只有寶箱的節點（不用打）舊的圖示辨識認不出來，曾因此卡在起點。
+- Quest 場景：quest.current_quest_id、quest_cleared = [{land_row, land_column}]（走過的格子，最後一個是目前位置；current_land_id 一直是 null）。
+- bot.walk_map 先用 walk_map_data()（資料）；資料讀不到才退回圖示辨識（questmap.py）。
+
+## 技能效果重審與新技能（2026-11-29）
+
+- 整批重審：`ulbot/engine/porting/revive_audit/`。`build.py` 產生工作清單（原版與 Revive 說明不同的技能，依 ported 檔分組），
+  `result.json` 是逐項結果，`pow_bNN.json` 是各檔的 pow 覆寫（Revive 模式下 `db.feat_conditions()` 自動套用）。
+- 所有 Revive 專屬邏輯都在 `db.USE_REVIVE` 判斷下；原版對照測試維持 1100 過 / 1 失敗（已知的 `test_invited_low_card_ties`）。
+- 原版沒有的 22 個技能（id 1732–1753）在 `ulbot/engine/ported/ext_revive.py`（新 feat_no 448–452，其餘對應到既有 feat_no）。
+  沒有原版程式可對照，全依遊戲說明實作，解讀未經實機驗證。
+- 陷阱類（Revive 版拉烏爾）：地雷 3 回合、爆炸不再隨機移動，由 `b23._revive_claymore` 結算——傷害、
+  陷阱追擊／恐慌榴彈／槍彈反擊掛在陷阱 dict `revive_*` 鍵上的追加效果、設置方手牌數值改成 (8 或 9 − 數值) 到回合結束。
+  「若已設置陷阱則追加效果」一律解讀為掛到陷阱上、爆炸時才給予。Ex蜂巢：恐怖 5 回合、棄 3 張。
+  沙盒還沒有從遊戲讀取場上的陷阱（位置、剩餘回合），實戰中跨回合的陷阱加成會算不到。
+- 尚未解決：Ex烈風與 Ex你是在看哪裡! 的移動力增減、
+  Ex亞細亞的曙光的手牌效果、Ex夢幻陣亡時的狀態分配。遊戲更新後要重新傾印 `data/revive/` 並重跑 `revive_conditions.py`。

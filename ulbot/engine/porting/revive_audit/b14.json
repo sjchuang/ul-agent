@@ -1,0 +1,641 @@
+[
+ {
+  "feat_no": 230,
+  "const": "FEAT_CHR_NUM",
+  "files": [
+   "ulbot/engine/ported/b14.py"
+  ],
+  "feats": [
+   {
+    "id": 778,
+    "name": "Chr-799",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LM:A2+,E2+",
+    "revive_cond": "LM:A3+,E2+",
+    "orig_caption": "ATK+5,隨機吸收對手的「攻擊」「防御」「移動」其中ㄧ個能力",
+    "revive_caption": "ATK+5\n隨機吸收對手的｢ATK｣、｢DEF｣、｢MOV｣其中ㄧ個能力。",
+    "text_same": false
+   },
+   {
+    "id": 779,
+    "name": "Chr-799",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LM:A2+,E2+",
+    "revive_cond": "LM:A3+,E2+",
+    "orig_caption": "ATK+6,隨機吸收對手的「攻擊」「防御」「移動」其中ㄧ個能力",
+    "revive_caption": "ATK+6\n隨機吸收對手的｢ATK｣、｢DEF｣、｢MOV｣其中ㄧ個能力。",
+    "text_same": false
+   },
+   {
+    "id": 780,
+    "name": "Ex Chr-799",
+    "orig_pow": 9,
+    "revive_pow": null,
+    "orig_cond": "LM:A2+,E2+",
+    "revive_cond": "LM:A3+,E2+",
+    "orig_caption": "ATK+9,隨機吸收對手的「攻擊」「防御」「移動」其中ㄧ個能力",
+    "revive_caption": "ATK+9\n隨機吸收對手的｢ATK｣、｢DEF｣、｢MOV｣其中ㄧ個能力。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 231,
+  "const": "FEAT_WIL_NUM",
+  "files": [
+   "ulbot/engine/ported/b14.py"
+  ],
+  "feats": [
+   {
+    "id": 781,
+    "name": "Wil-846",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "L:A3+,S3+",
+    "revive_cond": null,
+    "orig_caption": "對對手造成2點直接傷害，自己跟對手的「攻擊」「防御」「移動」的異常狀態強度全部變為9",
+    "revive_caption": "對對手造成1點直接傷害。\n自己跟對手的｢ATK｣、｢DEF｣、｢MOV｣的異常狀態強度全部變為9。",
+    "text_same": false
+   },
+   {
+    "id": 783,
+    "name": "Ex Wil-846",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "L:A3+,S3+",
+    "revive_cond": "L:S3+,A4+",
+    "orig_caption": "對對手造成2點直接傷害，自己跟對手的「攻擊」「防御」「移動」的異常狀態強度全部變為9",
+    "revive_caption": "對對手造成2點傷害。\n使自已｢ATK上昇｣、｢DEF上昇｣、｢MOV上昇｣與對手｢ATK下降｣、｢DEF下降｣、｢MOV下降｣狀態的強度全部變為9。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 239,
+  "const": "FEAT_KUTUNESIRKA",
+  "files": [
+   "ulbot/engine/ported/b14.py"
+  ],
+  "feats": [
+   {
+    "id": 814,
+    "name": "腐朽之靈",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "S:S3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,對手「咒縛」3回合。黑暗之渦將侵蝕心靈。",
+    "revive_caption": "ATK+5\n對戰對手｢咒縛｣3回合。",
+    "text_same": false
+   },
+   {
+    "id": 815,
+    "name": "腐朽之靈",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "S:S3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+6,對手「咒縛」3回合。黑暗之渦將侵蝕心靈。",
+    "revive_caption": "ATK+6\n對戰對手｢咒縛｣3回合。",
+    "text_same": false
+   },
+   {
+    "id": 816,
+    "name": "Ex腐朽之靈",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "S:S4+",
+    "revive_cond": null,
+    "orig_caption": "ATK+8,對手「咒縛」5回合。黑暗之渦將侵蝕心靈。",
+    "revive_caption": "ATK+8\n對戰對手｢咒縛｣5回合。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 240,
+  "const": "FEAT_FEET_OF_HERMES",
+  "files": [
+   "ulbot/engine/ported/b14.py"
+  ],
+  "feats": [
+   {
+    "id": 817,
+    "name": "朦朧之暗",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LM:M1+,A1+,D1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+5,移動至近距離。闇之門將敵人誘導而來。",
+    "revive_caption": "DEF+5\n移動至近距離。",
+    "text_same": false
+   },
+   {
+    "id": 818,
+    "name": "朦朧之暗",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LM:M1+,A1+,D1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+6,移動至近距離。闇之門將敵人誘導而來。",
+    "revive_caption": "DEF+6\n移動至近距離。",
+    "text_same": false
+   },
+   {
+    "id": 819,
+    "name": "Ex朦朧之暗",
+    "orig_pow": 9,
+    "revive_pow": null,
+    "orig_cond": "LM:M1+,A1+,D1+",
+    "revive_cond": "LM:A1+,D2+,M1+",
+    "orig_caption": "DEF+9,移動至近距離。因「咒縛」造成傷害+1",
+    "revive_caption": "DEF+9\n移動至近距離。｢咒縛｣所造成傷害+1",
+    "text_same": false
+   },
+   {
+    "id": 1560,
+    "name": "光速移動",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "L:D2+",
+    "revive_cond": "L:M2+",
+    "orig_caption": "DEF+3,移動至近距離",
+    "revive_caption": "DEF+3\n移動至近距離。",
+    "text_same": true
+   },
+   {
+    "id": 1561,
+    "name": "光速移動",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "L:D2+",
+    "revive_cond": "L:M2+",
+    "orig_caption": "DEF+5,移動至近距離",
+    "revive_caption": "DEF+5\n移動至近距離。",
+    "text_same": true
+   },
+   {
+    "id": 1562,
+    "name": "光速移動",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "L:D2+",
+    "revive_cond": "L:M2+",
+    "orig_caption": "DEF+7,移動至近距離",
+    "revive_caption": "DEF+7\n移動至近距離。",
+    "text_same": true
+   }
+  ]
+ },
+ {
+  "feat_no": 241,
+  "const": "FEAT_AEGIS_WING",
+  "files": [
+   "ulbot/engine/ported/b14.py"
+  ],
+  "feats": [
+   {
+    "id": 820,
+    "name": "暗影之翼",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "MS:S1+,M1+,D1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+5,移動至遠距離。防禦成功時HP+1。穿梭次元的影之翼。",
+    "revive_caption": "DEF+5\n移動至遠距離。防禦成功時HP+1。",
+    "text_same": false
+   },
+   {
+    "id": 821,
+    "name": "暗影之翼",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "MS:S1+,M1+,D1+",
+    "revive_cond": null,
+    "orig_caption": "DEF+6,移動至遠距離。防禦成功時HP+1。穿梭次元的影之翼。",
+    "revive_caption": "DEF+6\n移動至遠距離。防禦成功時HP+1。",
+    "text_same": false
+   },
+   {
+    "id": 822,
+    "name": "Ex暗影之翼",
+    "orig_pow": 9,
+    "revive_pow": null,
+    "orig_cond": "MS:S1+,M1+,D1+",
+    "revive_cond": "MS:S1+,D2+,M1+",
+    "orig_caption": "DEF+9,移動至遠距離。防禦成功時HP+2。穿梭次元的影之翼。",
+    "revive_caption": "DEF+9\n移動至遠距離。防禦成功時HP+2。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 242,
+  "const": "FEAT_CLAIOMH_SOLAIS",
+  "files": [
+   "ulbot/engine/ported/b14.py"
+  ],
+  "feats": [
+   {
+    "id": 823,
+    "name": "渦騎劍閃",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "L:E1+,A4+,S1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+8，並且ATK再+X，X=自己這次攻擊所使用的正面劍卡張數x5。闇之渦將喚醒真正的力量。",
+    "revive_caption": "ATK+8\n額外增加劍卡張數×5的攻擊力。",
+    "text_same": false
+   },
+   {
+    "id": 825,
+    "name": "Ex渦騎劍閃",
+    "orig_pow": 16,
+    "revive_pow": 11,
+    "orig_cond": "L:E1+,A4+,S1+",
+    "revive_cond": "L:S1+,A3+,E1+",
+    "orig_caption": "ATK+16，並且ATK再+X，X=自己這次攻擊所使用的正面劍卡張數x5。闇之渦將喚醒真正的力量。",
+    "revive_caption": "ATK+11\n額外增加劍卡張數×5的攻擊力。\n對手為｢咒縛｣狀態時，劍卡攻擊力再+1。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 244,
+  "const": "FEAT_RAMPANCY",
+  "files": [
+   "ulbot/engine/ported/b14.py"
+  ],
+  "feats": [
+   {
+    "id": 829,
+    "name": "唆惡之童",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LS:W1*2",
+    "revive_cond": null,
+    "orig_caption": "將受到傷害量轉變為(自己的最大HP-有效骰數)。若對手的攻擊力為0，則自己的HP不會歸0。當自己有不死狀態時，對對手造成所受傷害一半的直接傷害",
+    "revive_caption": "將受到傷害量轉變為(自己的最大HP-有效骰數)。\n若對手的攻擊力為0，則自己的HP不會歸0。當自己為不死狀態時，對對手造成所受傷害一半(尾數捨去)的直接傷害。",
+    "text_same": false
+   },
+   {
+    "id": 830,
+    "name": "唆惡之童",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LS:W1*2",
+    "revive_cond": null,
+    "orig_caption": "將受到傷害量轉變為(自己的最大HP-有效骰數)。若對手的攻擊力為0，則自己的HP不會歸0。當自己有不死狀態時，對對手造成所受傷害一半的直接傷害",
+    "revive_caption": "將受到傷害量轉變為(自己的最大HP-有效骰數)。\n若對手的攻擊力為0，則自己的HP不會歸0。當自己為不死狀態時，對對手造成所受傷害一半(尾數捨去)的直接傷害。",
+    "text_same": false
+   },
+   {
+    "id": 831,
+    "name": "Ex唆惡之童",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LS:W1*2",
+    "revive_cond": null,
+    "orig_caption": "將受到傷害量轉變為(自己的最大HP-有效骰數)。若對手的攻擊力為0，則自己的HP不會歸0。當自己有不死狀態時，對對手造成所受傷害一半的直接傷害",
+    "revive_caption": "將受到傷害量轉變為(自己的最大HP-有效骰數)。\n若對手的攻擊力為0，則自己的HP不會歸0。當自己為不死狀態時，對對手造成所受傷害一半(尾數進位)的直接傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 245,
+  "const": "FEAT_SACRIFICE_OF_SOUL",
+  "files": [
+   "ulbot/engine/ported/b14.py"
+  ],
+  "feats": [
+   {
+    "id": 832,
+    "name": "魂魄的奉禮",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "SM:A3+,S3+,E2+",
+    "revive_cond": null,
+    "orig_caption": "攻擊力+5,無視對手的防禦力。對對手造成的戰鬥傷害轉變為(對手最大HP-自己的有效骰數×2)。並且有能力低下值×10%的機率會將「能力低下」轉移給對手。非不死狀態時回復HP2",
+    "revive_caption": "ATK+5\n無視對手的防禦力。\n對對手造成的戰鬥傷害轉變為(對手最大HP-自己的有效骰數×2)。並且有能力低下值×10%的機率會將｢能力低下｣轉移給對手。\n非不死狀態時回復HP2",
+    "text_same": false
+   },
+   {
+    "id": 833,
+    "name": "魂魄的奉禮",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "SM:A3+,S3+,E2+",
+    "revive_cond": null,
+    "orig_caption": "攻擊力+4,無視對手的防禦力。對對手造成的戰鬥傷害轉變為(對手最大HP-自己的有效骰數×2)。並且有能力低下值×10%的機率會將「能力低下」轉移給對手。非不死狀態時回復HP2",
+    "revive_caption": "ATK+4\n無視對手的防禦力。\n對對手造成的戰鬥傷害轉變為(對手最大HP-自己的有效骰數×2)。並且有能力低下值×10%的機率會將｢能力低下｣轉移給對手。\n非不死狀態時回復HP2",
+    "text_same": false
+   },
+   {
+    "id": 834,
+    "name": "Ex魂魄的奉禮",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "SM:A3+,S3+,E2+",
+    "revive_cond": null,
+    "orig_caption": "無視對手的防禦力。對對手造成的戰鬥傷害轉變為(對手最大HP-自己的有效骰數×2)。並且有能力低下值×10%的機率會將「能力低下」轉移給對手。非不死狀態時回復HP2",
+    "revive_caption": "無視對手的防禦力。\n對對手造成的戰鬥傷害轉變為(對手最大HP-自己的有效骰數×2)。並且有能力低下值×10%的機率會將｢能力低下｣轉移給對手。\n非不死狀態時回復HP2",
+    "text_same": true
+   }
+  ]
+ },
+ {
+  "feat_no": 246,
+  "const": "FEAT_SILVER_BULLET",
+  "files": [
+   "ulbot/engine/ported/b14.py"
+  ],
+  "feats": [
+   {
+    "id": 835,
+    "name": "哀切的殘光",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:W1,W2,W3",
+    "revive_cond": null,
+    "orig_caption": "不死2回合,HP-3",
+    "revive_caption": "HP-3\n自己｢不死｣(2回合)。",
+    "text_same": false
+   },
+   {
+    "id": 837,
+    "name": "Ex哀切的殘光",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:W1,W2,W3",
+    "revive_cond": null,
+    "orig_caption": "不死3回合,HP-3",
+    "revive_caption": "HP-3\n自己｢不死｣(2回合)。\n｢不死｣狀態時，此效果不會使自己的HP歸0。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 248,
+  "const": "FEAT_WANDERING_FEATHER",
+  "files": [
+   "ulbot/engine/ported/b14.py"
+  ],
+  "feats": [
+   {
+    "id": 839,
+    "name": "夢幻魔杖",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "L:A3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+3,攻擊失敗時，對手「DEF-3」(3回合)。攻擊骰數有時候加倍。偶爾會變成4倍。",
+    "revive_caption": "ATK+3\n攻擊失敗時，對手｢DEF-3｣(3回合)。攻擊骰數有時候加倍。低機率會變4倍。",
+    "text_same": false
+   },
+   {
+    "id": 840,
+    "name": "夢幻魔杖",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+4,攻擊失敗時，對手「DEF-3」(3回合)。攻擊骰數有時候加倍。偶爾會變成4倍。",
+    "revive_caption": "ATK+4\n攻擊失敗時，對手｢DEF-3｣(3回合)。攻擊骰數有時候加倍。低機率會變成4倍。",
+    "text_same": false
+   },
+   {
+    "id": 841,
+    "name": "Ex夢幻魔杖",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,攻擊失敗時，對手「DEF-5」(3回合)。攻擊骰數有時候加倍。偶爾會變成4倍。",
+    "revive_caption": "ATK+5\n攻擊失敗時，對手｢DEF-5｣(3回合)。攻擊骰數有時候加倍。低機率會變成4倍。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 249,
+  "const": "FEAT_SHEEP_SONG",
+  "files": [
+   "ulbot/engine/ported/b14.py"
+  ],
+  "feats": [
+   {
+    "id": 842,
+    "name": "徬徨夢羽",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LM:D3+,A1+",
+    "revive_cond": null,
+    "orig_caption": "HP+1。將對手的攻擊骰數變為2/3。有時會變成1/2，偶爾會變成0。(小數部份尾數去除)",
+    "revive_caption": "HP+1\n將對手的攻擊骰數變為2/3。有時會變成1/2，低機率會變成0。(尾數捨去)",
+    "text_same": false
+   },
+   {
+    "id": 843,
+    "name": "徬徨夢羽",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LMS:D3+,A1+",
+    "revive_cond": null,
+    "orig_caption": "HP+1。將對手的攻擊骰數變為2/3。有時會變成1/2，偶爾會變成0。(小數部份尾數去除)",
+    "revive_caption": "HP+1\n將對手的攻擊骰數變為2/3。有時會變成1/2，低機率會變成0。(尾數捨去)",
+    "text_same": false
+   },
+   {
+    "id": 844,
+    "name": "Ex徬徨夢羽",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LMS:D4+,A2+",
+    "revive_cond": null,
+    "orig_caption": "DEF+3,HP+2。將對手的骰數變為2/3。有時1/3、偶爾會變成0並且完全恢復自己的HP。(小數部份尾數去除)",
+    "revive_caption": "DEF+3\nHP+2\n將對手的骰數變為2/3。有時1/3，低機率會變成0並回復自己HP3。(尾數捨去)",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 250,
+  "const": "FEAT_DREAM_OF_OVUERYA",
+  "files": [
+   "ulbot/engine/ported/b14.py"
+  ],
+  "feats": [
+   {
+    "id": 845,
+    "name": "綿羊幻夢",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "S:W*2",
+    "revive_cond": null,
+    "orig_caption": "HP-1,抽取2張牌。當HP在6以上時，變成抽4張牌。",
+    "revive_caption": "HP-1\n抽取2張牌。\n當HP在6以上時，變成抽4張牌。",
+    "text_same": true
+   },
+   {
+    "id": 846,
+    "name": "綿羊幻夢",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "MS:W*2",
+    "revive_cond": null,
+    "orig_caption": "HP-1,抽取2張牌。當HP在5以上時，變成抽4張牌。",
+    "revive_caption": "HP-1\n抽取2張牌。\n當HP在5以上時，變成抽4張牌。",
+    "text_same": true
+   },
+   {
+    "id": 847,
+    "name": "Ex綿羊幻夢",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "MS:W*2",
+    "revive_cond": null,
+    "orig_caption": "HP-2,抽取2張牌。當HP在4以上時，變成抽5張牌。",
+    "revive_caption": "HP-1\n抽取提出卡牌數x1數量的牌。<MAX:4>\n當HP在4以上時，再多抽2張牌。\n此效果不會使自己HP低於0。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 253,
+  "const": "FEAT_BLACK_ARTS",
+  "files": [
+   "ulbot/engine/ported/b14.py"
+  ],
+  "feats": [
+   {
+    "id": 856,
+    "name": "超越者的邪法",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:D2",
+    "revive_cond": null,
+    "orig_caption": "DEF+3(3回合),對手的「詛咒」增加1。有(50+5×詛咒)%的機率阻止對手更換角色。",
+    "revive_caption": "DEF+3(3回合)\n對手的｢詛咒｣增加1。有(50+5×詛咒)%的機率阻止對手更換角色。",
+    "text_same": true
+   },
+   {
+    "id": 857,
+    "name": "超越者的邪法",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "LMS:D2",
+    "revive_cond": null,
+    "orig_caption": "DEF+4(3回合),對手的「詛咒」增加1。有(50+5×詛咒)%的機率阻止對手更換角色。",
+    "revive_caption": "DEF+4(3回合)\n對手的｢詛咒｣增加1。有(50+5×詛咒)%的機率阻止對手更換角色。",
+    "text_same": true
+   },
+   {
+    "id": 858,
+    "name": "Ex超越者的邪法",
+    "orig_pow": 7,
+    "revive_pow": 6,
+    "orig_cond": "LMS:D2+",
+    "revive_cond": null,
+    "orig_caption": "DEF+7(3回合),對手的「詛咒」增加1。有(50+10×詛咒)%的機率阻止對手更換角色。",
+    "revive_caption": "DEF+6(3回合)\n對手的｢詛咒｣增加1。有(50+10×詛咒)%的機率阻止對手更換角色。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 254,
+  "const": "FEAT_BLASPHEMY_CURSE",
+  "files": [
+   "ulbot/engine/ported/b14.py"
+  ],
+  "feats": [
+   {
+    "id": 859,
+    "name": "冒瀆的詛咒",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": "LMS:E3+",
+    "orig_caption": "ATK+3,對對手造成與「詛咒」同值的直接傷害，並且自身回復相同的數值。並且解除對手的「詛咒」。",
+    "revive_caption": "ATK+3\n對對手造成與｢詛咒｣同值的直接傷害，並且自身回復相同的數值。\n解除對手的｢詛咒｣。",
+    "text_same": false
+   },
+   {
+    "id": 860,
+    "name": "冒瀆的詛咒",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:E2+",
+    "revive_cond": "LMS:E3+",
+    "orig_caption": "ATK+3,對對手造成與「詛咒」同值的直接傷害，並且自身回復相同的數值。並且解除對手的「詛咒」。",
+    "revive_caption": "ATK+3\n對對手造成與｢詛咒｣同值的直接傷害，並且自身回復相同的數值。\n解除對手的｢詛咒｣。",
+    "text_same": false
+   },
+   {
+    "id": 861,
+    "name": "Ex冒瀆的詛咒",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3+",
+    "revive_cond": "LMS:S2+,E3+",
+    "orig_caption": "ATK+3,對對手造成與「詛咒」同值的直接傷害，並且自身回復相同的數值。並且解除對手的「詛咒」。",
+    "revive_caption": "ATK+3\n對對手造成與｢詛咒｣同值的直接傷害，並且自身回復相同的數值。\n對手的｢詛咒｣減少2。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 255,
+  "const": "FEAT_END_OF_END",
+  "files": [
+   "ulbot/engine/ported/b14.py"
+  ],
+  "feats": [
+   {
+    "id": 862,
+    "name": "終焉之果",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "S:S8+",
+    "revive_cond": null,
+    "orig_caption": "ATK+3,攻擊力增加對手的詛咒數量×5。",
+    "revive_caption": "ATK+3\n額外增加對手的詛咒數量×5的攻擊力。",
+    "text_same": false
+   },
+   {
+    "id": 864,
+    "name": "Ex終焉之果",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "S:S9+",
+    "revive_cond": null,
+    "orig_caption": "ATK+7,使攻擊力加算對手的詛咒數量×6。",
+    "revive_caption": "ATK+7\n額外增加對手的詛咒數量×6的攻擊力。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 258,
+  "const": "FEAT_CURSE_SWORD",
+  "files": [
+   "ulbot/engine/ported/b14.py"
+  ],
+  "feats": [
+   {
+    "id": 227,
+    "name": "Ex咒劍",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LMS:A3+,S5+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,使自己“中毒”(1回合),攻擊成功時，對戰隊伍全體“中毒”(3回合)",
+    "revive_caption": "ATK+5\n自己｢中毒｣(1回合)。\n攻撃成功時，對手全體｢中毒｣(3回合)。",
+    "text_same": false
+   }
+  ]
+ }
+]

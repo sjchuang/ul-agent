@@ -1,0 +1,433 @@
+[
+ {
+  "feat_no": 186,
+  "const": "FEAT_ATOM_HEART",
+  "files": [
+   "ulbot/engine/ported/b12.py"
+  ],
+  "feats": [
+   {
+    "id": 652,
+    "name": "原子之心",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:D3+,E2+",
+    "revive_cond": null,
+    "orig_caption": "DEF+1,使對戰對手的必殺技效果全部無效",
+    "revive_caption": "使對戰對手的必殺技效果全部無效。",
+    "text_same": false
+   },
+   {
+    "id": 653,
+    "name": "原子之心",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LMS:D3+,E2+",
+    "revive_cond": null,
+    "orig_caption": "DEF+2,使對戰對手的必殺技效果全部無效",
+    "revive_caption": "使對戰對手的必殺技效果全部無效。",
+    "text_same": false
+   },
+   {
+    "id": 654,
+    "name": "Ex原子之心",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "LMS:D2+,E2+",
+    "revive_cond": "LMS:D3+,E2+",
+    "orig_caption": "DEF+3,使對戰對手的必殺技效果全部無效",
+    "revive_caption": "DEF+3\n使對戰對手的必殺技效果全部無效。",
+    "text_same": true
+   }
+  ]
+ },
+ {
+  "feat_no": 190,
+  "const": "FEAT_BEGGARS_BANQUET",
+  "files": [
+   "ulbot/engine/ported/b12.py"
+  ],
+  "feats": [
+   {
+    "id": 664,
+    "name": "叫化盛宴",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "MS:S4+,A4+",
+    "revive_cond": "MS:S5+,A4+",
+    "orig_caption": "給予對戰隊伍隨機一人１點傷害，這效果重複4次",
+    "revive_caption": "給予對戰隊伍隨機一人1點傷害。\n此效果重複4次。",
+    "text_same": false
+   },
+   {
+    "id": 665,
+    "name": "叫化盛宴",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "MS:S4+,A4+",
+    "revive_cond": "MS:S5+,A4+",
+    "orig_caption": "給予對戰隊伍隨機一人１點傷害，這效果重複5次",
+    "revive_caption": "給予對戰隊伍隨機一人1點傷害。\n此效果重複5次。",
+    "text_same": false
+   },
+   {
+    "id": 666,
+    "name": "Ex叫化盛宴",
+    "orig_pow": 50,
+    "revive_pow": null,
+    "orig_cond": "MS:S4+,A4+",
+    "revive_cond": "MS:S5+,A4+",
+    "orig_caption": "給予對戰隊伍隨機一人１點傷害，這效果重複5次, 並回收在這個階段所使用的最大數值卡片1張",
+    "revive_caption": "給予對戰隊伍隨機一人1點傷害。\n此效果重複5次。\n並回收在這個階段所使用的最大數值卡片1張。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 194,
+  "const": "FEAT_RED_WHEEL",
+  "files": [
+   "ulbot/engine/ported/b12.py"
+  ],
+  "feats": [
+   {
+    "id": 678,
+    "name": "紅蓮車輪",
+    "orig_pow": 12,
+    "revive_pow": null,
+    "orig_cond": "MS:S2+,A2+,E1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+12,對對戰隊伍血量最低的一人造成攻擊力的10％傷害，自己的「能力降低」+1",
+    "revive_caption": "ATK+12\n對對戰隊伍血量最低的一人造成攻擊力的10％傷害。\n自己的｢能力降低｣+1~2。",
+    "text_same": false
+   },
+   {
+    "id": 679,
+    "name": "紅蓮車輪",
+    "orig_pow": 13,
+    "revive_pow": null,
+    "orig_cond": "MS:S2+,A2+,E1+",
+    "revive_cond": null,
+    "orig_caption": "ATK+13,對對戰隊伍血量最低的一人造成攻擊力的10％傷害，自己的「能力降低」+1",
+    "revive_caption": "ATK+13\n對對戰隊伍血量最低的一人造成攻擊力的10％傷害。\n自己的｢能力降低｣+1~2。",
+    "text_same": false
+   },
+   {
+    "id": 680,
+    "name": "Ex紅蓮車輪",
+    "orig_pow": 18,
+    "revive_pow": null,
+    "orig_cond": "MS:S3+,A2+,E1+",
+    "revive_cond": "MS:S3+,A3+,E1+",
+    "orig_caption": "ATK+18,對對戰隊伍血量最低的一人造成攻擊力的10％傷害，自己的「能力降低」+1",
+    "revive_caption": "ATK+18\n對對戰隊伍血量最低的一人造成攻擊力的10％傷害。\n自己的｢能力降低｣+1~2。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 196,
+  "const": "FEAT_CLOCK_WORKS",
+  "files": [
+   "ulbot/engine/ported/b12.py"
+  ],
+  "feats": [
+   {
+    "id": 684,
+    "name": "發條機構",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LM:E3+",
+    "revive_cond": null,
+    "orig_caption": "將現在的回合往前推進2回合、並抽取2張事件卡",
+    "revive_caption": "將現在的回合往前推進2回合，並抽取2張事件卡。",
+    "text_same": true
+   },
+   {
+    "id": 685,
+    "name": "發條機構",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "LM:E2+",
+    "revive_cond": null,
+    "orig_caption": "將現在的回合往前推進2回合、並抽取2張事件卡",
+    "revive_caption": "將現在的回合往前推進2回合，並抽取2張事件卡。",
+    "text_same": true
+   },
+   {
+    "id": 686,
+    "name": "Ex發條機構",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "LMS:E1+",
+    "revive_cond": null,
+    "orig_caption": "將現在的回合往前推進特殊×1回合<MAX:2回合>，並且抽取同數的事件卡/操控對手的心智，盜取其時間。",
+    "revive_caption": "將現在的回合往前推進特殊×1回合<MAX:2回合>，並且抽取同數的事件卡。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 198,
+  "const": "FEAT_TIME_BOMB",
+  "files": [
+   "ulbot/engine/ported/b12.py"
+  ],
+  "feats": [
+   {
+    "id": 690,
+    "name": "時間爆彈",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "LMS:S3+,A3+",
+    "revive_cond": null,
+    "orig_caption": "攻擊+6,在2·3·5·7·11·13·17回合發動時、給對手造成3點傷害",
+    "revive_caption": "ATK+6\n在2·3·5·7·11·13·17回合發動時，給對手造成2點傷害。",
+    "text_same": false
+   },
+   {
+    "id": 691,
+    "name": "時間爆彈",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "LMS:S3+,A3+",
+    "revive_cond": null,
+    "orig_caption": "攻擊+7,在2·3·5·7·11·13·17回合發動時、給對手造成3點傷害",
+    "revive_caption": "ATK+7\n在2·3·5·7·11·13·17回合發動時，給對手造成2點傷害。",
+    "text_same": false
+   },
+   {
+    "id": 692,
+    "name": "Ex時間爆彈",
+    "orig_pow": 11,
+    "revive_pow": null,
+    "orig_cond": "LMS:S3+,A3+",
+    "revive_cond": null,
+    "orig_caption": "攻擊+7，在2·3·5·7·11·13·17回合發動時、並且ATK+4、給對手造成4點傷害",
+    "revive_caption": "ATK+7\n在2·3·5·7·11·13·17回合發動時，ATK再+4，給對手造成3點傷害。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 199,
+  "const": "FEAT_IN_THE_EVENING",
+  "files": [
+   "ulbot/engine/ported/b12.py"
+  ],
+  "feats": [
+   {
+    "id": 693,
+    "name": "夜幕時分",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*3",
+    "revive_cond": "LMS:W*4",
+    "orig_caption": "隊伍中所有稀有卡依其稀有度數值回復HP",
+    "revive_caption": "隊伍中所有稀有卡依其稀有度數值回復HP。",
+    "text_same": true
+   },
+   {
+    "id": 695,
+    "name": "Ex夜幕時分",
+    "orig_pow": 0,
+    "revive_pow": null,
+    "orig_cond": "LMS:W*1",
+    "revive_cond": "LMS:W*3",
+    "orig_caption": "隊伍中所有稀有卡依其稀有度數值回復HP",
+    "revive_caption": "隊伍中所有稀有卡依其稀有度數值回復HP。\n解除隊伍內的1個輕度負面狀態。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 200,
+  "const": "FEAT_FINAL_WALTZ",
+  "files": [
+   "ulbot/engine/ported/b12.py"
+  ],
+  "feats": [
+   {
+    "id": 696,
+    "name": "終局的圓舞曲",
+    "orig_pow": 6,
+    "revive_pow": null,
+    "orig_cond": "L:A3+,S3+",
+    "revive_cond": null,
+    "orig_caption": "攻擊+5,對戰對手「自壞」（6回合)），當對戰對手已經處於「自壞」時，將剩餘時間縮短3回合",
+    "revive_caption": "ATK+5\n對戰對手｢自壞｣(6回合)。\n當對戰對手已經處於｢自壞｣時，將剩餘時間縮短3回合。",
+    "text_same": false
+   },
+   {
+    "id": 697,
+    "name": "終局的圓舞曲",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "L:A3+,S3+",
+    "revive_cond": null,
+    "orig_caption": "攻擊+5,對戰對手「自壞」（5回合)），當對戰對手已經處於「自壞」時，將剩餘時間縮短3回合",
+    "revive_caption": "ATK+5\n對戰對手｢自壞｣(5回合)。\n當對戰對手已經處於｢自壞｣時，將剩餘時間縮短3回合。",
+    "text_same": false
+   },
+   {
+    "id": 698,
+    "name": "Ex終局的圓舞曲",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LM:A3+,S3+",
+    "revive_cond": null,
+    "orig_caption": "攻擊+5,對戰對手「自壞」（5回合)），當對戰對手已經處於「自壞」時，將剩餘時間縮短3回合",
+    "revive_caption": "ATK+5\n對戰對手｢自壞｣(5回合)。\n當對戰對手已經處於｢自壞｣時，將剩餘時間縮短3回合。",
+    "text_same": false
+   },
+   {
+    "id": 1401,
+    "name": "落花星",
+    "orig_pow": 4,
+    "revive_pow": null,
+    "orig_cond": "S:S3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,讓對戰對手得到「自壞」（4回合）,對戰對手「自壞」時、剩下的回合數縮短3回合",
+    "revive_caption": "ATK+5\n使對手｢自壞｣(5回合)。\n對手已處於｢自壞｣時，剩下的回合數縮短1回合。",
+    "text_same": false
+   },
+   {
+    "id": 1402,
+    "name": "落花星",
+    "orig_pow": 3,
+    "revive_pow": null,
+    "orig_cond": "S:S3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,讓對戰對手得到「自壞」（3回合）,對戰對手「自壞」時、剩下的回合數縮短3回合",
+    "revive_caption": "ATK+5\n使對手｢自壞｣(4回合)。\n對手已處於｢自壞｣時，剩下的回合數縮短1回合。",
+    "text_same": false
+   },
+   {
+    "id": 1403,
+    "name": "落花星",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "S:S3+",
+    "revive_cond": null,
+    "orig_caption": "ATK+5,讓對戰對手得到「自壞」（2回合）,對戰對手「自壞」時、剩下的回合數縮短3回合",
+    "revive_caption": "ATK+5\n使對手｢自壞｣(3回合)。\n對手已處於｢自壞｣時，剩下的回合數縮短1回合。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 201,
+  "const": "FEAT_DESPERATE_SONATA",
+  "files": [
+   "ulbot/engine/ported/b12.py"
+  ],
+  "feats": [
+   {
+    "id": 699,
+    "name": "自棄的奏鳴曲",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "MS:M1+,E1+",
+    "revive_cond": null,
+    "orig_caption": "移動力+1，當對戰對手沒有選擇前進或後退時、「封印」對手（3回合）",
+    "revive_caption": "移動力+1\n當對戰對手沒有選擇前進或後退時，使對手｢封印｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 700,
+    "name": "自棄的奏鳴曲",
+    "orig_pow": 1,
+    "revive_pow": null,
+    "orig_cond": "MS:M1+,E1+",
+    "revive_cond": null,
+    "orig_caption": "移動力+1，當對戰對手沒有選擇前進或後退時、「封印」對手（3回合）",
+    "revive_caption": "移動力+1\n當對戰對手沒有選擇前進或後退時，使對手｢封印｣(3回合)。",
+    "text_same": false
+   },
+   {
+    "id": 701,
+    "name": "Ex自棄的奏鳴曲",
+    "orig_pow": 2,
+    "revive_pow": null,
+    "orig_cond": "MS:M1+,E1+",
+    "revive_cond": null,
+    "orig_caption": "移動力+1，當對戰對手沒有選擇前進或後退時、「封印」對手（5回合）",
+    "revive_caption": "移動力+1\n當對戰對手沒有選擇前進或後退時，使對手｢封印｣(5回合)。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 202,
+  "const": "FEAT_GLADIATOR_MARCH",
+  "files": [
+   "ulbot/engine/ported/b12.py"
+  ],
+  "feats": [
+   {
+    "id": 702,
+    "name": "劍鬥士的進行曲",
+    "orig_pow": 7,
+    "revive_pow": null,
+    "orig_cond": "LM:D2+,E2+",
+    "revive_cond": null,
+    "orig_caption": "防禦+7,敵我方全員回復1HP，當前回合數越高時我方隊伍的HP回復量越大",
+    "revive_caption": "DEF+7\n敵我方全員回復1HP。\n當前回合數越高時我方隊伍的HP回復量越大。",
+    "text_same": false
+   },
+   {
+    "id": 703,
+    "name": "劍鬥士的進行曲",
+    "orig_pow": 8,
+    "revive_pow": null,
+    "orig_cond": "LM:D2+,E2+",
+    "revive_cond": null,
+    "orig_caption": "防禦+8,敵我方全員回復1HP，當前回合數越高時我方隊伍的HP回復量越大",
+    "revive_caption": "DEF+8\n敵我方全員回復1HP。\n當前回合數越高時我方隊伍的HP回復量越大。",
+    "text_same": false
+   },
+   {
+    "id": 704,
+    "name": "Ex劍鬥士的進行曲",
+    "orig_pow": 14,
+    "revive_pow": null,
+    "orig_cond": "LM:D3+,E2+",
+    "revive_cond": null,
+    "orig_caption": "防禦+14,敵我方全員回復1HP，當前回合數越高時我方隊伍的HP回復量越大",
+    "revive_caption": "DEF+14\n敵我方全員回復1HP。\n當前回合數越高時我方隊伍的HP回復量越大。",
+    "text_same": false
+   }
+  ]
+ },
+ {
+  "feat_no": 203,
+  "const": "FEAT_REQUIEM_OF_REVENGE",
+  "files": [
+   "ulbot/engine/ported/b12.py"
+  ],
+  "feats": [
+   {
+    "id": 705,
+    "name": "恩仇的鎮魂曲",
+    "orig_pow": 5,
+    "revive_pow": null,
+    "orig_cond": "LM:E3+",
+    "revive_cond": null,
+    "orig_caption": "攻擊+5,當前回合為第18回合時，對對戰對手全員造成5點傷害",
+    "revive_caption": "ATK+5\n當前回合為第18回合時，對對戰對手全員造成5點傷害。",
+    "text_same": false
+   },
+   {
+    "id": 707,
+    "name": "Ex恩仇的鎮魂曲",
+    "orig_pow": 10,
+    "revive_pow": null,
+    "orig_cond": "LMS:E3+",
+    "revive_cond": "LM:E2+",
+    "orig_caption": "攻擊+5,當前回合為第18回合時，對對戰對手全員造成10點傷害",
+    "revive_caption": "ATK+5\n攻擊結束後，給予對戰對手｢猛毒｣(1回合)。\n現在的回合為第18回合時，給對戰隊伍全體9點傷害。",
+    "text_same": false
+   }
+  ]
+ }
+]
