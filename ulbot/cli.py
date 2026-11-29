@@ -4,6 +4,7 @@
                        （清單空了、剩下的都還在搜索中、或行動力不夠）為止
     ulbot start -f     同上，但在前景執行（直接看到紀錄，Ctrl+C 停止）
     ulbot stop         停止目前的解任務（會解除輸入鎖定）
+    ulbot restart      停止後用目前的程式重新開始（原本是 record 就重開 record；進行中的任務會接續打）
     ulbot status       是否正在執行、紀錄檔位置與最後幾行
     ulbot record       只記錄不操作：你自己玩的時候在背景記下每次畫面變化的完整遊戲狀態（-f 前景）
     ulbot version      版本（套件版本、git commit、是否有未提交的修改；執行中的程序是用哪個版本啟動的）
@@ -102,7 +103,7 @@ def cmd_version():
             started = "?"
         print(f"執行中的程序（pid {pid}）啟動時的版本：{started}")
         if started != version_str(i):
-            print("　→ 和目前的程式不同，要套用新版請 ulbot stop 再 ulbot start")
+            print("　→ 和目前的程式不同，要套用新版請 ulbot restart")
     return 0
 
 
@@ -385,6 +386,28 @@ def cmd_stop():
     return 0
 
 
+def cmd_restart(foreground: bool):
+    """停止目前的程序，再以同樣的模式（start / record）重新開始。沒有在執行就直接 start。"""
+    pid = _running()
+    mode = "start"
+    if pid:
+        try:
+            out = PIDFILE.read_text().split()[1]
+            mode = "record" if out.endswith("-rec") else "start"
+        except (OSError, IndexError):
+            pass
+        cmd_stop()
+        for _ in range(20):                      # 等舊程序清掉 pid 檔、釋放連線
+            if _running() is None:
+                break
+            time.sleep(0.3)
+        time.sleep(1.0)
+    else:
+        print("目前沒有在執行，直接開始")
+    print(version_str())
+    return cmd_start(foreground, mode)
+
+
 def cmd_status():
     pid = _running()
     try:
@@ -407,10 +430,12 @@ def cmd_status():
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="ulbot", description="Unlight: Revive 自動解任務")
-    sub = ap.add_subparsers(dest="cmd", required=True, metavar="{start,stop,status,record,log,version}")
+    sub = ap.add_subparsers(dest="cmd", required=True, metavar="{start,stop,restart,status,record,log,version}")
     s = sub.add_parser("start", help="開始解任務，直到沒有可解的任務")
     s.add_argument("-f", "--foreground", action="store_true", help="在前景執行（Ctrl+C 停止）")
     sub.add_parser("stop", help="停止目前的解任務")
+    rs = sub.add_parser("restart", help="停止後用目前的程式重新開始（套用更新）")
+    rs.add_argument("-f", "--foreground", action="store_true", help="在前景執行（Ctrl+C 停止）")
     sub.add_parser("status", help="查看執行狀態與最近的紀錄")
     rc = sub.add_parser("record", help="只記錄不操作（你自己玩時記下完整遊戲狀態）")
     rc.add_argument("-f", "--foreground", action="store_true", help="在前景執行（Ctrl+C 停止）")
@@ -432,6 +457,8 @@ def main(argv=None):
     if a.cmd == "log":
         from .logview import main as logmain
         return logmain(a.run, a.list, a.events)
+    if a.cmd == "restart":
+        return cmd_restart(a.foreground)
     if a.cmd == "stop":
         return cmd_stop()
     if a.cmd == "status":

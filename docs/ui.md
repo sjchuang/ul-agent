@@ -158,4 +158,4 @@
   超出的重複小牌打折；技能條件只算 35%。防守時拿來擋的盾牌再打折（FUTURE_DEF）。
 - 移動點數不足要停留時，只收回移動牌，技能的條件牌留在桌上；換角才全部收回。
 - `.venv/bin/python -m ulbot.replay [--exact]`：用 game.jsonl 重播戰鬥決策，比較改規則前後選的牌。
-- `ulbot version`：套件版本、git commit；執行中的程序啟動時的版本。
+- `ulbot version`：套件版本、git commit；執行中的程序啟動時的版本。`ulbot restart`：停止後以同模式重開（套用更新）。
