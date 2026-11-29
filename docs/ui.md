@@ -149,3 +149,6 @@
 - `ulbot log [資料夾] [--list] [--events 種類,...]`：分析紀錄。
 - 每次執行寫 `runs/<時間>/log.txt`（給人看）與 `game.jsonl`（結構化事件：session、quest、map、state、decision、action、check、note）。
 - 收回移動牌改點牌的上緣（y=350）並確認桌上牌數減少；原本點中間會按到旋轉鈕，造成牌一直翻面。
+- 路線偏好（2026-11-29，使用者指定）：EXP > 藍寶箱 > 紅寶箱 > 綠寶箱 > 寶石，依序比較；同樣獎勵時少打一場優先，
+  High & Low 小遊戲格避開。獎勵種類由 QuestLands.treasure_no 的萬位判斷（見 `questdata.py` 開頭）。
+  只有改到讀遊戲資料的選路；截圖辨識的備援仍是舊規則。

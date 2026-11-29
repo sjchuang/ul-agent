@@ -2,7 +2,10 @@
 
 Quests 的每一筆有 5 列 × 3 欄的格子：quest_land_id_<列>_<欄>（0 = 沒有節點）與 next_<列>_<欄>。
 next 是「下一列哪幾欄相連」的位元：4 = 第 0 欄、2 = 第 1 欄、1 = 第 2 欄。
-QuestLands：monster_no > 0 = 有怪物；treasure_no > 0 = 有寶箱（只有寶箱沒有怪物的節點不用戰鬥）。
+QuestLands：monster_no > 0 = 有怪物；treasure_no > 0 = 有獎勵（只有獎勵沒有怪物的節點不用戰鬥）。
+獎勵種類依 treasure_no 的萬位（照遊戲用戶端畫地圖圖示的判斷）：
+  1、4 = 紅寶箱，2 = 綠寶箱，3 = 藍寶箱，5 = 寶石（袋子），6 = EXP，7 = High & Low 小遊戲（怪物變成頭目圖示），
+  8、9 = 用戶端沒有畫圖示（不明）。
 畫面座標：x = 127 / 222 / 318（欄），y = 120 + 72 × 列。
 """
 from __future__ import annotations
@@ -23,8 +26,29 @@ def _tables():
     return quests, lands
 
 
+# 路線偏好：EXP > 藍寶箱 > 紅寶箱 > 綠寶箱 > 寶石（使用者指定）。權重以 10 倍遞增 → 依序比較（字典序），
+# 一條路線上最多 5 格，所以低一級的獎勵再多也贏不過高一級的一個。
+REWARD_PRIORITY = ["exp", "blue", "red", "green", "gem"]
+REWARD_NAME = {"exp": "EXP", "blue": "藍寶箱", "red": "紅寶箱", "green": "綠寶箱", "gem": "寶石",
+               "highlow": "High&Low", "unknown": "不明"}
+MONSTER_COST = 0.1           # 獎勵相同時，少打一場比較好（5 場合計 0.5，小於最低獎勵的 1）
+HIGHLOW_COST = 0.5           # High & Low 小遊戲：機器人不會玩，同等條件下避開
+
+
+def reward_kind(treasure_no: int) -> str | None:
+    if not treasure_no:
+        return None
+    return {1: "red", 2: "green", 3: "blue", 4: "red", 5: "gem", 6: "exp", 7: "highlow"}.get(treasure_no // 10000, "unknown")
+
+
+def reward_weight(kind: str | None) -> float:
+    if kind in REWARD_PRIORITY:
+        return 10.0 ** (len(REWARD_PRIORITY) - 1 - REWARD_PRIORITY.index(kind))
+    return 0.0
+
+
 def graph(quest_id: int):
-    """回傳 (nodes, edges)。nodes[(列, 欄)] = {land, monster, treasure}；edges[(列, 欄)] = [下一列的格子...]。"""
+    """回傳 (nodes, edges)。nodes[(列, 欄)] = {land, monster, treasure, reward}；edges[(列, 欄)] = [下一列的格子...]。"""
     quests, lands = _tables()
     q = quests.get(quest_id)
     if not q:
@@ -36,7 +60,7 @@ def graph(quest_id: int):
             if lid:
                 land = lands.get(lid, {})
                 nodes[(r, c)] = {"land": lid, "monster": bool(land.get("monster_no")), "treasure": bool(land.get("treasure_no")),
-                                 "name": land.get("name_tcn")}
+                                 "reward": reward_kind(land.get("treasure_no") or 0), "name": land.get("name_tcn")}
     for (r, c) in nodes:
         nx = q.get(f"next_{r}_{c}") or 0
         edges[(r, c)] = [(r + 1, c2) for c2 in range(3) if nx & BITS[c2] and (r + 1, c2) in nodes]
@@ -44,9 +68,18 @@ def graph(quest_id: int):
 
 
 def cost(n: dict, prefer_rewards: bool = True) -> float:
-    if not n["monster"]:
-        return -0.5                                   # 只有寶箱：白拿
-    return 1.0 - (0.6 if (prefer_rewards and n["treasure"]) else 0.0)
+    """格子的成本（越低越好）：獎勵依偏好順序減分；有怪物 +0.1；High & Low +0.5。
+    prefer_rewards=False：只求少打架（每場 1.0，獎勵不計）。"""
+    if not prefer_rewards:
+        return 1.0 if n["monster"] else 0.0
+    c = -reward_weight(n.get("reward")) + (MONSTER_COST if n["monster"] else 0.0)
+    if n.get("reward") == "highlow":
+        c += HIGHLOW_COST
+    return c
+
+
+def describe(n: dict) -> str:
+    return ("怪" if n["monster"] else "") + (REWARD_NAME.get(n.get("reward"), "") if n.get("reward") else "")
 
 
 def locate(nodes: dict, land, n_cleared: int):

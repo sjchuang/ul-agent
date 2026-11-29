@@ -490,7 +490,7 @@ class Bot:
         if not qi or not qi.get("quest_id"):
             return False
         p = QD.plan(qi["quest_id"], qi["land"], qi["cleared"], self.prefer_rewards)
-        desc = {k: ("m" if v["monster"] else "") + ("+" if v["treasure"] else "") for k, v in sorted(p["nodes"].items())}
+        desc = {k: QD.describe(v) or "空" for k, v in sorted(p["nodes"].items())}
         self.log(f"map(data): quest={qi['quest_id']} land={qi['land']} cleared={qi['cleared']} pos={p['pos']} "
                  f"nodes={desc} path={p['path']} next={p['next']}")
         self.jr.write("map", quest=qi["quest_id"], land=qi["land"], pos=p["pos"], path=p["path"], next=p["next"])
