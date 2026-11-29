@@ -50,15 +50,15 @@ const ch=(c,i,pre)=>c&&c.card_id!=null?{x:(m[pre+(i+1)]||{}).x,id:c.card_id,hp:c
   state:(c.state||[]).map(s=>({type:s.type,turn:s.turn})),
   weapon:c.weapon?{atk:(c.weapon.atk||[]).map(w=>[w.distance,w.value]),def:(c.weapon.def||[]).map(w=>[w.distance,w.value])}:null}:null;
 const act=k=>game.scene.isActive(k);
-const traps=(()=>{const out=[];const live=o=>o&&o.scene;
+const traps=(()=>{const out=[];const live=o=>o&&o.scene;const bk=game.scene.getScene('BackA')||{};  /* 陷阱畫在 BackA 場景 */
   const img=(o,on,kind,sign)=>{if(!live(o))return;const f=o.frame?String(o.frame.name):'';const t=Number(f.split('_').pop());
     out.push({on,kind,dist:Math.round(sign>0?(o.x-472)/104:(288-o.x)/104)+1,turn:isNaN(t)?null:t,effects:[]})};
-  img(m.cc052_sk01,'foe',276,1);img(m.cc052_sk02,'foe',278,1);img(m.cc052_sk03,'foe',277,1);
-  img(m.cc052_sk04,'me',279,-1);img(m._cc052_sk04,'foe',279,1);
+  img(bk.cc052_sk01,'foe',276,1);img(bk.cc052_sk02,'foe',278,1);img(bk.cc052_sk03,'foe',277,1);
+  img(bk.cc052_sk04,'me',279,-1);img(bk._cc052_sk04,'foe',279,1);
   const bomb=(o,on,sign)=>{if(!live(o))return;const ef=[];
     for(const r of (o.trap_effect||[])){const c=r.fillColor;if(r.width>=9)ef.push({id:({0xff0000:1,0x00ff33:2,0x00ccff:3})[c]||0,ext:0});else if(ef.length)ef[ef.length-1].ext=1}
     out.push({on,kind:395,dist:Math.round(sign>0?(o.x-472)/104:(288-o.x)/104)+1,turn:Number(o.trap_turn&&o.trap_turn.text),effects:ef})};
-  bomb(m.cc070_sk01_player,'foe',1);bomb(m.cc070_sk01_opponent,'me',-1);return out})();
+  bomb(bk.cc070_sk01_player,'foe',1);bomb(bk.cc070_sk01_opponent,'me',-1);return out})();
 return JSON.stringify({traps,turn:(m.turn_text&&Number(m.turn_text.text))||m.turn,dist:(()=>{const b=game.scene.getScene('BackA');const t=b&&b.distance_text&&b.distance_text.frame?String(b.distance_text.frame.name):'';return ({short:1,middle:2,long:3})[t]||(typeof m.distance==='number'?m.distance+1:null)})(),initiative:m.initiative===undefined?null:m.initiative,
   phase:act('MovePhaseA')?'move':act('AttackPhaseA')?'attack':act('DefensePhaseA')?'defense':act('ChangePhaseA')?'change':act('DrawPhaseA')?'draw':null,
   pts:(()=>{const a=game.scene.getScene('AttackPhaseA'),d=game.scene.getScene('DefensePhaseA');const n=o=>o&&o.text!==undefined?Number(o.text):null;

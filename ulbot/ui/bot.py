@@ -261,6 +261,8 @@ class Bot:
             for r in res:
                 if r["chara"]:
                     vals[r["slot"]] = M.chara_value(r["chara"], foe, d, cards, r["hp"], st.get("foe_hp"))["value"]
+                    if M.PREFER and r["chara"].get("id") == M.PREFER:
+                        vals[r["slot"]] += 50.0          # 測試用：ULBOT_PREFER 強制換上
             best = max(vals, key=lambda k: vals[k])
             self.log(f"  change dialog: 實際距離={d} 各角色價值={ {k: round(v, 2) for k, v in vals.items()} }")
             if best == "stay" and (st.get("my_hp") or 0) > 3:
