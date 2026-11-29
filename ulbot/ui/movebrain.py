@@ -88,25 +88,60 @@ def movers(cards) -> list:
     return sorted([(v, i, flip) for i, c in enumerate(cards) for flip, (t, v) in B._faces(c) if t == MOVE and v > 0])
 
 
-def plan_move(st: dict, me: dict, foe: dict | None, reserves: list[dict], exact: bool = True) -> dict:
-    """reserves：[{slot, hp, chara(dict 或 None)}]（活著的後備）。回傳決策與各選項分數。"""
+def foe_shift(d: int, foe_n: int, foe_pref: int, hist: list | None) -> int:
+    """對手這回合預計的位移（不含我方）：用 predict_distance 以「我方停留」反推。"""
+    return predict_distance(d, "stay", 0, foe_n, foe_pref, hist) - d if foe_n else 0
+
+
+def hp_preserve(me_hp, me_max, r_hp, r_max) -> float:
+    """HP 在任務中延續：目前角色血量偏低、後備比較健康時，換角的加分（分攤傷害、避免主力被打倒）。"""
+    if not me_hp or not me_max or not r_hp or not r_max:
+        return 0.0
+    mine, theirs = me_hp / me_max, r_hp / r_max
+    if mine > 0.5:
+        return 0.0
+    return 2.5 * max(0.0, theirs - mine)
+
+
+def plan_move(st: dict, me: dict, foe: dict | None, reserves: list[dict], exact: bool = True,
+              foe_n: int = 0, foe_pref: int | None = None, hist: list | None = None) -> dict:
+    """reserves：[{slot, hp, chara(dict 或 None)}]（活著的後備）。回傳決策與各選項分數。
+
+    foe_n / foe_pref / hist：對手已經蓋在桌上的牌數、偏好距離、過去的移動紀錄。對手在移動階段先出牌，
+    所以決策時就能估計對手的位移；每個選項都以「我方移動 + 對手位移」後的最後距離來評估，
+    並且出足夠的移動點數去抵銷對手（不夠就不列入）。
+    """
     d = st["dist"] or 2
     cards = [c for c in st["hand"] if not B.is_util(c)]
     hurt = (st.get("my_hp") or 99) < (st.get("my_max") or 0)
     mv = movers(cards)
+    pref = foe_pref if foe_pref is not None else foe_pref_distance(foe, me)
     mfeats = [f for f in me["feats"] if f["phase"] == "move" and d in f["dists"]]
     options = []
+    seen = set()
     for target in (1, 2, 3):
-        need = abs(target - d)
-        used, got = {}, 0
-        for v, i, flip in mv:
-            if got >= need:
-                break
-            if i not in used:
-                used[i] = flip
-                got += v
-        if got < need:
+        # 最少要出多少移動點數，才能在對手預計的位移之後停在 target
+        best_used = None
+        for dir_ in ("stay", "forward", "back"):
+            used, got = {}, 0
+            for v, i, flip in ([] if dir_ == "stay" else mv) + [(None, None, None)]:
+                final = predict_distance(d, dir_, got, foe_n, pref, hist) if foe_n else int(min(3, max(1, d + {"forward": -got, "back": got}.get(dir_, 0))))
+                if final == target and (dir_ == "stay" or got > 0):
+                    if best_used is None or got < best_used[1]:
+                        best_used = (dir_, got, dict(used))
+                    break
+                if v is None:
+                    break
+                if i not in used:
+                    used[i] = flip
+                    got += v
+        if best_used is None:
             continue
+        dir_, got, used = best_used
+        key = (target, dir_)
+        if key in seen:
+            continue
+        seen.add(key)
         rest = [c for i, c in enumerate(cards) if i not in used]
         fplay, fnames = [], []
         for f in mfeats:
@@ -117,27 +152,30 @@ def plan_move(st: dict, me: dict, foe: dict | None, reserves: list[dict], exact:
         for use_feat in ([False, True] if fplay else [False]):
             rem = [c for c in rest if not use_feat or all(c is not p for p, _ in fplay)]
             cv = chara_value(me, foe, target, rem, st.get("my_hp"), st.get("foe_hp"), exact)
-            score = cv["value"] + (2.0 if use_feat else 0.0) + (0.35 if (target == d and hurt) else 0.0) - 0.1 * need
-            options.append({"kind": "move", "target": target, "score": score, "mp": got,
-                            "dir": "stay" if target == d else ("forward" if target < d else "back"),
+            score = cv["value"] + (2.0 if use_feat else 0.0) + (0.35 if (dir_ == "stay" and hurt) else 0.0) - 0.1 * len(used)
+            options.append({"kind": "move", "target": target, "score": score, "mp": got, "dir": dir_,
                             "plays": [(cards[i], fl) for i, fl in used.items()] + (fplay if use_feat else []),
                             "move_plays": [(cards[i], fl) for i, fl in used.items()],
                             "feat_plays": fplay if use_feat else [],
                             "feats": (fnames if use_feat else []) + cv["feats"], "detail": cv})
     best_move = max(options, key=lambda o: o["score"]) if options else None
+    # 換角：換上的角色在對手位移後的距離作戰（換角時我方不移動）
+    d_change = int(min(3, max(1, d + foe_shift(d, foe_n, pref, hist))))
     changes = []
     for r in reserves:
         if not r.get("chara") or not r.get("hp"):
             continue
-        cv = chara_value(r["chara"], foe, d, cards, r["hp"], st.get("foe_hp"), exact)
+        cv = chara_value(r["chara"], foe, d_change, cards, r["hp"], st.get("foe_hp"), exact)
         bias = 50.0 if PREFER and r["chara"].get("id") == PREFER else 0.0     # 測試用：ULBOT_PREFER=<角色卡 id> 強制換上
-        changes.append({"kind": "change", "slot": r["slot"], "name": r["chara"]["name"], "score": cv["value"] - 0.3 + bias,
+        keep = hp_preserve(st.get("my_hp"), st.get("my_max") or me.get("hp"), r["hp"], r["chara"].get("hp"))
+        changes.append({"kind": "change", "slot": r["slot"], "name": r["chara"]["name"],
+                        "score": cv["value"] - 0.3 + keep + bias, "hp_bonus": round(keep, 2), "target": d_change,
                         "feats": cv["feats"], "detail": cv})
     best_change = max(changes, key=lambda o: o["score"]) if changes else None
     choice = best_move
     if best_change and (best_move is None or best_change["score"] > best_move["score"] + 1.0):
         choice = best_change
-    return {"choice": choice, "moves": options, "changes": changes, "dist": d}
+    return {"choice": choice, "moves": options, "changes": changes, "dist": d, "foe_shift": d_change - d}
 
 
 def B_find_feat(f, d, rest, extra_faces, me=None, target=None):

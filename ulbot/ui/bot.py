@@ -301,6 +301,8 @@ class Bot:
             for r in res:
                 if r["chara"]:
                     vals[r["slot"]] = M.chara_value(r["chara"], foe, d, cards, r["hp"], st.get("foe_hp"))["value"]
+                    vals[r["slot"]] += M.hp_preserve(st.get("my_hp"), st.get("my_max") or me.get("hp"),
+                                                     r["hp"], r["chara"].get("hp"))
                     if M.PREFER and r["chara"].get("id") == M.PREFER:
                         vals[r["slot"]] += 50.0          # 測試用：ULBOT_PREFER 強制換上
             best = max(vals, key=lambda k: vals[k])
@@ -341,7 +343,13 @@ class Bot:
         res = self.reserves(st, im)
         hurt = (st.get("my_hp") or 99) < (st.get("my_max") or 0)
         # 2-3. 各角色 × 各距離的價值 → 換角或移動
-        plan = M.plan_move(st, me, foe, res)
+        g0 = st.get("gs") or {}
+        foe_n0 = (g0.get("foe_backs") or 0) + len(g0.get("foe_table") or [])      # 對手已經先蓋好的牌
+        pref = M.foe_pref_distance(foe, me)
+        fkey = foe["name"] if foe else "?"
+        hist = self.foe_moves.get(fkey, [])
+        plan = M.plan_move(st, me, foe, res, foe_n=foe_n0, foe_pref=pref, hist=hist)
+        self.log(f"    對手已蓋 {foe_n0} 張，偏好距離 {pref}，過去移動 {hist[-4:]} → 預估對手位移 {plan['foe_shift']:+d}")
         for o in plan["moves"] + plan["changes"]:
             self.log(f"    {o['kind']} {o.get('target', o.get('name'))}: {o['score']:.2f} {o.get('dir', '')} {o['feats']}")
         ch = plan["choice"]
@@ -381,10 +389,26 @@ class Bot:
             g2 = self.gs.read() if self.gs is not None else None
             n = max(n, (g2["foe_backs"] + len(g2["foe_table"])) if g2 else M.count_backs(self.g.screenshot()))
         d = st["dist"] or 2
-        pref = M.foe_pref_distance(foe, me)
-        fkey = foe["name"] if foe else "?"
-        hist = self.foe_moves.get(fkey, [])
         pred = M.predict_distance(d, ch["dir"], ch["mp"], n, pref, hist)
+        if n > 0 and pred != ch["target"] and ch["dir"] != "stay":
+            # 對手又多蓋了牌：先試著從手上補移動牌（同方向）來抵銷，補不到才收回
+            played = {id(c) for c, _ in ch["plays"]}
+            extra = []
+            for v, i, flip in M.movers([c for c in st["hand"] if not B.is_util(c)]):
+                c = [c for c in st["hand"] if not B.is_util(c)][i]
+                if id(c) in played:
+                    continue
+                extra.append((c, flip, v))
+                if M.predict_distance(d, ch["dir"], ch["mp"] + sum(x[2] for x in extra), n, pref, hist) == ch["target"]:
+                    break
+            if extra and M.predict_distance(d, ch["dir"], ch["mp"] + sum(x[2] for x in extra), n, pref, hist) == ch["target"]:
+                for c, flip, v in extra:
+                    self.play(c, flip)
+                ch["mp"] += sum(x[2] for x in extra)
+                ch.setdefault("move_plays", []).extend((c, flip) for c, flip, _ in extra)
+                self.log(f"  對手多蓋了牌 → 補移動牌 {[(c['down'] if fl else c['up']) for c, fl, _ in extra]}，移動點數 {ch['mp']}")
+                self.jr.write("decision", phase="move_add", added=[(c, fl) for c, fl, _ in extra], mp=ch["mp"], foe_n=n)
+                pred = ch["target"]
         self.log(f"  對手蓋牌 {n} 張，偏好距離 {pref}，過去移動 {hist[-4:]} → 預估最後距離 {pred}")
         mine = {"forward": -ch["mp"], "back": ch["mp"]}.get(ch["dir"], 0)
         self._last_move = {"d": d, "mine": mine, "n": n, "foe": fkey}
