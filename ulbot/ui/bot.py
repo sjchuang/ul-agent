@@ -354,6 +354,12 @@ class Bot:
             self.do_change(st, me, foe, res, ch["slot"])
             return
         self.log(f"  決定：{ch['dir']} 目標距離 {ch['target']} 技能 {ch['feats']}")
+        _f = lambda c, fl: (c["event"] or "") + "%s%d" % ((c["down"] if fl else c["up"])[0], (c["down"] if fl else c["up"])[1])
+        if ch.get("move_plays") or ch.get("feat_plays"):
+            self.log("    出牌用途：" + "；".join(x for x in (
+                ("移動 " + " ".join(_f(c, fl) for c, fl in ch.get("move_plays", []))) if ch.get("move_plays") else "",
+                (f"發動 {ch['feats'][0]} 的條件 " + " ".join(_f(c, fl) for c, fl in ch.get("feat_plays", [])))
+                if ch.get("feat_plays") else "") if x))
         for c, fl in ch["plays"]:
             self.play(c, fl)
         self.g.click(*MOVE_BTNS[ch["dir"]])

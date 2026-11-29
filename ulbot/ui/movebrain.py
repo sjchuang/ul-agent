@@ -110,7 +110,7 @@ def plan_move(st: dict, me: dict, foe: dict | None, reserves: list[dict], exact:
         rest = [c for i, c in enumerate(cards) if i not in used]
         fplay, fnames = [], []
         for f in mfeats:
-            found = B_find_feat(f, d, rest, [(MOVE, v) for v, i, _ in mv if i in used])
+            found = B_find_feat(f, d, rest, [(MOVE, v) for v, i, _ in mv if i in used], me, target)
             if found:
                 fplay, fnames = found, [f["name"]]
                 break
@@ -121,6 +121,8 @@ def plan_move(st: dict, me: dict, foe: dict | None, reserves: list[dict], exact:
             options.append({"kind": "move", "target": target, "score": score, "mp": got,
                             "dir": "stay" if target == d else ("forward" if target < d else "back"),
                             "plays": [(cards[i], fl) for i, fl in used.items()] + (fplay if use_feat else []),
+                            "move_plays": [(cards[i], fl) for i, fl in used.items()],
+                            "feat_plays": fplay if use_feat else [],
                             "feats": (fnames if use_feat else []) + cv["feats"], "detail": cv})
     best_move = max(options, key=lambda o: o["score"]) if options else None
     changes = []
@@ -138,14 +140,29 @@ def plan_move(st: dict, me: dict, foe: dict | None, reserves: list[dict], exact:
     return {"choice": choice, "moves": options, "changes": changes, "dist": d}
 
 
-def B_find_feat(f, d, rest, extra_faces):
+def B_find_feat(f, d, rest, extra_faces, me=None, target=None):
+    """湊出技能條件的牌組合。挑「最便宜」的：拿掉後對之後的價值損失最小，
+    且盡量不用到移動後攻擊要用的牌（目標距離的攻擊類型）。同樣便宜時用張數少的。"""
     import itertools
+    keep = B.keep_values(rest, me) if me else {id(c): 0.0 for c in rest}
+    atk_t = (SWD if target == 1 else ARW) if target else None
+
+    def atk_pts(cards):          # 移動後這回合攻擊能用的點數（同一階段有上限，超過的重複牌不算）
+        return min(B.POINT_CAP, sum(max((v for _, (t, v) in B._faces(c) if t == atk_t), default=0) for c in cards))
+    full = atk_pts(rest) if atk_t is not None else 0
+    best = None
     for k in (1, 2, 3):
         for idxs in itertools.combinations(range(len(rest)), k):
             for fl in itertools.product(*[B._faces(rest[i]) for i in idxs]):
-                if f["pred"](d, [x[1] for x in fl] + list(extra_faces)):
-                    return [(rest[i], x[0]) for i, x in zip(idxs, fl)]
-    return None
+                if not f["pred"](d, [x[1] for x in fl] + list(extra_faces)):
+                    continue
+                cost = 0.05 * k + sum(keep.get(id(rest[i]), 0.0) for i in idxs)
+                if atk_t is not None:
+                    left = [c for j, c in enumerate(rest) if j not in idxs]
+                    cost += (full - atk_pts(left)) / 3.0
+                if best is None or cost < best[0]:
+                    best = (cost, [(rest[i], x[0]) for i, x in zip(idxs, fl)])
+    return best[1] if best else None
 
 
 def predict_distance(d: int, my_dir: str, my_mp: int, foe_cards: int, foe_pref: int, hist: list | None = None) -> int:

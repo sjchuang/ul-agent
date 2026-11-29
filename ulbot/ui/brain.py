@@ -115,6 +115,7 @@ def _faces(card) -> list[tuple[bool, tuple[int, int]]]:
 
 
 FUTURE = 0.6           # 未來價值的折扣（距離、抽牌都不確定，現在能打出的效果優先）
+FUTURE_DEF = 0.35      # 防守時再打折：現在少受的傷害是確定的（HP 在任務中延續），留著的盾牌之後不一定用得上
 DRAW_VALUE = 0.3      # 多抽一張新牌的平均價值
 HAND_REFILL = 5        # 每回合補到 5 張
 POINT_CAP = 9          # 同一階段用得到的點數上限（超過就是重複）
@@ -198,7 +199,7 @@ def choose_battle(state: dict, me: dict, phase: str, last_phase: bool, foe_pts: 
                 continue
             if not last_phase:      # 這回合還有另一個攻防階段：別把之後要用的牌出掉
                 cost += max((v for _, (t, v) in _faces(c) if t in other), default=0) / 3.0
-            cost += FUTURE * keep.get(id(c), 0.2)   # 之後回合的邊際價值（技能需要的牌高、重複的牌低）
+            cost += (FUTURE if phase == "attack" else FUTURE_DEF) * keep.get(id(c), 0.2)   # 之後回合的邊際價值
         score -= cost
         score += _draw_credit(n_hand, sum(1 for o in combo if o))   # 丟到 5 張以下，下回合可多抽
         if score > best["score"]:
