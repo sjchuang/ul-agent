@@ -19,7 +19,8 @@ from . import layout as L
 from .cdp import Game
 
 OK_BTN = (568, 630)
-MOVE_BTNS = {"forward": (293, 258), "stay": (348, 258), "change": (405, 258), "back": (460, 258)}
+# 遊戲 MovePhaseA 的按鈕：select_back (296,259) 是左邊的箭頭、select_front (464,259) 是右邊（2026-11-29 從遊戲資料確認；先前左右弄反）
+MOVE_BTNS = {"forward": (464, 258), "stay": (352, 258), "change": (408, 258), "back": (296, 258)}
 NEUTRAL = (700, 330)        # 滑鼠移開，避免提示框擋住手牌
 
 

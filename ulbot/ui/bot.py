@@ -20,7 +20,8 @@ from .cdp import Game
 from ..data import ARW, SWD
 
 OK_BTN = (568, 630)
-MOVE_BTNS = {"forward": (293, 258), "stay": (348, 258), "change": (405, 258), "back": (460, 258)}
+# 遊戲 MovePhaseA 的按鈕：select_back (296,259) 是左邊的箭頭、select_front (464,259) 是右邊（2026-11-29 從遊戲資料確認；先前左右弄反）
+MOVE_BTNS = {"forward": (464, 258), "stay": (352, 258), "change": (408, 258), "back": (296, 258)}
 CHANGE_OK = {2: [(282, 388), (475, 388)], 1: [(378, 388)]}
 NEUTRAL = (700, 330)
 
@@ -244,33 +245,40 @@ class Bot:
         return best[2] if best else None
 
     def _my_table(self):
-        """桌上我方的牌（直接讀遊戲資料；讀不到才用畫面辨識）。回傳 [x 左緣...]。"""
+        """桌上我方的牌（直接讀遊戲資料；讀不到才用畫面辨識）。回傳 [(x 左緣, 朝上的面 (種類, 點數) 或 None)...]。"""
         if self.gs is not None:
             try:
                 r = self.gs.read()
                 if r is not None:
-                    return [k["x"] for k in r["my_table"]]
+                    return [(k["x"], tuple(k["up"]) if k.get("up") else None) for k in r["my_table"]]
             except Exception:  # noqa: BLE001
                 pass
-        return [c["x"] for c in (P.read_row(self.shot(), 338) or [])]
+        return [(c["x"], None) for c in (P.read_row(self.shot(), 338) or [])]
 
-    def retract(self):
-        """把桌上的牌收回手上。點牌的上緣（y=350）：牌的正中間 hover 時會出現旋轉鈕，點到會變成翻面。
+    def retract(self, faces=None):
+        """把桌上的牌收回手上。faces = 只收回這些面（[(種類, 點數)...]，例如移動牌）；None = 全部收回。
+        點牌的上緣（y=350）：牌的正中間 hover 時會出現旋轉鈕，點到會變成翻面。
         每點一次確認桌上真的少了一張，沒少就停（不重複亂點）。"""
-        xs = self._my_table()
+        want = list(faces) if faces is not None else None
         for _ in range(8):
-            if not xs:
+            table = self._my_table()
+            if want is None:
+                pick = table[0] if table else None
+            else:
+                pick = next((t for t in table if t[1] is not None and t[1] in want), None)
+            if pick is None:
                 return
             self.g.move(*NEUTRAL)
             time.sleep(0.1)
-            self.g.click(xs[0] + 27, 350, hover=0.05)
+            self.g.click(pick[0] + 27, 350, hover=0.05)
             time.sleep(0.5)
             after = self._my_table()
-            if len(after) >= len(xs):
+            if len(after) >= len(table):
                 self.log(f"  !! 收回失敗（桌上仍有 {len(after)} 張），不再重試")
                 self.jr.write("note", what="retract_failed", left=len(after))
                 return
-            xs = after
+            if want is not None:
+                want.remove(pick[1])
 
     def do_change(self, st, me, foe, res, want_slot: int):
         alive = [r["slot"] for r in res]
@@ -386,18 +394,22 @@ class Bot:
             self.log(f"  移動點數不足以到達目標 → 收回移動牌；停留回血={cur:.2f} 換角={best_alt and (round(best_alt[0], 2), best_alt[1]['chara']['name'])}")
             self.jr.write("decision", phase="move_retract", predicted=pred, stay=cur,
                           change=best_alt and {"score": best_alt[0], "slot": best_alt[1]["slot"]})
-            self.retract()
-            self._last_move["mine"] = 0
             if best_alt and best_alt[0] > cur + 1.0:
+                self.retract()                   # 換角：全部收回
                 self._last_move = None
                 self.do_change(st, me, foe, res, best_alt[1]["slot"])
                 return
+            # 停留：只收回移動牌，技能的條件牌留在桌上（移動階段技能照樣發動）
+            mv_faces = [tuple(c["down"] if fl else c["up"]) for c, fl in ch.get("move_plays", [])]
+            self.retract(mv_faces if mv_faces else None)
+            self._last_move["mine"] = 0
             self.g.click(*MOVE_BTNS["stay"])
             time.sleep(0.3)
         self.shot("pre_ok_move")
         self.g.click(*OK_BTN)
 
-    FOE_MOVES_FILE = Path(__file__).resolve().parent / "foe_moves.json"
+    # v2：舊的 foe_moves.json 是在前進 / 後退按鈕弄反時記的（反推的對手位移是錯的），不再使用
+    FOE_MOVES_FILE = Path(__file__).resolve().parent / "foe_moves_v2.json"
 
     def _load_foe_moves(self) -> dict:
         import json

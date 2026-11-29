@@ -74,6 +74,9 @@ def summary(run: Path):
     mode = sess[0].get("mode") if sess else "?"
     print(f"紀錄：{run}")
     print(f"模式：{mode}　時間：{_hm(t0)} – {_hm(t1)}（{(t1 - t0) / 60:.1f} 分鐘）　事件：{dict(kinds)}")
+    if sess and sess[0].get("version"):
+        v = sess[0]["version"]
+        print(f"版本：{v.get('version')}（{v.get('commit')}，{v.get('date')}{'，含未提交的修改' if v.get('dirty') else ''}）")
     if sess and sess[0].get("deck"):
         print(f"隊伍：{sess[0].get('deck')} {sess[0].get('party')}　開始時行動力 {sess[0].get('ap')}")
 

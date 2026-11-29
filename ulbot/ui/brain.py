@@ -155,10 +155,52 @@ def hand_value(cards, me) -> float:
     return 0.5 * max(vals) + 0.5 * sum(vals) / 3 + 0.12 * min(mv, 3)
 
 
+# 留牌價值：主要看牌面「大小 × 種類」，技能條件只算一小部分（下回合會補牌，未必缺這張）。
+TYPE_KEEP = {SWD: 0.8, ARW: 0.8, DEF: 0.55, MOVE: 0.6}      # 移動：額度內（3 點）的大牌值得留，超出的小牌打折
+SPC_KEEP_FEAT, SPC_KEEP_NONE = 0.55, 0.12      # 特殊牌：角色有需要特殊牌的技能才有價值
+FEAT_KEEP = 0.35                                 # 技能條件的邊際價值只算 35%
+DUP_KEEP = 0.3                                   # 同類點數已經超過一個階段用得到的上限：重複的牌打折
+
+
+def _feat_value(cards, me) -> float:
+    vals = []
+    for d in (1, 2, 3):
+        v = 0.0
+        for f in me["feats"]:
+            if f["phase"] and d in f["dists"] and _feat_ok(f, d, cards):
+                v += (feat_bonus(f, 3) / 3.0) * (1.0 if f["phase"] == "attack" else 0.7)
+        vals.append(v)
+    return 0.5 * max(vals) + 0.5 * sum(vals) / 3
+
+
+def _uses_spc(me) -> bool:
+    return any("4" in str(f.get("cond") or "") or "E" in str(f.get("cond") or "").split(":")[-1] for f in me["feats"])
+
+
 def keep_values(cards, me) -> dict[int, float]:
-    """每張牌的邊際價值（拿掉它之後手牌價值掉多少）。key = id(card)。"""
-    base = hand_value(cards, me)
-    return {id(c): max(0.0, base - hand_value([x for x in cards if x is not c], me)) for c in cards}
+    """每張牌留到之後回合的價值。key = id(card)。
+
+    = 牌面價值（最好的那一面）+ 技能條件的邊際價值 × FEAT_KEEP。
+    牌面價值：同種類的牌由大到小排，先佔一個階段用得到的點數額度（攻防 9、移動 3）的部分算全額，
+    超出額度的部分打 DUP_KEEP 折 —— 所以大牌優先留、重複的小牌優先丟。
+    """
+    spc_kf = SPC_KEEP_FEAT if _uses_spc(me) else SPC_KEEP_NONE
+    face_val = {id(c): 0.0 for c in cards}
+    for t in (SWD, ARW, DEF, MOVE, SPC):
+        kf = spc_kf if t == SPC else TYPE_KEEP.get(t, 0.1)
+        cap = 3 if t == MOVE else POINT_CAP
+        tv = sorted(((max((v for _, (tt, v) in _faces(c) if tt == t), default=0), c) for c in cards),
+                    key=lambda x: -x[0])
+        used = 0
+        for v, c in tv:
+            if v <= 0:
+                continue
+            full = min(v, max(0, cap - used))
+            used += v
+            face_val[id(c)] = max(face_val[id(c)], kf * (full + DUP_KEEP * (v - full)) / 3.0)
+    feat_all = _feat_value(cards, me)
+    return {id(c): face_val[id(c)] + FEAT_KEEP * max(0.0, feat_all - _feat_value([x for x in cards if x is not c], me))
+            for c in cards}
 
 
 def _draw_credit(n_hand: int, n_played: int) -> float:
@@ -199,7 +241,9 @@ def choose_battle(state: dict, me: dict, phase: str, last_phase: bool, foe_pts: 
                 continue
             if not last_phase:      # 這回合還有另一個攻防階段：別把之後要用的牌出掉
                 cost += max((v for _, (t, v) in _faces(c) if t in other), default=0) / 3.0
-            cost += (FUTURE if phase == "attack" else FUTURE_DEF) * keep.get(id(c), 0.2)   # 之後回合的邊際價值
+            used_face = next((f for fl, f in _faces(c) if fl == o[0]), None)
+            fut = FUTURE_DEF if (phase == "defense" and used_face and used_face[0] in valid) else FUTURE
+            cost += fut * keep.get(id(c), 0.2)   # 之後回合的邊際價值（防守時真的拿來擋的盾牌再打折；純丟牌照常）
         score -= cost
         score += _draw_credit(n_hand, sum(1 for o in combo if o))   # 丟到 5 張以下，下回合可多抽
         if score > best["score"]:

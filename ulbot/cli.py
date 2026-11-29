@@ -6,6 +6,7 @@
     ulbot stop         停止目前的解任務（會解除輸入鎖定）
     ulbot status       是否正在執行、紀錄檔位置與最後幾行
     ulbot record       只記錄不操作：你自己玩的時候在背景記下每次畫面變化的完整遊戲狀態（-f 前景）
+    ulbot version      版本（套件版本、git commit、是否有未提交的修改；執行中的程序是用哪個版本啟動的）
     ulbot log          分析紀錄：最近一次（或指定的）執行的任務、決策、核對、錯誤摘要
                        ulbot log --list 列出所有紀錄；ulbot log <資料夾> --events state,check 輸出原始事件
 
@@ -59,6 +60,50 @@ def _quest_ap() -> dict[int, int]:
 
 def _iso(t: str) -> float:
     return datetime.fromisoformat(t.replace("Z", "+00:00")).timestamp()
+
+
+def version_info() -> dict:
+    """套件版本 + git 狀態（commit、日期、是否有未提交的修改）。"""
+    try:
+        from importlib.metadata import version as _v
+        pkg = _v("ul-agent")
+    except Exception:  # noqa: BLE001
+        pkg = "?"
+    info = {"version": pkg, "commit": None, "date": None, "dirty": None, "subject": None}
+    try:
+        g = lambda *a: subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True, timeout=5).stdout.strip()
+        info["commit"] = g("rev-parse", "--short", "HEAD") or None
+        info["date"] = g("log", "-1", "--format=%ad", "--date=format:%Y-%m-%d %H:%M") or None
+        info["subject"] = g("log", "-1", "--format=%s") or None
+        info["dirty"] = bool(g("status", "--porcelain", "--untracked-files=no"))
+    except Exception:  # noqa: BLE001
+        pass
+    return info
+
+
+def version_str(info: dict | None = None) -> str:
+    i = info or version_info()
+    s = f"ulbot {i['version']}"
+    if i.get("commit"):
+        s += f"（{i['commit']}，{i['date']}" + ("，含未提交的修改" if i.get("dirty") else "") + "）"
+    return s
+
+
+def cmd_version():
+    i = version_info()
+    print(version_str(i))
+    if i.get("subject"):
+        print(f"最新提交：{i['subject']}")
+    pid = _running()
+    if pid:
+        try:
+            started = PIDFILE.read_text().split(None, 2)[2].strip()
+        except (OSError, IndexError):
+            started = "?"
+        print(f"執行中的程序（pid {pid}）啟動時的版本：{started}")
+        if started != version_str(i):
+            print("　→ 和目前的程式不同，要套用新版請 ulbot stop 再 ulbot start")
+    return 0
 
 
 def _alive(pid: int) -> bool:
@@ -271,13 +316,14 @@ def cmd_start(foreground: bool, mode: str = "start"):
 
 def _run(out: Path, mode: str = "start") -> int:
     out.mkdir(parents=True, exist_ok=True)
-    PIDFILE.write_text(f"{os.getpid()} {out}\n")
+    vinfo = version_info()
+    PIDFILE.write_text(f"{os.getpid()} {out} {version_str(vinfo)}\n")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))      # ulbot stop → 走 finally 解除鎖定
     if mode == "record":
         rec = None
         try:
             rec = Recorder(out)
-            rec.jr.write("session", event="start", mode="record")
+            rec.jr.write("session", event="start", mode="record", version=vinfo)
             rec.log("ulbot record：只記錄、不操作遊戲")
             rec.loop()
             return 0
@@ -297,7 +343,8 @@ def _run(out: Path, mode: str = "start") -> int:
         qs = runner.quest_state() or {}
         runner.log(f"ulbot start（隊伍 {qs.get('deck')}：{runner.bot.party and [c['name'] for c in runner.bot.party if c]}）")
         runner.bot.jr.write("session", event="start", mode="start", deck=qs.get("deck"), party=qs.get("party"),
-                            ap=qs.get("ap"))
+                            ap=qs.get("ap"), version=vinfo)
+        runner.log(version_str(vinfo))
         runner.loop()
         return 0
     except KeyboardInterrupt:
@@ -360,7 +407,7 @@ def cmd_status():
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="ulbot", description="Unlight: Revive 自動解任務")
-    sub = ap.add_subparsers(dest="cmd", required=True, metavar="{start,stop,status,record,log}")
+    sub = ap.add_subparsers(dest="cmd", required=True, metavar="{start,stop,status,record,log,version}")
     s = sub.add_parser("start", help="開始解任務，直到沒有可解的任務")
     s.add_argument("-f", "--foreground", action="store_true", help="在前景執行（Ctrl+C 停止）")
     sub.add_parser("stop", help="停止目前的解任務")
@@ -371,12 +418,15 @@ def main(argv=None):
     lg.add_argument("run", nargs="?", help="紀錄資料夾（runs/ 底下的名稱或完整路徑）")
     lg.add_argument("--list", action="store_true", help="列出所有紀錄")
     lg.add_argument("--events", help="輸出原始事件（JSON 一行一筆），可用逗號篩選種類，例如 state,check；all = 全部")
+    sub.add_parser("version", help="版本資訊")
     r = sub.add_parser("_run")                                 # 內部用：背景程序的進入點
     r.add_argument("out")
     r.add_argument("mode", nargs="?", default="start")
     a = ap.parse_args(argv)
     if a.cmd == "start":
         return cmd_start(a.foreground)
+    if a.cmd == "version":
+        return cmd_version()
     if a.cmd == "record":
         return cmd_start(a.foreground, "record")
     if a.cmd == "log":
