@@ -116,6 +116,27 @@ def card_id(card: dict) -> tuple[int, bool] | None:
     return None
 
 
+@lru_cache(maxsize=1)
+def _same_faces() -> dict:
+    """ActionCard id → 兩面完全相同的所有 id（遊戲牌庫裡同樣的牌有好幾張）。"""
+    groups: dict = {}
+    for r in sorted(db.table("ActionCards").values(), key=lambda r: r.id):
+        groups.setdefault((r.u_type, r.u_value, r.b_type, r.b_value, r.event_no or 0), []).append(r.id)
+    return {i: g for g in groups.values() for i in g}
+
+
+def _distinct(ids: list[int], used: set) -> list[int]:
+    """card_id() 對面值相同的牌都回傳同一個 id；同一局裡重複的 id 會被引擎當成同一張牌（點數重複計算），
+    所以把重複的換成另一張面值相同的牌。"""
+    out = []
+    for cid in ids:
+        if cid in used:
+            cid = next((x for x in _same_faces().get(cid, []) if x not in used), cid)
+        used.add(cid)
+        out.append(cid)
+    return out
+
+
 def _deal(duel, e, ids):
     from ..engine.card import ActionCard
     out = []
@@ -133,6 +154,11 @@ def simulate_phase(my_id: int, foe_id: int, dist: int, i_attack: bool,
     """my_plays / foe_plays：[(ActionCard id, u 面朝上?)]。回傳 bp 與 HP 變化期望值。"""
     my_max = db.get("CharaCards", my_id).hp
     foe_max = db.get("CharaCards", foe_id).hp
+    used: set = set()
+    ids = _distinct([c for c, _ in my_plays] + list(my_rest), used)
+    my_plays = [(i, u) for i, (_, u) in zip(ids, my_plays)]
+    my_rest = ids[len(my_plays):]
+    foe_plays = [(i, u) for i, (_, u) in zip(_distinct([c for c, _ in foe_plays], used), foe_plays)]
     res = {"my_dhp": 0.0, "foe_dhp": 0.0, "bp": None, "feats": set(), "kill": 0.0, "dead": 0.0, "n": 0}
     for s in range(samples):
         d = MultiDuel([my_id], [foe_id], seed=seed + s,
