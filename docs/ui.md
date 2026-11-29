@@ -138,3 +138,14 @@
 - 漸層框在每次截圖前隱藏（截圖約慢 0.04 秒），不影響畫面辨識。
 - 結束時（含 Ctrl+C、kill、當掉）自動恢復：CDP 連線關閉時 Chromium 重設忽略狀態；漸層框 45 秒沒心跳自己移除。
 - `ULBOT_NOLOCK=1` 不鎖定；`.venv/bin/python -m ulbot.ui.cdp lock 30` 可單獨試用 30 秒。
+
+## ulbot 指令（2026-11-29）
+
+`pip install -e .` 後（已連結到 ~/.local/bin/ulbot）：
+
+- `ulbot start [-f]`：依任務清單順序逐一開打，直到沒有可解的任務（清單空、搜索中、行動力不足）。預設在背景執行。
+- `ulbot stop`：停止（解除輸入鎖定）。`ulbot status`：狀態與最近紀錄。
+- `ulbot record [-f]`：只記錄不操作，使用者自己玩時記下每次畫面變化的完整狀態。
+- `ulbot log [資料夾] [--list] [--events 種類,...]`：分析紀錄。
+- 每次執行寫 `runs/<時間>/log.txt`（給人看）與 `game.jsonl`（結構化事件：session、quest、map、state、decision、action、check、note）。
+- 收回移動牌改點牌的上緣（y=350）並確認桌上牌數減少；原本點中間會按到旋轉鈕，造成牌一直翻面。

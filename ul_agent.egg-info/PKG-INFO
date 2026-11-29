@@ -1,0 +1,11 @@
+Metadata-Version: 2.4
+Name: ul-agent
+Version: 0.1.0
+Summary: Unlight: Revive quest bot
+Requires-Python: >=3.10
+License-File: LICENSE
+Requires-Dist: numpy
+Requires-Dist: opencv-python
+Requires-Dist: pillow
+Requires-Dist: websocket-client
+Dynamic: license-file

@@ -36,6 +36,14 @@ class Bot:
         self.out = out
         self.party = [B.chara(i) for i in party]
         self.logf = open(out / "log.txt", "a")
+        from ..journal import Journal
+        self.jr = Journal(out / "game.jsonl")          # 結構化紀錄（ulbot log 分析用）
+        _click = self.g.click
+
+        def click(x, y, *a, **k):
+            self.jr.write("action", x=x, y=y, by=sys._getframe(1).f_code.co_name)
+            return _click(x, y, *a, **k)
+        self.g.click = click
         self.k = 0
         self.prefer_rewards = True
         self._id_cache = {}
@@ -235,13 +243,34 @@ class Bot:
                         best = cand
         return best[2] if best else None
 
+    def _my_table(self):
+        """桌上我方的牌（直接讀遊戲資料；讀不到才用畫面辨識）。回傳 [x 左緣...]。"""
+        if self.gs is not None:
+            try:
+                r = self.gs.read()
+                if r is not None:
+                    return [k["x"] for k in r["my_table"]]
+            except Exception:  # noqa: BLE001
+                pass
+        return [c["x"] for c in (P.read_row(self.shot(), 338) or [])]
+
     def retract(self):
+        """把桌上的牌收回手上。點牌的上緣（y=350）：牌的正中間 hover 時會出現旋轉鈕，點到會變成翻面。
+        每點一次確認桌上真的少了一張，沒少就停（不重複亂點）。"""
+        xs = self._my_table()
         for _ in range(8):
-            row = P.read_row(self.shot(), 338)
-            if not row:
+            if not xs:
                 return
-            self.g.click(row[0]["x"] + 27, 378)
-            time.sleep(0.45)
+            self.g.move(*NEUTRAL)
+            time.sleep(0.1)
+            self.g.click(xs[0] + 27, 350, hover=0.05)
+            time.sleep(0.5)
+            after = self._my_table()
+            if len(after) >= len(xs):
+                self.log(f"  !! 收回失敗（桌上仍有 {len(after)} 張），不再重試")
+                self.jr.write("note", what="retract_failed", left=len(after))
+                return
+            xs = after
 
     def do_change(self, st, me, foe, res, want_slot: int):
         alive = [r["slot"] for r in res]
@@ -265,6 +294,7 @@ class Bot:
                         vals[r["slot"]] += 50.0          # 測試用：ULBOT_PREFER 強制換上
             best = max(vals, key=lambda k: vals[k])
             self.log(f"  change dialog: 實際距離={d} 各角色價值={ {k: round(v, 2) for k, v in vals.items()} }")
+            self.jr.write("decision", phase="change_dialog", dist=d, values=vals, want=want_slot)
             if best == "stay" and (st.get("my_hp") or 0) > 3:
                 self.g.click(575, 108)           # 依實際距離，原角色比較好 → 關掉視窗不換
                 self.log("  change dialog: 不換（關閉視窗）")
@@ -304,6 +334,13 @@ class Bot:
         for o in plan["moves"] + plan["changes"]:
             self.log(f"    {o['kind']} {o.get('target', o.get('name'))}: {o['score']:.2f} {o.get('dir', '')} {o['feats']}")
         ch = plan["choice"]
+        self.jr.write("decision", phase="move", turn=st["turn"], dist=st["dist"], me=me.get("id"),
+                      foe=foe and foe.get("id"),
+                      options=[{k: o.get(k) for k in ("kind", "target", "dir", "slot", "name", "score", "mp", "feats")}
+                               | {"plays": [(c, fl) for c, fl in o.get("plays", [])],
+                                  "detail": {k: v for k, v in (o.get("detail") or {}).items() if k != "feats"}}
+                               for o in plan["moves"] + plan["changes"]],
+                      choice={k: ch.get(k) for k in ("kind", "target", "dir", "slot", "name", "score")} if ch else None)
         emergency = B.want_change(st)
         if ch is None or (emergency is not None and ch["kind"] != "change"):
             if emergency is not None:
@@ -341,6 +378,8 @@ class Bot:
                    for r in res if r["chara"]]
             best_alt = max(alt, key=lambda x: x[0]) if alt else None
             self.log(f"  移動點數不足以到達目標 → 收回移動牌；停留回血={cur:.2f} 換角={best_alt and (round(best_alt[0], 2), best_alt[1]['chara']['name'])}")
+            self.jr.write("decision", phase="move_retract", predicted=pred, stay=cur,
+                          change=best_alt and {"score": best_alt[0], "slot": best_alt[1]["slot"]})
             self.retract()
             self._last_move["mine"] = 0
             if best_alt and best_alt[0] > cur + 1.0:
@@ -399,6 +438,10 @@ class Bot:
             self.log(f"  foe cards {[c['up'] for c in st['foe_cards']]} atk {foe_pts}")
         ctx = self.sim_ctx(st, me)
         r = B.choose_battle(st, me, phase, last, foe_pts, ctx)
+        self.jr.write("decision", phase=phase, turn=st["turn"], dist=st["dist"], seg=st["seg"], me=me.get("id"),
+                      foe=ctx and ctx.get("foe_id"), foe_cards=st.get("foe_cards"), foe_pts=foe_pts,
+                      hand=st["hand"], plays=r["plays"], feats=r["feats"], pts=r["pts"], exact=r.get("exact"),
+                      errors=(ctx or {}).get("errors"))
         self.log(f"  {phase}: pts={r['pts']} feats={r['feats']} n={len(r['plays'])} "
                  f"engine={r.get('exact')}" + (f" errors={ctx['errors'][:1]}" if ctx and ctx.get("errors") else ""))
         for c, fl in r["plays"]:
@@ -426,6 +469,8 @@ class Bot:
         else:
             ok = pts["me"] == mine
         self.log(msg + ("" if ok else "  !! 不一致"))
+        self.jr.write("check", phase=phase, screen=pts, sim=list(bp), ok=ok, feats=r.get("feats"),
+                      plays=r.get("plays"))
 
     def walk_map_data(self) -> bool:
         """用遊戲資料選路（任務格子、相連關係、目前位置都直接讀）。成功走了一步回傳 True；資料不足回傳 False。"""
@@ -442,6 +487,7 @@ class Bot:
         desc = {k: ("m" if v["monster"] else "") + ("+" if v["treasure"] else "") for k, v in sorted(p["nodes"].items())}
         self.log(f"map(data): quest={qi['quest_id']} land={qi['land']} cleared={qi['cleared']} pos={p['pos']} "
                  f"nodes={desc} path={p['path']} next={p['next']}")
+        self.jr.write("map", quest=qi["quest_id"], land=qi["land"], pos=p["pos"], path=p["path"], next=p["next"])
         if not p["next"]:
             return False
         self.g.click(*p["next"])
@@ -500,11 +546,27 @@ class Bot:
         done = None
         idle = 0
         map_seen = 0
+        in_quest, gone = False, 0
         while time.time() - t0 < limit:
             im = self.g.screenshot()
             st = self.read(im)
             if st is None:
                 idle += 1
+                # 任務結束但沒看到 QUEST CLEAR（例如全滅、放棄）：回到任務清單且沒有進行中的任務
+                qi = None
+                if self.gs is not None:
+                    try:
+                        qi = self.gs.quest_info()
+                    except Exception:  # noqa: BLE001
+                        qi = None
+                if qi and qi.get("quest_id"):
+                    in_quest, gone = True, 0
+                elif qi and qi.get("active") and in_quest:
+                    gone += 1
+                    if gone >= 4:
+                        self.log("任務已結束（沒有看到 QUEST CLEAR）")
+                        self.jr.write("quest", event="end", result="ended")
+                        return "ended"
                 if idle % 5 == 1:
                     self.k += 1
                     cv2.imwrite(str(self.out / f"{self.k:04d}_nonbattle.png"), im)
@@ -528,7 +590,8 @@ class Bot:
                     time.sleep(1.5)
                     if P.find_buttons(im, "quest_clear", (200, 290, 560, 380), thr=0.8):
                         self.log("QUEST CLEAR → 結束")
-                        return
+                        self.jr.write("quest", event="end", result="clear")
+                        return "clear"
                 elif not oks and Q.is_quest_map(im):
                     map_seen += 1
                     if map_seen >= 3:                      # 地圖穩定後才選路
@@ -548,6 +611,8 @@ class Bot:
             if not st["ok"]:
                 continue
             self.log(self.fmt(st))
+            self.jr.write("state", turn=st["turn"], phase=st["phase"], seg=st["seg"], dist=st["dist"],
+                          my_hp=st.get("my_hp"), foe_hp=st.get("foe_hp"), res_hp=st.get("res_hp"), gs=st.get("gs"))
             try:
                 if st["phase"] == "move":
                     self.do_move(st)
@@ -555,11 +620,14 @@ class Bot:
                     self.do_battle(st, st["phase"])
             except Exception as e:  # noqa: BLE001
                 self.log(f"  !! error {type(e).__name__}: {e}")
+                self.jr.write("note", what="error", error=f"{type(e).__name__}: {e}", phase=st["phase"])
                 self.g.click(*OK_BTN)
             self.log("  OK")
             done = key
             time.sleep(1.0)
         self.log("time limit")
+        self.jr.write("quest", event="end", result="timeout")
+        return "timeout"
 
 
 if __name__ == "__main__":

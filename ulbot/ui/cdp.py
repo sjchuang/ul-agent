@@ -4,8 +4,8 @@
 頁面視窗（viewport）即 760x680 的遊戲畫面 = 基準座標，不需換算。
 
 鎖定模式（lock）：執行期間擋住使用者對遊戲的滑鼠 / 鍵盤 / 滾輪輸入（CDP Input.setIgnoreInputEvents），
-只在機器人自己移動或點擊的瞬間放行；畫面外圍顯示一圈流動的漸層框表示「控制中」。
-- 漸層框在截圖前會暫時隱藏，不影響畫面辨識。
+只在機器人自己移動或點擊的瞬間放行；畫面外圍顯示一圈固定（不閃、不動）的漸層細框表示「控制中」。
+- 漸層框只佔最外圈 3 像素、標籤在上緣正中央，都會被截進截圖，但畫面辨識沒有用到這些位置。
 - 機器人結束（或當掉、連線中斷）時輸入會自動恢復：CDP 連線關閉時 Chromium 會重設忽略狀態；
   漸層框有心跳檢查，超過 LOCK_TIMEOUT 秒沒有收到機器人的呼叫就自己移除。
 """
@@ -31,20 +31,13 @@ _OVERLAY_JS = r"""
   const st = document.createElement('style');
   st.id = 'ulbot-lock-style';
   st.textContent = `
-    @property --ulbot-a { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
-    @keyframes ulbot-spin { to { --ulbot-a: 360deg; } }
-    @keyframes ulbot-breathe { 0%,100% { opacity: .75; } 50% { opacity: 1; } }
     #ulbot-lock { position: fixed; inset: 0; z-index: 2147483647; pointer-events: none;
-      border: 5px solid transparent; box-sizing: border-box;
-      border-image: conic-gradient(from var(--ulbot-a), #7c4dff, #00e5ff, #69f0ae, #00e5ff, #7c4dff) 1;
-      box-shadow: inset 0 0 22px rgba(124, 77, 255, .55);
-      animation: ulbot-spin 3s linear infinite, ulbot-breathe 2.4s ease-in-out infinite;
-      transition: opacity .08s; }
-    #ulbot-lock.ulbot-hide { opacity: 0 !important; animation-play-state: paused; transition: none; }
+      border: 3px solid transparent; box-sizing: border-box;
+      border-image: linear-gradient(135deg, #7c4dff, #00e5ff 50%, #7c4dff) 1; }
     #ulbot-lock-tag { position: absolute; top: 0; left: 50%; transform: translateX(-50%);
-      padding: 2px 10px 3px; border-radius: 0 0 8px 8px; font: 600 11px/1.3 -apple-system, sans-serif;
-      color: #fff; background: linear-gradient(90deg, #7c4dff, #00b8d4); letter-spacing: .04em;
-      white-space: nowrap; }`;
+      padding: 1px 10px 2px; border-radius: 0 0 8px 8px; font: 600 11px/1.3 -apple-system, sans-serif;
+      color: #fff; background: linear-gradient(90deg, #7c4dff, #00b8d4); white-space: nowrap; }
+`;
   const el = document.createElement('div');
   el.id = 'ulbot-lock';
   el.innerHTML = '<div id="ulbot-lock-tag">ulbot 控制中・輸入已鎖定</div>';
@@ -62,12 +55,7 @@ _OVERLAY_JS = r"""
 _REMOVE_JS = """(() => { const e = document.getElementById('ulbot-lock'), s = document.getElementById('ulbot-lock-style');
   e && e.remove(); s && s.remove(); window.__ulbotTimer && clearInterval(window.__ulbotTimer); return 1; })()"""
 
-# 隱藏漸層框，等到畫面真的重繪（requestAnimationFrame 兩次；視窗在背景時 rAF 可能停，最多等 80ms）
-_HIDE_JS = """new Promise(r => { const e = document.getElementById('ulbot-lock'); if (!e) return r(0);
-  e.classList.add('ulbot-hide'); let n = 0; const f = () => (++n >= 2 ? r(1) : requestAnimationFrame(f));
-  requestAnimationFrame(f); setTimeout(() => r(2), 80); })"""
-_SHOW_JS = """(() => { window.__ulbotBeat = Date.now(); const e = document.getElementById('ulbot-lock');
-  e && e.classList.remove('ulbot-hide'); return 1; })()"""
+_BEAT_JS = "window.__ulbotBeat = Date.now(); 1"
 
 
 class Game:
@@ -108,15 +96,14 @@ class Game:
             self.call("Input.setIgnoreInputEvents", ignore=not on)
 
     def screenshot(self) -> np.ndarray:
-        """BGR，760x680（若裝置像素比 > 1 會縮回基準尺寸）。鎖定時先隱藏漸層框。"""
+        """BGR，760x680（若裝置像素比 > 1 會縮回基準尺寸）。
+
+        鎖定時漸層框會一起被截進去（只佔最外圈 3 像素，不影響辨識），這裡順便送心跳。
+        """
         if self.locked:
-            self._js(_HIDE_JS, wait=True)
-        try:
-            r = self.call("Page.captureScreenshot", format="png",
-                          clip={"x": 0, "y": 0, "width": 760, "height": 680, "scale": 1})
-        finally:
-            if self.locked:
-                self._js(_SHOW_JS)
+            self._js(_BEAT_JS)
+        r = self.call("Page.captureScreenshot", format="png",
+                      clip={"x": 0, "y": 0, "width": 760, "height": 680, "scale": 1})
         im = cv2.imdecode(np.frombuffer(base64.b64decode(r["data"]), np.uint8), cv2.IMREAD_COLOR)
         if im.shape[:2] != (680, 760):
             im = cv2.resize(im, (760, 680), interpolation=cv2.INTER_AREA)

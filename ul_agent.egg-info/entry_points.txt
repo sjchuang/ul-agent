@@ -1,0 +1,2 @@
+[console_scripts]
+ulbot = ulbot.cli:main

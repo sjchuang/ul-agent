@@ -1,0 +1,395 @@
+"""ulbot 指令。
+
+    ulbot start        在背景開始解任務：依任務清單順序逐一開打，直到沒有可解的任務
+                       （清單空了、剩下的都還在搜索中、或行動力不夠）為止
+    ulbot start -f     同上，但在前景執行（直接看到紀錄，Ctrl+C 停止）
+    ulbot stop         停止目前的解任務（會解除輸入鎖定）
+    ulbot status       是否正在執行、紀錄檔位置與最後幾行
+    ulbot record       只記錄不操作：你自己玩的時候在背景記下每次畫面變化的完整遊戲狀態（-f 前景）
+    ulbot log          分析紀錄：最近一次（或指定的）執行的任務、決策、核對、錯誤摘要
+                       ulbot log --list 列出所有紀錄；ulbot log <資料夾> --events state,check 輸出原始事件
+
+每次執行（start / record）都會在 runs/<時間>/ 寫：log.txt（給人看）、game.jsonl（結構化事件，給分析用）。
+
+前提：遊戲以 --remote-debugging-port=9222 啟動，停在任務地圖畫面，並已選好要用的隊伍。
+只會按它認得的按鈕：任務清單的列（依遊戲資料確認有這個任務）、任務詳情的開始鈕（確認出現後才按）、
+搜索完成的通知（依遊戲資料確認是這個視窗）。其他視窗一律不碰。
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+RUNS = ROOT / "runs"
+PIDFILE = RUNS / "ulbot.pid"
+QUEST_LIMIT = 2400          # 單一任務最多幾秒，超過就整個停下（避免卡住時一直耗下去）
+
+_QUEST_JS = r"""(() => {
+  const q = game.scene.getScene('Quest');
+  if (!q || !q.quest) return 'null';
+  const vis = o => !!(o && o.scene && o.visible && o.active);
+  const pos = o => vis(o) ? {x: Math.round(o.x), y: Math.round(o.y), inp: !!(o.input && o.input.enabled)} : null;
+  const deck = (q.deck || []).find(d => d.deck_id === q.deck_now) || null;
+  return JSON.stringify({
+    active: game.scene.isActive('Quest'),
+    current: q.quest.current_quest_id,
+    ap: q.player_ap ? q.player_ap.ap : null,
+    rows: (q.quest_list || []).map(r => ({y: Math.round(r.y), data: r.quest_list_data, name: r.list_name && r.list_name.text})),
+    page: q.quest_list_page, pages: q.quest_list_page_max,
+    start: pos(q.quest_start_btn),
+    found: pos(q.quest_found_ok_btn),
+    party: deck ? deck.chara_card_id.filter(x => x) : [],
+    deck: q.deck_name ? q.deck_name.text : null,
+  });
+})()"""
+
+
+def _quest_ap() -> dict[int, int]:
+    rows = json.loads((ROOT / "data" / "revive" / "Quests.json").read_text(encoding="utf-8"))
+    return {r["id"]: int(r.get("ap") or 0) for r in rows}
+
+
+def _iso(t: str) -> float:
+    return datetime.fromisoformat(t.replace("Z", "+00:00")).timestamp()
+
+
+def _alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def _running() -> int | None:
+    try:
+        pid = int(PIDFILE.read_text().split()[0])
+    except (OSError, ValueError, IndexError):
+        return None
+    return pid if _alive(pid) else None
+
+
+class Runner:
+    def __init__(self, out: Path):
+        from .ui import bot as BOT
+        from .ui import gamestate as G
+        self.out = out
+        self.gs = G.GameState()
+        info = self.quest_state()
+        if info is None:
+            raise SystemExit("讀不到任務畫面：請先把遊戲停在任務地圖畫面")
+        self.bot = BOT.Bot(out, info["party"] or [])
+        self.ap_of = _quest_ap()
+
+    def log(self, msg: str):
+        self.bot.log(msg)
+
+    def quest_state(self) -> dict | None:
+        v = self.gs._eval(_QUEST_JS)
+        return json.loads(v) if v and v != "null" else None
+
+    def wait_state(self, cond, timeout: float = 15.0, step: float = 0.5):
+        end = time.time() + timeout
+        while time.time() < end:
+            st = self.quest_state()
+            if st and cond(st):
+                return st
+            time.sleep(step)
+        return None
+
+    def pick(self, st: dict):
+        """回傳 (要開的列, 原因說明)。只挑：已搜索完成、行動力足夠的任務，依清單順序。"""
+        now = time.time()
+        searching, short = [], []
+        for i, r in enumerate(st["rows"]):
+            d = r.get("data") or {}
+            qid = d.get("quest_id")
+            if qid is None or (d.get("quest_find") and _iso(d["quest_find"]) > now):
+                searching.append(i)
+                continue
+            need = self.ap_of.get(qid, 0)
+            if st["ap"] is not None and need > st["ap"]:
+                short.append(f"{r.get('name')}（需要 {need}）")
+                continue
+            return i, r
+        why = []
+        if not st["rows"]:
+            why.append("任務清單是空的")
+        if searching:
+            why.append(f"{len(searching)} 個還在搜索中")
+        if short:
+            why.append(f"行動力 {st['ap']} 不夠：{'、'.join(short)}")
+        if (st.get("pages") or 1) > 1:
+            why.append(f"注意：清單有 {st['pages']} 頁，只看了目前這頁")
+        return None, "；".join(why) or "沒有可解的任務"
+
+    def start_row(self, i: int, row: dict) -> bool:
+        """點清單的列 → 等開始鈕出現（確認認得）→ 點開始 → 等任務真的開始。"""
+        self.bot.g.click(580, row["y"])
+        st = self.wait_state(lambda s: s["start"] is not None and s["start"]["inp"], timeout=6)
+        if not st:
+            self.log(f"!! 點了「{row.get('name')}」但沒有出現開始鈕，停止（不亂按）")
+            return False
+        self.bot.g.click(st["start"]["x"], st["start"]["y"])
+        st = self.wait_state(lambda s: s["current"] is not None, timeout=15)
+        if not st:
+            self.log("!! 按了開始但任務沒有開始，停止")
+            return False
+        self.log(f"開始任務：{row.get('name')}（quest {st['current']}，行動力剩 {st['ap']}）")
+        self.bot.jr.write("quest", event="start", quest_id=st["current"], name=row.get("name"), ap=st["ap"])
+        return True
+
+    def loop(self):
+        done = 0
+        while True:
+            st = self.quest_state()
+            if st is None:
+                time.sleep(2)
+                st = self.quest_state()
+                if st is None:
+                    self.log("!! 不在任務畫面，停止")
+                    break
+            if st["found"] and st["found"]["inp"]:          # 搜索完成的通知（遊戲資料確認是這個視窗）
+                self.bot.g.click(st["found"]["x"], st["found"]["y"])
+                self.log("搜索完成通知 → OK")
+                time.sleep(1.5)
+                continue
+            if st["current"] is None:
+                if not st["active"]:
+                    time.sleep(2)
+                    continue
+                i, row = self.pick(st)
+                if i is None:
+                    self.log(f"沒有可解的任務了：{row}")
+                    self.bot.jr.write("note", what="no_quest", reason=row)
+                    break
+                if not self.start_row(i, row):
+                    break
+            else:
+                self.log(f"接續進行中的任務（quest {st['current']}）")
+                self.bot.jr.write("quest", event="resume", quest_id=st["current"], ap=st["ap"])
+            r = self.bot.run(QUEST_LIMIT)
+            if r == "clear":
+                done += 1
+            elif r == "timeout":
+                self.log(f"!! 任務超過 {QUEST_LIMIT} 秒，停止")
+                break
+            # 等回到任務清單（結算畫面、彈窗都已處理）
+            self.wait_state(lambda s: s["active"] and s["current"] is None, timeout=30, step=1.0)
+            time.sleep(2)
+        self.log(f"結束：這次完成 {done} 個任務")
+        return done
+
+
+class Recorder:
+    """只記錄不操作：不點擊、不鎖定輸入。每次畫面上的遊戲狀態有變化就寫一筆 state。"""
+
+    def __init__(self, out: Path):
+        from .journal import Journal
+        from .ui import gamestate as G
+        self.gs = G.GameState()
+        self.out = out
+        self.jr = Journal(out / "game.jsonl")
+        self.logf = open(out / "log.txt", "a", encoding="utf-8")
+
+    def log(self, msg: str):
+        line = f"{time.strftime('%H:%M:%S')} {msg}"
+        print(line, flush=True)
+        self.logf.write(line + "\n")
+        self.logf.flush()
+
+    def loop(self, step: float = 0.4):
+        last_key, last_q, n = None, None, 0
+        while True:
+            try:
+                st = self.gs.read()
+                qi = self.gs.quest_info()
+            except Exception as e:  # noqa: BLE001  遊戲重整、場景切換中
+                time.sleep(1.0)
+                try:
+                    self.gs = type(self.gs)()
+                except Exception:  # noqa: BLE001
+                    self.log(f"!! 連不上遊戲：{e}")
+                    time.sleep(3.0)
+                continue
+            qkey = qi and (qi.get("quest_id"), qi.get("land"), len(qi.get("cleared") or []), tuple(qi.get("hp") or []))
+            if qkey != last_q:
+                self.jr.write("quest_state", **(qi or {}))
+                if qi and qi.get("quest_id") and (not last_q or last_q[0] != qi.get("quest_id")):
+                    self.log(f"任務 {qi.get('quest_id')}")
+                last_q = qkey
+            if st:
+                f = lambda cs: [(c["up"], c["down"], c.get("event")) for c in cs]
+                key = json.dumps([st.get("turn"), st.get("phase"), st.get("dist"), f(st["hand"]), f(st["my_table"]),
+                                  f(st["foe_table"]), st.get("foe_backs"), st.get("pts"),
+                                  [(c["id"], c["hp"], c["state"]) for c in st["me"] + st["foe"] if c],
+                                  st.get("traps")], ensure_ascii=False, default=str)
+                if key != last_key:
+                    n += 1
+                    self.jr.write("state", turn=st.get("turn"), phase=st.get("phase"), dist=st.get("dist"), gs=st)
+                    if n % 20 == 1:
+                        self.log(f"已記錄 {n} 筆狀態（T{st.get('turn')} {st.get('phase')}）")
+                    last_key = key
+            time.sleep(step)
+
+
+def cmd_start(foreground: bool, mode: str = "start"):
+    pid = _running()
+    if pid:
+        print(f"已經在執行中（pid {pid}）。要停止請用 ulbot stop")
+        return 1
+    RUNS.mkdir(exist_ok=True)
+    out = RUNS / (datetime.now().strftime("%Y%m%d-%H%M%S") + ("-rec" if mode == "record" else ""))
+    if not foreground:
+        out.mkdir(parents=True, exist_ok=True)
+        with open(out / "stdout.txt", "ab") as f:
+            p = subprocess.Popen([sys.executable, "-m", "ulbot.cli", "_run", str(out), mode], cwd=str(ROOT),
+                                 stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                 start_new_session=True)
+        for _ in range(20):                       # 等子程序寫好 pid 檔，或提早失敗
+            time.sleep(0.5)
+            if _running() == p.pid or p.poll() is not None:
+                break
+        if p.poll() is not None:
+            print("啟動失敗：")
+            print((out / "stdout.txt").read_text(errors="replace")[-1500:])
+            return 1
+        print(f"已在背景開始{'記錄（不操作遊戲）' if mode == 'record' else '解任務'}（pid {p.pid}）")
+        print(f"紀錄：{out / 'log.txt'}")
+        print("停止：ulbot stop　　查看：ulbot status　　分析：ulbot log")
+        return 0
+    return _run(out, mode)
+
+
+def _run(out: Path, mode: str = "start") -> int:
+    out.mkdir(parents=True, exist_ok=True)
+    PIDFILE.write_text(f"{os.getpid()} {out}\n")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))      # ulbot stop → 走 finally 解除鎖定
+    if mode == "record":
+        rec = None
+        try:
+            rec = Recorder(out)
+            rec.jr.write("session", event="start", mode="record")
+            rec.log("ulbot record：只記錄、不操作遊戲")
+            rec.loop()
+            return 0
+        except KeyboardInterrupt:
+            return 0
+        finally:
+            if rec is not None:
+                rec.jr.write("session", event="end", mode="record")
+                rec.log("停止記錄")
+                rec.jr.close()
+            _drop_pid()
+    runner = None
+    try:
+        runner = Runner(out)
+        if os.environ.get("ULBOT_NOLOCK") != "1":
+            runner.bot.g.lock(True)
+        qs = runner.quest_state() or {}
+        runner.log(f"ulbot start（隊伍 {qs.get('deck')}：{runner.bot.party and [c['name'] for c in runner.bot.party if c]}）")
+        runner.bot.jr.write("session", event="start", mode="start", deck=qs.get("deck"), party=qs.get("party"),
+                            ap=qs.get("ap"))
+        runner.loop()
+        return 0
+    except KeyboardInterrupt:
+        return 0
+    finally:
+        if runner is not None:
+            try:
+                runner.log("停止")
+                runner.bot.jr.write("session", event="end", mode="start")
+            except Exception:  # noqa: BLE001
+                pass
+            runner.bot.g.close()
+        _drop_pid()
+
+
+def _drop_pid():
+    try:
+        if PIDFILE.read_text().split()[0] == str(os.getpid()):
+            PIDFILE.unlink()
+    except (OSError, IndexError):
+        pass
+
+
+def cmd_stop():
+    pid = _running()
+    if not pid:
+        print("目前沒有在執行")
+        PIDFILE.unlink(missing_ok=True)
+        return 0
+    os.kill(pid, signal.SIGTERM)
+    for _ in range(30):
+        time.sleep(0.3)
+        if not _alive(pid):
+            print(f"已停止（pid {pid}）")
+            return 0
+    os.kill(pid, signal.SIGKILL)
+    print(f"已強制停止（pid {pid}）。輸入會在連線中斷後自動恢復，漸層框最晚 45 秒內消失")
+    return 0
+
+
+def cmd_status():
+    pid = _running()
+    try:
+        out = Path(PIDFILE.read_text().split()[1]) if pid else None
+    except (OSError, IndexError):
+        out = None
+    if not pid:
+        print("目前沒有在執行")
+        logs = sorted(RUNS.glob("2*/log.txt")) if RUNS.exists() else []
+        out = logs[-1].parent if logs else None
+        if out:
+            print(f"上一次的紀錄：{out / 'log.txt'}")
+    else:
+        print(f"執行中（pid {pid}），紀錄：{out / 'log.txt' if out else '?'}")
+    if out and (out / "log.txt").exists():
+        lines = (out / "log.txt").read_text(errors="replace").splitlines()
+        print("\n".join(lines[-12:]))
+    return 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="ulbot", description="Unlight: Revive 自動解任務")
+    sub = ap.add_subparsers(dest="cmd", required=True, metavar="{start,stop,status,record,log}")
+    s = sub.add_parser("start", help="開始解任務，直到沒有可解的任務")
+    s.add_argument("-f", "--foreground", action="store_true", help="在前景執行（Ctrl+C 停止）")
+    sub.add_parser("stop", help="停止目前的解任務")
+    sub.add_parser("status", help="查看執行狀態與最近的紀錄")
+    rc = sub.add_parser("record", help="只記錄不操作（你自己玩時記下完整遊戲狀態）")
+    rc.add_argument("-f", "--foreground", action="store_true", help="在前景執行（Ctrl+C 停止）")
+    lg = sub.add_parser("log", help="分析紀錄（預設最近一次）")
+    lg.add_argument("run", nargs="?", help="紀錄資料夾（runs/ 底下的名稱或完整路徑）")
+    lg.add_argument("--list", action="store_true", help="列出所有紀錄")
+    lg.add_argument("--events", help="輸出原始事件（JSON 一行一筆），可用逗號篩選種類，例如 state,check；all = 全部")
+    r = sub.add_parser("_run")                                 # 內部用：背景程序的進入點
+    r.add_argument("out")
+    r.add_argument("mode", nargs="?", default="start")
+    a = ap.parse_args(argv)
+    if a.cmd == "start":
+        return cmd_start(a.foreground)
+    if a.cmd == "record":
+        return cmd_start(a.foreground, "record")
+    if a.cmd == "log":
+        from .logview import main as logmain
+        return logmain(a.run, a.list, a.events)
+    if a.cmd == "stop":
+        return cmd_stop()
+    if a.cmd == "status":
+        return cmd_status()
+    if a.cmd == "_run":
+        return _run(Path(a.out), a.mode)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
