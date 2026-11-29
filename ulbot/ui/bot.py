@@ -567,6 +567,14 @@ if __name__ == "__main__":
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     bot = Bot(out, [int(x) for x in sys.argv[3].split(",")])
-    if len(sys.argv) > 4:
-        bot.start_quest(int(sys.argv[4]))
-    bot.run(float(sys.argv[2]))
+    import os
+    import signal
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))      # kill 時也走 finally 解除鎖定
+    if os.environ.get("ULBOT_NOLOCK") != "1":                    # ULBOT_NOLOCK=1：不鎖定使用者輸入
+        bot.g.lock(True)
+    try:
+        if len(sys.argv) > 4:
+            bot.start_quest(int(sys.argv[4]))
+        bot.run(float(sys.argv[2]))
+    finally:
+        bot.g.close()
