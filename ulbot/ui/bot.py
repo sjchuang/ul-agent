@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import collections
 import sys
 import time
 from pathlib import Path
@@ -53,6 +54,7 @@ class Bot:
         self.roster = {}          # 角色名稱 → 辨識到的 chara_card_id
         self.foe_moves = self._load_foe_moves()   # 對手名稱 → [(蓋牌張數, 位移)]，跨任務累積
         self._last_move = None
+        self._foe_atk = None             # 對手上一次攻擊：{foe, turn, type}
         self.pos = None
 
     def log(self, s):
@@ -345,16 +347,19 @@ class Bot:
         # 2-3. 各角色 × 各距離的價值 → 換角或移動
         g0 = st.get("gs") or {}
         foe_n0 = (g0.get("foe_backs") or 0) + len(g0.get("foe_table") or [])      # 對手已經先蓋好的牌
-        pref = M.foe_pref_distance(foe, me)
         fkey = foe["name"] if foe else "?"
         hist = self.foe_moves.get(fkey, [])
-        plan = M.plan_move(st, me, foe, res, foe_n=foe_n0, foe_pref=pref, hist=hist)
-        self.log(f"    對手已蓋 {foe_n0} 張，偏好距離 {pref}，過去移動 {hist[-4:]} → 預估對手位移 {plan['foe_shift']:+d}")
+        la = self._foe_atk
+        last_atk = la["type"] if la and foe and la["foe"] == foe.get("id") and la["turn"] == st["turn"] - 1 else None
+        plan = M.plan_move(st, me, foe, res, foe_n=foe_n0, last_atk=last_atk)
+        self.log(f"    對手已蓋 {foe_n0} 張，上回合攻擊 {last_atk or '?'} → 停留時最後距離機率 {plan['stay_probs']}")
         for o in plan["moves"] + plan["changes"]:
-            self.log(f"    {o['kind']} {o.get('target', o.get('name'))}: {o['score']:.2f} {o.get('dir', '')} {o['feats']}")
+            dt = o.get("detail") or {}
+            self.log(f"    {o['kind']} {o.get('target', o.get('name'))}: {o['score']:.2f} {o.get('dir', '')} mp={o.get('mp')} "
+                     f"{o['feats']} 距離機率 {dt.get('probs')} 預期受傷 {dt.get('threat', 0):.1f} 倒下 {dt.get('dead', 0):.2f}")
         ch = plan["choice"]
         self.jr.write("decision", phase="move", turn=st["turn"], dist=st["dist"], me=me.get("id"),
-                      foe=foe and foe.get("id"),
+                      foe=foe and foe.get("id"), foe_n=foe_n0, last_atk=last_atk, hist=hist,
                       options=[{k: o.get(k) for k in ("kind", "target", "dir", "slot", "name", "score", "mp", "feats")}
                                | {"plays": [(c, fl) for c, fl in o.get("plays", [])],
                                   "detail": {k: v for k, v in (o.get("detail") or {}).items() if k != "feats"}}
@@ -394,7 +399,7 @@ class Bot:
             if same >= 3:
                 break
         d = st["dist"] or 2
-        pred = M.predict_distance(d, ch["dir"], ch["mp"], n, pref, hist)
+        pred = M.likely_distance(d, ch["dir"], ch["mp"], n, last_atk)
         if n > 0 and pred != ch["target"] and ch["dir"] != "stay":
             # 對手又多蓋了牌：先試著從手上補移動牌（同方向）來抵銷，補不到才收回
             played = {id(c) for c, _ in ch["plays"]}
@@ -404,9 +409,9 @@ class Bot:
                 if id(c) in played:
                     continue
                 extra.append((c, flip, v))
-                if M.predict_distance(d, ch["dir"], ch["mp"] + sum(x[2] for x in extra), n, pref, hist) == ch["target"]:
+                if M.likely_distance(d, ch["dir"], ch["mp"] + sum(x[2] for x in extra), n, last_atk) == ch["target"]:
                     break
-            if extra and M.predict_distance(d, ch["dir"], ch["mp"] + sum(x[2] for x in extra), n, pref, hist) == ch["target"]:
+            if extra and M.likely_distance(d, ch["dir"], ch["mp"] + sum(x[2] for x in extra), n, last_atk) == ch["target"]:
                 for c, flip, v in extra:
                     self.play(c, flip)
                 ch["mp"] += sum(x[2] for x in extra)
@@ -414,7 +419,7 @@ class Bot:
                 self.log(f"  對手多蓋了牌 → 補移動牌 {[(c['down'] if fl else c['up']) for c, fl, _ in extra]}，移動點數 {ch['mp']}")
                 self.jr.write("decision", phase="move_add", added=[(c, fl) for c, fl, _ in extra], mp=ch["mp"], foe_n=n)
                 pred = ch["target"]
-        self.log(f"  對手蓋牌 {n} 張，偏好距離 {pref}，過去移動 {hist[-4:]} → 預估最後距離 {pred}")
+        self.log(f"  對手蓋牌 {n} 張，上回合攻擊 {last_atk or '?'} → 預估最後距離 {pred}")
         mine = {"forward": -ch["mp"], "back": ch["mp"]}.get(ch["dir"], 0)
         self._last_move = {"d": d, "mine": mine, "n": n, "foe": fkey}
         if n > 0 and pred != ch["target"] and ch["dir"] != "stay":
@@ -487,6 +492,11 @@ class Bot:
                 foe_pts = shown                  # 畫面上對手的攻擊合計（含技能、狀態、武器）
             self.log(f"  foe cards {[c['up'] for c in st['foe_cards']]} atk {foe_pts}")
         ctx = self.sim_ctx(st, me)
+        if phase == "defense" and ctx:
+            # 下回合預測對手移動用：CPU 會把這類牌全部丟出，留在手上的牌偏另一類
+            kinds = collections.Counter(c["up"][0] for c in st["foe_cards"] if c["up"][0] in ("SWD", "ARW"))
+            if kinds:
+                self._foe_atk = {"foe": ctx["foe_id"], "turn": st["turn"], "type": kinds.most_common(1)[0][0]}
         r = B.choose_battle(st, me, phase, last, foe_pts, ctx)
         self.jr.write("decision", phase=phase, turn=st["turn"], dist=st["dist"], seg=st["seg"], me=me.get("id"),
                       foe=ctx and ctx.get("foe_id"), foe_cards=st.get("foe_cards"), foe_pts=foe_pts,
