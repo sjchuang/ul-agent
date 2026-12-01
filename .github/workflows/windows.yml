@@ -36,6 +36,7 @@ jobs:
         shell: pwsh
         env:
           PYTHONPATH: ${{ github.workspace }}
+          PYTHONUTF8: "1"
         run: python packaging/windows/test_stop.py
 
       - uses: actions/upload-artifact@v4
