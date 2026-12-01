@@ -501,8 +501,8 @@ def cmd_selftest() -> int:
     n["feat_conditions"] = len(db.feat_conditions())
     n["quests"] = len(_quest_ap())
     print("資料表：" + "，".join(f"{k} {v}" for k, v in n.items()))
-    if FROZEN and WINDOWS and not sys.flags.utf8_mode:
-        print("沒有開啟 UTF-8 模式")
+    if sys.stdout is not None and (sys.stdout.encoding or "").lower().replace("-", "") != "utf8":
+        print(f"輸出編碼不是 UTF-8：{sys.stdout.encoding}".encode("ascii", "replace").decode())
         return 1
     if ported.LOAD_ERRORS:
         print(f"技能批次載入失敗：{ported.LOAD_ERRORS}")

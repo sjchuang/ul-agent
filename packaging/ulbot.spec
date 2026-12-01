@@ -47,9 +47,9 @@ a = Analysis(
 pyz = PYZ(a.pure)
 
 if sys.platform == "win32":
-    utf8 = [("X utf8_mode=1", None, "OPTION")]          # 檔案與輸出一律 UTF-8（不受系統語系影響）
-    gui = EXE(pyz, a.scripts, utf8, exclude_binaries=True, name="ulbot", console=False)
-    cli = EXE(pyz, a.scripts, utf8, exclude_binaries=True, name="ulbot-cli", console=True)
+    # 輸出編碼在 ulbot_app.py 設成 UTF-8；檔案讀寫都有指定 encoding
+    gui = EXE(pyz, a.scripts, [], exclude_binaries=True, name="ulbot", console=False)
+    cli = EXE(pyz, a.scripts, [], exclude_binaries=True, name="ulbot-cli", console=True)
     coll = COLLECT(gui, cli, a.binaries, a.datas, name="ulbot")
 else:
     exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="ulbot", console=False,
