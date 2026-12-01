@@ -1,13 +1,16 @@
 name: Install script test
 
 # 照使用者的方式（從公開網址 irm | iex）在 Windows 上跑 install.ps1，安裝最新 release 並確認能執行。
+# 推 v* 標籤時：等「Windows installer」把安裝檔與 SHA256SUMS.txt 都附上 release 之後才跑。
 on:
   workflow_dispatch:
-  release:
-    types: [published]
+  workflow_run:
+    workflows: ["Windows installer"]
+    types: [completed]
 
 jobs:
   windows:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v'))
     runs-on: windows-latest
     strategy:
       fail-fast: false
