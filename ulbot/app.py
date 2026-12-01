@@ -8,6 +8,7 @@ from __future__ import annotations
 import contextlib
 import io
 import threading
+import time
 import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, scrolledtext, ttk
@@ -17,17 +18,22 @@ from .paths import RUNS, WINDOWS, open_folder
 
 POLL_MS = 1000
 LOG_LINES = 400
+LOG_TAIL_BYTES = 256 * 1024          # 紀錄框只讀檔尾這麼多（log.txt 會越寫越大）
+GAME_POLL_S = 2.0
+
+
+def _set(widget, **kw):
+    """只在值真的不同時才設定。macOS 上每秒重設按鈕狀態，會把正在按下的那一下取消掉（按了沒反應）。"""
+    changed = {k: v for k, v in kw.items() if str(widget.cget(k)) != str(v)}
+    if changed:
+        widget.config(**changed)
 
 
 def _current_run() -> tuple[int | None, Path | None]:
     """(執行中的 pid, 紀錄資料夾)。沒在執行時回傳最近一次的紀錄。"""
     pid = cli._running()
-    out = None
-    if pid:
-        try:
-            out = Path(cli.PIDFILE.read_text(encoding="utf-8").split()[1])
-        except (OSError, IndexError):
-            out = None
+    info = cli._pidinfo() if pid else None
+    out = info[1] if info else None
     if out is None and RUNS.exists():
         logs = sorted(RUNS.glob("2*/log.txt"))
         out = logs[-1].parent if logs else None
@@ -71,7 +77,15 @@ class App:
                   foreground="gray").pack(side="right")
 
         root.protocol("WM_DELETE_WINDOW", self.on_close)
+        self.game_ok = False
+        threading.Thread(target=self._poll_game, daemon=True).start()
         self.tick()
+
+    def _poll_game(self):
+        """遊戲連線檢查在背景執行緒做：遊戲忙的時候 HTTP 可能要等上一秒，放在畫面執行緒會讓視窗卡住、點擊漏掉。"""
+        while True:
+            self.game_ok = cli._game_reachable()
+            time.sleep(GAME_POLL_S)
 
     def tick(self):
         self.refresh()
@@ -120,20 +134,22 @@ class App:
     # ── 畫面更新 ──────────────────────────────────────────
     def refresh(self):
         pid, out = _current_run()
-        if pid:
+        if self.busy:
+            _set(self.status, text="… 處理中", foreground="gray")
+        elif pid:
             mode = "記錄中（不操作）" if out and out.name.endswith("-rec") else "解任務中"
-            self.status.config(text=f"● {mode}（pid {pid}）", foreground="#1a7f37")
+            _set(self.status, text=f"● {mode}（pid {pid}）", foreground="#1a7f37")
         else:
-            self.status.config(text="○ 目前沒有在執行", foreground="")
-        ok = cli._game_reachable()
-        self.game.config(text="遊戲：已連線" if ok else "遊戲：未偵測到（port 9222）",
-                         foreground="#1a7f37" if ok else "#b35900")
+            _set(self.status, text="○ 目前沒有在執行", foreground="")
+        ok = self.game_ok
+        _set(self.game, text="遊戲：已連線" if ok else "遊戲：未偵測到（port 9222）",
+             foreground="#1a7f37" if ok else "#b35900")
         idle = not self.busy
         state = lambda on: "normal" if on else "disabled"
-        self.btn_start.config(state=state(idle and not pid))
-        self.btn_rec.config(state=state(idle and not pid))
-        self.btn_stop.config(state=state(idle and bool(pid)))
-        self.where.config(text=(f"{'這次' if pid else '上一次'}的紀錄：{out / 'log.txt'}" if out else f"紀錄資料夾：{RUNS}"))
+        _set(self.btn_start, state=state(idle and not pid))
+        _set(self.btn_rec, state=state(idle and not pid))
+        _set(self.btn_stop, state=state(idle and bool(pid)))
+        _set(self.where, text=(f"{'這次' if pid else '上一次'}的紀錄：{out / 'log.txt'}" if out else f"紀錄資料夾：{RUNS}"))
         self._show_log(out)
 
     def _show_log(self, out: Path | None):
@@ -148,7 +164,15 @@ class App:
         self._shown = key
         text = ""
         if st:
-            text = "\n".join(f.read_text(encoding="utf-8", errors="replace").splitlines()[-LOG_LINES:]) + "\n"
+            try:
+                with open(f, "rb") as fh:
+                    start = max(0, st.st_size - LOG_TAIL_BYTES)
+                    fh.seek(start)
+                    data = fh.read().decode("utf-8", errors="replace")
+                lines = data.splitlines()[1 if start else 0:]          # 從中間開始讀時，第一行是半行
+                text = "\n".join(lines[-LOG_LINES:]) + "\n"
+            except OSError:
+                text = ""
         at_end = self.log.yview()[1] >= 0.999
         self.log.config(state="normal")
         self.log.delete("1.0", "end")

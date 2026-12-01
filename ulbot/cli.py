@@ -105,10 +105,8 @@ def cmd_version():
         print(f"最新提交：{i['subject']}")
     pid = _running()
     if pid:
-        try:
-            started = PIDFILE.read_text(encoding="utf-8").split(None, 2)[2].strip()
-        except (OSError, IndexError):
-            started = "?"
+        info = _pidinfo()
+        started = (info and info[2]) or "?"
         print(f"執行中的程序（pid {pid}）啟動時的版本：{started}")
         if started != version_str(i):
             print("　→ 和目前的程式不同，要套用新版請 ulbot restart")
@@ -160,12 +158,27 @@ def _watch_stopfile():
     threading.Thread(target=watch, daemon=True).start()
 
 
-def _running() -> int | None:
+def _pidinfo() -> tuple[int, Path | None, str] | None:
+    """讀 PIDFILE：(pid, 紀錄資料夾, 啟動時的版本)。
+
+    格式是 pid<TAB>資料夾<TAB>版本；路徑可能有空白（例如 ~/Library/Application Support），不能用空白切。
+    也讀得懂舊版用空白分隔的格式（版本字串固定以「ulbot 」開頭）。"""
     try:
-        pid = int(PIDFILE.read_text(encoding="utf-8").split()[0])
-    except (OSError, ValueError, IndexError):
+        text = PIDFILE.read_text(encoding="utf-8").rstrip("\n")
+        if "\t" in text:
+            pid, out, ver = (text.split("\t", 2) + ["", ""])[:3]
+        else:
+            pid, _, rest = text.partition(" ")
+            out, sep, ver = rest.partition(" ulbot ")
+            ver = (sep.strip() + " " + ver).strip() if sep else ""
+        return int(pid), (Path(out) if out else None), ver
+    except (OSError, ValueError):
         return None
-    return pid if _alive(pid) else None
+
+
+def _running() -> int | None:
+    info = _pidinfo()
+    return info[0] if info and _alive(info[0]) else None
 
 
 class Runner:
@@ -377,7 +390,7 @@ def cmd_start(foreground: bool, mode: str = "start"):
 def _run(out: Path, mode: str = "start") -> int:
     out.mkdir(parents=True, exist_ok=True)
     vinfo = version_info()
-    PIDFILE.write_text(f"{os.getpid()} {out} {version_str(vinfo)}\n", encoding="utf-8")
+    PIDFILE.write_text(f"{os.getpid()}\t{out}\t{version_str(vinfo)}\n", encoding="utf-8")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))      # ulbot stop → 走 finally 解除鎖定
     if WINDOWS:
         _watch_stopfile()
@@ -423,11 +436,9 @@ def _run(out: Path, mode: str = "start") -> int:
 
 
 def _drop_pid():
-    try:
-        if PIDFILE.read_text(encoding="utf-8").split()[0] == str(os.getpid()):
-            PIDFILE.unlink()
-    except (OSError, IndexError):
-        pass
+    info = _pidinfo()
+    if info and info[0] == os.getpid():
+        PIDFILE.unlink(missing_ok=True)
 
 
 def cmd_stop():
@@ -455,11 +466,9 @@ def cmd_restart(foreground: bool):
     pid = _running()
     mode = "start"
     if pid:
-        try:
-            out = PIDFILE.read_text(encoding="utf-8").split()[1]
-            mode = "record" if out.endswith("-rec") else "start"
-        except (OSError, IndexError):
-            pass
+        info = _pidinfo()
+        if info and info[1] and info[1].name.endswith("-rec"):
+            mode = "record"
         cmd_stop()
         for _ in range(20):                      # 等舊程序清掉 pid 檔、釋放連線
             if _running() is None:
@@ -474,10 +483,8 @@ def cmd_restart(foreground: bool):
 
 def cmd_status():
     pid = _running()
-    try:
-        out = Path(PIDFILE.read_text(encoding="utf-8").split()[1]) if pid else None
-    except (OSError, IndexError):
-        out = None
+    info = _pidinfo() if pid else None
+    out = info[1] if info else None
     if not pid:
         print("目前沒有在執行")
         logs = sorted(RUNS.glob("2*/log.txt")) if RUNS.exists() else []
