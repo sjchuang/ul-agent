@@ -4,10 +4,10 @@ ulbot — Unlight: Revive 自動解任務
   把 ulbot.app 拖到「應用程式」(Applications) 資料夾。
 
 第一次打開
-  app 沒有經過 Apple 公證，第一次直接雙擊會被擋下。請擇一：
-  - 在「應用程式」裡對 ulbot.app 按右鍵 →「打開」→ 再按「打開」；或
-  - 系統設定 → 隱私權與安全性 → 最下方「仍要打開」。
-  之後就能正常雙擊開啟。
+  app 沒有經過 Apple 公證，第一次雙擊會被擋下（「無法驗證⋯⋯」）。請擇一：
+  - 按「完成」關掉提示 → 系統設定 → 隱私權與安全性 → 最下方「仍要打開」→ 輸入密碼確認；或
+  - 終端機執行一次：xattr -dr com.apple.quarantine /Applications/ulbot.app
+  之後就能正常雙擊開啟。（macOS 15 起，右鍵 →「打開」已不能略過這個檢查。）
 
 使用前
   1. Steam 裡 Unlight: Revive 的啟動選項加上：--remote-debugging-port=9222

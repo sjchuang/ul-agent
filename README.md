@@ -33,7 +33,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 [Releases](https://github.com/sjchuang/ul-agent/releases) 有打包好的安裝檔，不用另外裝 Python：
 
 - macOS 15 以上：Apple Silicon 用 `ulbot-<版本>-macos-arm64.dmg`，Intel 用 `ulbot-<版本>-macos-x86_64.dmg`。
-  打開 dmg 把 ulbot.app 拖到「應用程式」，第一次開啟用右鍵 →「打開」（app 未經公證）。
+  打開 dmg 把 ulbot.app 拖到「應用程式」。app 未經公證，第一次開啟被擋時到 系統設定 → 隱私權與安全性 →「仍要打開」，
+  或在終端機執行 `xattr -dr com.apple.quarantine /Applications/ulbot.app`。
 - Windows（64 位元）：`ulbot-<版本>-windows-x64-setup.exe`。SmartScreen 擋下時按「其他資訊」→「仍要執行」（未簽章）。
 
 視窗裡可以開始 / 停止解任務、只記錄，並即時看紀錄。紀錄存在
