@@ -135,7 +135,7 @@ def sample_turn(k: int, foe_n: int, seed: int = 0, last_atk: str | None = None, 
 
 
 def main(argv=None):
-    root = Path(__file__).resolve().parents[2] / "runs"
+    from ..paths import RUNS as root
     args = list(sys.argv[1:] if argv is None else argv)
     runs = [Path(a) for a in args] or sorted(p.parent for p in root.glob("*/game.jsonl"))
     data = build(runs)

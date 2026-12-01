@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 from .journal import read
+from .paths import RUNS
 
 
 def _face(c, flip):
@@ -139,7 +140,7 @@ def main(argv=None):
     exact = "--exact" in argv
     runs = [Path(a) for a in argv if not a.startswith("--")]
     if not runs:
-        runs = sorted(p.parent for p in (Path(__file__).resolve().parents[1] / "runs").glob("*/game.jsonl"))
+        runs = sorted(p.parent for p in (RUNS).glob("*/game.jsonl"))
     if "--move" in argv:
         return main_move(runs)
     n = diff = 0

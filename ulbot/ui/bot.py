@@ -19,6 +19,7 @@ from . import movebrain as M
 from . import gamestate as G
 from .cdp import Game
 from ..data import ARW, SWD
+from ..paths import user_file
 
 OK_BTN = (568, 630)
 # 遊戲 MovePhaseA 的按鈕：select_back (296,259) 是左邊的箭頭、select_front (464,259) 是右邊（2026-11-29 從遊戲資料確認；先前左右弄反）
@@ -446,7 +447,7 @@ class Bot:
         self.g.click(*OK_BTN)
 
     # v2：舊的 foe_moves.json 是在前進 / 後退按鈕弄反時記的（反推的對手位移是錯的），不再使用
-    FOE_MOVES_FILE = Path(__file__).resolve().parent / "foe_moves_v2.json"
+    FOE_MOVES_FILE = user_file(Path(__file__).resolve().parent / "foe_moves_v2.json")
 
     def _load_foe_moves(self) -> dict:
         import json

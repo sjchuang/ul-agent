@@ -1,0 +1,14 @@
+"""macOS app 的入口。
+
+沒有參數（從 Finder 打開）→ 視窗介面；有參數 → 當成 ulbot 指令（背景程序 `_run` 就是這樣啟動的）。
+從終端機也能用：/Applications/ulbot.app/Contents/MacOS/ulbot status
+"""
+import sys
+
+if __name__ == "__main__":
+    args = [a for a in sys.argv[1:] if not a.startswith("-psn_")]   # 舊版 Finder 會帶 -psn_ 參數
+    if args:
+        from ulbot.cli import main
+        sys.exit(main(args))
+    from ulbot.app import main
+    main()

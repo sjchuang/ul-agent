@@ -9,8 +9,7 @@ from pathlib import Path
 
 from .journal import read
 
-ROOT = Path(__file__).resolve().parents[1]
-RUNS = ROOT / "runs"
+from .paths import RUNS
 
 
 def _runs() -> list[Path]:

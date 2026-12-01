@@ -28,6 +28,14 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 沒有放進版本庫的東西：`reference/fonts/`（遊戲字型，名稱比對的備援才用到）、
 `reference/live_frames/` 與 `reference/Recordings/`（截圖與錄影）、`runs/`（每次執行的紀錄）。
 
+### macOS app
+
+[Releases](https://github.com/sjchuang/ul-agent/releases) 有打包好的 `ulbot-<版本>-macos-arm64.dmg`（Apple Silicon），
+不用另外裝 Python。打開 dmg 把 ulbot.app 拖到「應用程式」，第一次開啟用右鍵 →「打開」（app 未經公證）。
+視窗裡可以開始 / 停止解任務、只記錄，並即時看紀錄；紀錄存在 `~/Library/Application Support/ul-agent/runs/`。
+
+自己打包：`packaging/macos/build_dmg.sh`（需要 submodule 與 `.venv`），輸出在 `dist/`。
+
 ## 執行
 
 遊戲（Steam 版）啟動選項加上 `--remote-debugging-port=9222`，進到任務畫面後：

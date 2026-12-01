@@ -29,8 +29,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-RUNS = ROOT / "runs"
+from .paths import FROZEN, ROOT, RUNS, self_cmd
+
 PIDFILE = RUNS / "ulbot.pid"
 QUEST_LIMIT = 2400          # 單一任務最多幾秒，超過就整個停下（避免卡住時一直耗下去）
 
@@ -71,6 +71,12 @@ def version_info() -> dict:
     except Exception:  # noqa: BLE001
         pkg = "?"
     info = {"version": pkg, "commit": None, "date": None, "dirty": None, "subject": None}
+    if FROZEN:                                             # app 內沒有 git：用打包時寫下的版本資訊
+        try:
+            info.update(json.loads((ROOT / "build_info.json").read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            pass
+        return info
     try:
         g = lambda *a: subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True, timeout=5).stdout.strip()
         info["commit"] = g("rev-parse", "--short", "HEAD") or None
@@ -287,17 +293,29 @@ class Recorder:
             time.sleep(step)
 
 
+def _game_reachable() -> bool:
+    import urllib.request
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:9222/json/version", timeout=1.0):
+            return True
+    except OSError:
+        return False
+
+
 def cmd_start(foreground: bool, mode: str = "start"):
     pid = _running()
     if pid:
         print(f"已經在執行中（pid {pid}）。要停止請用 ulbot stop")
         return 1
-    RUNS.mkdir(exist_ok=True)
+    if not _game_reachable():
+        print("連不上遊戲：請確認遊戲以 --remote-debugging-port=9222 啟動（Steam 啟動選項）")
+        return 1
+    RUNS.mkdir(parents=True, exist_ok=True)
     out = RUNS / (datetime.now().strftime("%Y%m%d-%H%M%S") + ("-rec" if mode == "record" else ""))
     if not foreground:
         out.mkdir(parents=True, exist_ok=True)
         with open(out / "stdout.txt", "ab") as f:
-            p = subprocess.Popen([sys.executable, "-m", "ulbot.cli", "_run", str(out), mode], cwd=str(ROOT),
+            p = subprocess.Popen(self_cmd("_run", str(out), mode), cwd=str(RUNS if FROZEN else ROOT),
                                  stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                  start_new_session=True)
         for _ in range(20):                       # 等子程序寫好 pid 檔，或提早失敗
@@ -428,6 +446,25 @@ def cmd_status():
     return 0
 
 
+def cmd_selftest() -> int:
+    """打包後的檢查：所有模組與資料表都載得進來（不連線遊戲）。"""
+    from .engine import db, ported
+    from .ui import bot, questdata  # noqa: F401
+    db.use_revive(True)
+    n = {name: len(db.table(name)) for name in ("Feats", "CharaCards", "PassiveSkills")}
+    n["feat_conditions"] = len(db.feat_conditions())
+    n["quests"] = len(_quest_ap())
+    print("資料表：" + "，".join(f"{k} {v}" for k, v in n.items()))
+    if ported.LOAD_ERRORS:
+        print(f"技能批次載入失敗：{ported.LOAD_ERRORS}")
+        return 1
+    if not all(n.values()):
+        print("有資料表是空的")
+        return 1
+    print("ok")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="ulbot", description="Unlight: Revive 自動解任務")
     sub = ap.add_subparsers(dest="cmd", required=True, metavar="{start,stop,restart,status,record,log,version}")
@@ -444,6 +481,7 @@ def main(argv=None):
     lg.add_argument("--list", action="store_true", help="列出所有紀錄")
     lg.add_argument("--events", help="輸出原始事件（JSON 一行一筆），可用逗號篩選種類，例如 state,check；all = 全部")
     sub.add_parser("version", help="版本資訊")
+    sub.add_parser("_selftest")                                # 內部用：打包後檢查資料表都在
     r = sub.add_parser("_run")                                 # 內部用：背景程序的進入點
     r.add_argument("out")
     r.add_argument("mode", nargs="?", default="start")
@@ -463,6 +501,8 @@ def main(argv=None):
         return cmd_stop()
     if a.cmd == "status":
         return cmd_status()
+    if a.cmd == "_selftest":
+        return cmd_selftest()
     if a.cmd == "_run":
         return _run(Path(a.out), a.mode)
     return 1
