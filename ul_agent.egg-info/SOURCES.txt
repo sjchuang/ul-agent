@@ -40,6 +40,9 @@ ulbot/data.py
 ulbot/dice.py
 ulbot/feats.py
 ulbot/game.py
+ulbot/journal.py
+ulbot/logview.py
+ulbot/replay.py
 ulbot/solver.py
 ulbot/engine/__init__.py
 ulbot/engine/card.py
