@@ -25,13 +25,15 @@ import os
 import signal
 import subprocess
 import sys
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .paths import FROZEN, ROOT, RUNS, self_cmd
+from .paths import FROZEN, ROOT, RUNS, WINDOWS, self_cmd
 
 PIDFILE = RUNS / "ulbot.pid"
+STOPFILE = RUNS / "ulbot.stop"     # Windows 沒有 SIGTERM：ulbot stop 寫這個檔，背景程序看到就自己結束
 QUEST_LIMIT = 2400          # 單一任務最多幾秒，超過就整個停下（避免卡住時一直耗下去）
 
 _QUEST_JS = r"""(() => {
@@ -104,7 +106,7 @@ def cmd_version():
     pid = _running()
     if pid:
         try:
-            started = PIDFILE.read_text().split(None, 2)[2].strip()
+            started = PIDFILE.read_text(encoding="utf-8").split(None, 2)[2].strip()
         except (OSError, IndexError):
             started = "?"
         print(f"執行中的程序（pid {pid}）啟動時的版本：{started}")
@@ -114,6 +116,17 @@ def cmd_version():
 
 
 def _alive(pid: int) -> bool:
+    if WINDOWS:                    # Windows 的 os.kill(pid, 0) 會直接結束那個程序，不能拿來檢查
+        import ctypes
+        k = ctypes.windll.kernel32
+        h = k.OpenProcess(0x1000, False, pid)              # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        try:
+            code = ctypes.c_ulong()
+            return bool(k.GetExitCodeProcess(h, ctypes.byref(code))) and code.value == 259   # STILL_ACTIVE
+        finally:
+            k.CloseHandle(h)
     try:
         os.kill(pid, 0)
         return True
@@ -121,9 +134,35 @@ def _alive(pid: int) -> bool:
         return False
 
 
+def _detach() -> dict:
+    """背景程序和啟動它的終端機 / 視窗脫鉤（關掉視窗不會跟著結束）。"""
+    if WINDOWS:
+        return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW}
+    return {"start_new_session": True}
+
+
+def _watch_stopfile():
+    """Windows：ulbot stop 寫下 STOPFILE 時，在主執行緒丟 KeyboardInterrupt，走正常的結束流程（解除輸入鎖定）。"""
+    import _thread
+    import threading
+
+    def watch():
+        while True:
+            time.sleep(0.5)
+            try:
+                if int(STOPFILE.read_text(encoding="utf-8").split()[0]) == os.getpid():
+                    STOPFILE.unlink(missing_ok=True)
+                    _thread.interrupt_main()
+                    return
+            except (OSError, ValueError, IndexError):
+                pass
+
+    threading.Thread(target=watch, daemon=True).start()
+
+
 def _running() -> int | None:
     try:
-        pid = int(PIDFILE.read_text().split()[0])
+        pid = int(PIDFILE.read_text(encoding="utf-8").split()[0])
     except (OSError, ValueError, IndexError):
         return None
     return pid if _alive(pid) else None
@@ -317,15 +356,17 @@ def cmd_start(foreground: bool, mode: str = "start"):
         with open(out / "stdout.txt", "ab") as f:
             p = subprocess.Popen(self_cmd("_run", str(out), mode), cwd=str(RUNS if FROZEN else ROOT),
                                  stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                 start_new_session=True)
+                                 env={**os.environ, "PYTHONUTF8": "1"}, **_detach())
         for _ in range(20):                       # 等子程序寫好 pid 檔，或提早失敗
             time.sleep(0.5)
             if _running() == p.pid or p.poll() is not None:
                 break
         if p.poll() is not None:
             print("啟動失敗：")
-            print((out / "stdout.txt").read_text(errors="replace")[-1500:])
+            print((out / "stdout.txt").read_text(encoding="utf-8", errors="replace")[-1500:])
             return 1
+        # 呼叫端若繼續存在（視窗介面），子程序結束時要回收，不然會變殭屍、一直看起來還在執行
+        threading.Thread(target=p.wait, daemon=True).start()
         print(f"已在背景開始{'記錄（不操作遊戲）' if mode == 'record' else '解任務'}（pid {p.pid}）")
         print(f"紀錄：{out / 'log.txt'}")
         print("停止：ulbot stop　　查看：ulbot status　　分析：ulbot log")
@@ -336,8 +377,10 @@ def cmd_start(foreground: bool, mode: str = "start"):
 def _run(out: Path, mode: str = "start") -> int:
     out.mkdir(parents=True, exist_ok=True)
     vinfo = version_info()
-    PIDFILE.write_text(f"{os.getpid()} {out} {version_str(vinfo)}\n")
+    PIDFILE.write_text(f"{os.getpid()} {out} {version_str(vinfo)}\n", encoding="utf-8")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))      # ulbot stop → 走 finally 解除鎖定
+    if WINDOWS:
+        _watch_stopfile()
     if mode == "record":
         rec = None
         try:
@@ -381,7 +424,7 @@ def _run(out: Path, mode: str = "start") -> int:
 
 def _drop_pid():
     try:
-        if PIDFILE.read_text().split()[0] == str(os.getpid()):
+        if PIDFILE.read_text(encoding="utf-8").split()[0] == str(os.getpid()):
             PIDFILE.unlink()
     except (OSError, IndexError):
         pass
@@ -393,13 +436,16 @@ def cmd_stop():
         print("目前沒有在執行")
         PIDFILE.unlink(missing_ok=True)
         return 0
-    os.kill(pid, signal.SIGTERM)
-    for _ in range(30):
+    if WINDOWS:
+        STOPFILE.write_text(f"{pid}\n", encoding="utf-8")
+    else:
+        os.kill(pid, signal.SIGTERM)
+    for _ in range(40 if WINDOWS else 30):
         time.sleep(0.3)
         if not _alive(pid):
             print(f"已停止（pid {pid}）")
             return 0
-    os.kill(pid, signal.SIGKILL)
+    os.kill(pid, signal.SIGTERM if WINDOWS else signal.SIGKILL)   # Windows 的 SIGTERM = TerminateProcess
     print(f"已強制停止（pid {pid}）。輸入會在連線中斷後自動恢復，漸層框最晚 45 秒內消失")
     return 0
 
@@ -410,7 +456,7 @@ def cmd_restart(foreground: bool):
     mode = "start"
     if pid:
         try:
-            out = PIDFILE.read_text().split()[1]
+            out = PIDFILE.read_text(encoding="utf-8").split()[1]
             mode = "record" if out.endswith("-rec") else "start"
         except (OSError, IndexError):
             pass
@@ -429,7 +475,7 @@ def cmd_restart(foreground: bool):
 def cmd_status():
     pid = _running()
     try:
-        out = Path(PIDFILE.read_text().split()[1]) if pid else None
+        out = Path(PIDFILE.read_text(encoding="utf-8").split()[1]) if pid else None
     except (OSError, IndexError):
         out = None
     if not pid:
@@ -441,7 +487,7 @@ def cmd_status():
     else:
         print(f"執行中（pid {pid}），紀錄：{out / 'log.txt' if out else '?'}")
     if out and (out / "log.txt").exists():
-        lines = (out / "log.txt").read_text(errors="replace").splitlines()
+        lines = (out / "log.txt").read_text(encoding="utf-8", errors="replace").splitlines()
         print("\n".join(lines[-12:]))
     return 0
 
@@ -455,6 +501,9 @@ def cmd_selftest() -> int:
     n["feat_conditions"] = len(db.feat_conditions())
     n["quests"] = len(_quest_ap())
     print("資料表：" + "，".join(f"{k} {v}" for k, v in n.items()))
+    if FROZEN and WINDOWS and not sys.flags.utf8_mode:
+        print("沒有開啟 UTF-8 模式")
+        return 1
     if ported.LOAD_ERRORS:
         print(f"技能批次載入失敗：{ported.LOAD_ERRORS}")
         return 1

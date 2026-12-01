@@ -72,7 +72,7 @@ def main():
     out = Path(sys.argv[1])
     limit = float(sys.argv[2]) if len(sys.argv) > 2 else 600
     out.mkdir(parents=True, exist_ok=True)
-    logf = open(out / "log.txt", "a")
+    logf = open(out / "log.txt", "a", encoding="utf-8")
 
     def log(s):
         line = f"{time.strftime('%H:%M:%S')} {s}"

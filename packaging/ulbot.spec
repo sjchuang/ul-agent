@@ -1,12 +1,14 @@
-# PyInstaller spec：打包成 ulbot.app。由 packaging/macos/build_dmg.sh 呼叫。
+# PyInstaller spec。macOS：ulbot.app（packaging/macos/build_dmg.sh）；
+# Windows：ulbot.exe（視窗）+ ulbot-cli.exe（終端機）（packaging/windows/build.ps1）。
 # 資料檔放在 app 內和專案相同的相對位置，程式裡 Path(__file__).parents[N] 的寫法不用改。
 import json
 import os
+import sys
 from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_submodules
 
-REPO = Path(SPECPATH).resolve().parents[1]
+REPO = Path(SPECPATH).resolve().parent
 VERSION = os.environ.get("ULBOT_VERSION", "0.0.0")
 BUILD_INFO = Path(workpath) / "build_info.json"
 BUILD_INFO.parent.mkdir(parents=True, exist_ok=True)
@@ -36,25 +38,32 @@ for f in sorted((REPO / "ulbot").rglob("*")):
 hiddenimports = collect_submodules("ulbot", filter=lambda n: ".porting" not in n)   # porting/ 是開發用工具
 
 a = Analysis(
-    [str(REPO / "packaging" / "macos" / "ulbot_app.py")],
+    [str(REPO / "packaging" / "ulbot_app.py")],
     pathex=[str(REPO)],
     datas=datas,
     hiddenimports=hiddenimports,
     excludes=["matplotlib", "pytest", "IPython"],
 )
 pyz = PYZ(a.pure)
-exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="ulbot", console=False,
-          target_arch="arm64", codesign_identity=None)
-coll = COLLECT(exe, a.binaries, a.datas, name="ulbot")
-app = BUNDLE(
-    coll,
-    name="ulbot.app",
-    bundle_identifier="io.github.sjchuang.ulbot",
-    version=VERSION,
-    info_plist={
-        "CFBundleDisplayName": "ulbot",
-        "CFBundleShortVersionString": VERSION,
-        "LSMinimumSystemVersion": "12.0",
-        "NSHighResolutionCapable": True,
-    },
-)
+
+if sys.platform == "win32":
+    utf8 = [("X utf8_mode=1", None, "OPTION")]          # 檔案與輸出一律 UTF-8（不受系統語系影響）
+    gui = EXE(pyz, a.scripts, utf8, exclude_binaries=True, name="ulbot", console=False)
+    cli = EXE(pyz, a.scripts, utf8, exclude_binaries=True, name="ulbot-cli", console=True)
+    coll = COLLECT(gui, cli, a.binaries, a.datas, name="ulbot")
+else:
+    exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="ulbot", console=False,
+              target_arch=os.environ.get("ULBOT_ARCH", "arm64"), codesign_identity=None)
+    coll = COLLECT(exe, a.binaries, a.datas, name="ulbot")
+    app = BUNDLE(
+        coll,
+        name="ulbot.app",
+        bundle_identifier="io.github.sjchuang.ulbot",
+        version=VERSION,
+        info_plist={
+            "CFBundleDisplayName": "ulbot",
+            "CFBundleShortVersionString": VERSION,
+            "LSMinimumSystemVersion": "15.0",   # opencv-python 的 wheel 需要 macOS 15
+            "NSHighResolutionCapable": True,
+        },
+    )

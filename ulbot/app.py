@@ -7,14 +7,13 @@ from __future__ import annotations
 
 import contextlib
 import io
-import subprocess
 import threading
 import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, scrolledtext, ttk
 
 from . import cli
-from .paths import RUNS
+from .paths import RUNS, WINDOWS, open_folder
 
 POLL_MS = 1000
 LOG_LINES = 400
@@ -26,7 +25,7 @@ def _current_run() -> tuple[int | None, Path | None]:
     out = None
     if pid:
         try:
-            out = Path(cli.PIDFILE.read_text().split()[1])
+            out = Path(cli.PIDFILE.read_text(encoding="utf-8").split()[1])
         except (OSError, IndexError):
             out = None
     if out is None and RUNS.exists():
@@ -62,7 +61,7 @@ class App:
 
         self.where = ttk.Label(root, text="", padding=(12, 2), foreground="gray")
         self.where.pack(fill="x")
-        self.log = scrolledtext.ScrolledText(root, wrap="none", height=20, font=("Menlo", 11), state="disabled")
+        self.log = scrolledtext.ScrolledText(root, wrap="none", height=20, font=("Consolas", 10) if WINDOWS else ("Menlo", 11), state="disabled")
         self.log.pack(fill="both", expand=True, padx=12, pady=(2, 6))
 
         foot = ttk.Frame(root, padding=(12, 0, 12, 8))
@@ -106,7 +105,7 @@ class App:
 
     def open_runs(self):
         RUNS.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["open", str(RUNS)], check=False)
+        open_folder(RUNS)
 
     def on_close(self):
         if cli._running():
@@ -149,7 +148,7 @@ class App:
         self._shown = key
         text = ""
         if st:
-            text = "\n".join(f.read_text(errors="replace").splitlines()[-LOG_LINES:]) + "\n"
+            text = "\n".join(f.read_text(encoding="utf-8", errors="replace").splitlines()[-LOG_LINES:]) + "\n"
         at_end = self.log.yview()[1] >= 0.999
         self.log.config(state="normal")
         self.log.delete("1.0", "end")

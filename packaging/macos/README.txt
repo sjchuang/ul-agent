@@ -26,4 +26,4 @@ ulbot — Unlight: Revive 自動解任務
   /Applications/ulbot.app/Contents/MacOS/ulbot status
   （start / stop / restart / status / record / log / version）
 
-需求：Apple Silicon（M 系列）Mac，macOS 12 以上。
+需求：macOS 15 以上。arm64 版給 Apple Silicon（M 系列），x86_64 版給 Intel Mac。

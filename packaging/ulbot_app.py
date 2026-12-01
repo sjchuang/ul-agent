@@ -1,7 +1,7 @@
-"""macOS app 的入口。
+"""打包後 app 的入口（macOS ulbot.app、Windows ulbot.exe / ulbot-cli.exe）。
 
 沒有參數（從 Finder 打開）→ 視窗介面；有參數 → 當成 ulbot 指令（背景程序 `_run` 就是這樣啟動的）。
-從終端機也能用：/Applications/ulbot.app/Contents/MacOS/ulbot status
+從終端機也能用：macOS /Applications/ulbot.app/Contents/MacOS/ulbot status；Windows ulbot-cli status
 """
 import sys
 

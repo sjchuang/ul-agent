@@ -33,6 +33,7 @@ ul_agent.egg-info/entry_points.txt
 ul_agent.egg-info/requires.txt
 ul_agent.egg-info/top_level.txt
 ulbot/__init__.py
+ulbot/app.py
 ulbot/bench.py
 ulbot/cli.py
 ulbot/cpu.py
@@ -42,6 +43,7 @@ ulbot/feats.py
 ulbot/game.py
 ulbot/journal.py
 ulbot/logview.py
+ulbot/paths.py
 ulbot/replay.py
 ulbot/solver.py
 ulbot/engine/__init__.py
@@ -107,6 +109,7 @@ ulbot/ui/brain.py
 ulbot/ui/capture.py
 ulbot/ui/cdp.py
 ulbot/ui/digits.py
+ulbot/ui/foemodel.py
 ulbot/ui/gamestate.py
 ulbot/ui/label_digits.py
 ulbot/ui/layout.py

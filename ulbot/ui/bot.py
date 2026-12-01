@@ -38,7 +38,7 @@ class Bot:
             print(f"gamestate unavailable: {e}")
         self.out = out
         self.party = [B.chara(i) for i in party]
-        self.logf = open(out / "log.txt", "a")
+        self.logf = open(out / "log.txt", "a", encoding="utf-8")
         from ..journal import Journal
         self.jr = Journal(out / "game.jsonl")          # 結構化紀錄（ulbot log 分析用）
         _click = self.g.click

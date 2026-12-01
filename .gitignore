@@ -9,3 +9,4 @@ reference/live_frames/
 reference/fonts/
 build/
 dist/
+.venv-x86_64/

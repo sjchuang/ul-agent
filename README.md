@@ -28,13 +28,21 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 沒有放進版本庫的東西：`reference/fonts/`（遊戲字型，名稱比對的備援才用到）、
 `reference/live_frames/` 與 `reference/Recordings/`（截圖與錄影）、`runs/`（每次執行的紀錄）。
 
-### macOS app
+### 安裝版（macOS / Windows）
 
-[Releases](https://github.com/sjchuang/ul-agent/releases) 有打包好的 `ulbot-<版本>-macos-arm64.dmg`（Apple Silicon），
-不用另外裝 Python。打開 dmg 把 ulbot.app 拖到「應用程式」，第一次開啟用右鍵 →「打開」（app 未經公證）。
-視窗裡可以開始 / 停止解任務、只記錄，並即時看紀錄；紀錄存在 `~/Library/Application Support/ul-agent/runs/`。
+[Releases](https://github.com/sjchuang/ul-agent/releases) 有打包好的安裝檔，不用另外裝 Python：
 
-自己打包：`packaging/macos/build_dmg.sh`（需要 submodule 與 `.venv`），輸出在 `dist/`。
+- macOS 15 以上：Apple Silicon 用 `ulbot-<版本>-macos-arm64.dmg`，Intel 用 `ulbot-<版本>-macos-x86_64.dmg`。
+  打開 dmg 把 ulbot.app 拖到「應用程式」，第一次開啟用右鍵 →「打開」（app 未經公證）。
+- Windows（64 位元）：`ulbot-<版本>-windows-x64-setup.exe`。SmartScreen 擋下時按「其他資訊」→「仍要執行」（未簽章）。
+
+視窗裡可以開始 / 停止解任務、只記錄，並即時看紀錄。紀錄存在
+`~/Library/Application Support/ul-agent/runs/`（macOS）或 `%LOCALAPPDATA%\ul-agent\runs\`（Windows）。
+
+自己打包：
+- macOS：`packaging/macos/build_dmg.sh [arm64|x86_64|all]`（需要 submodule 與 `.venv`；Intel 版用 Rosetta），輸出在 `dist/`。
+- Windows：推 `v*` 標籤時 GitHub Actions（`.github/workflows/windows.yml`）會自動打包並附到 release；
+  本機則在 Windows 上執行 `packaging\windows\build.ps1`（需要 Inno Setup 6）。
 
 ## 執行
 
