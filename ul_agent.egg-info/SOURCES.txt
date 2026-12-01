@@ -1,4 +1,3 @@
-LICENSE
 README.md
 pyproject.toml
 tests/test_b00.py

@@ -30,19 +30,33 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 ### 安裝版（macOS / Windows）
 
-[Releases](https://github.com/sjchuang/ul-agent/releases) 有打包好的安裝檔，不用另外裝 Python：
+不需要 Python，也不需要 GitHub 帳號。
 
-- macOS 15 以上：Apple Silicon 用 `ulbot-<版本>-macos-arm64.dmg`，Intel 用 `ulbot-<版本>-macos-x86_64.dmg`。
-  打開 dmg 把 ulbot.app 拖到「應用程式」。app 未經公證，第一次開啟被擋時到 系統設定 → 隱私權與安全性 →「仍要打開」，
-  或在終端機執行 `xattr -dr com.apple.quarantine /Applications/ulbot.app`。
-- Windows（64 位元）：`ulbot-<版本>-windows-x64-setup.exe`。SmartScreen 擋下時按「其他資訊」→「仍要執行」（未簽章）。
+macOS 15 以上（Apple Silicon 與 Intel），在「終端機」貼上：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/sjchuang/ul-agent/main/install.sh | bash
+```
+
+Windows 10 以上（64 位元），在 PowerShell 貼上：
+
+```powershell
+irm https://raw.githubusercontent.com/sjchuang/ul-agent/main/install.ps1 | iex
+```
+
+腳本會下載最新版、核對 SHA-256、安裝並打開 ulbot；這樣裝的不會在第一次開啟時被系統的安全性提示擋下，
+也不需要系統管理員權限。再執行一次就是更新。
+
+也可以從 [Releases](https://github.com/sjchuang/ul-agent/releases) 手動下載（`.dmg` / `-setup.exe`，未簽章）：
+macOS 第一次開啟被擋時到 系統設定 → 隱私權與安全性 →「仍要打開」；Windows SmartScreen 按「其他資訊」→「仍要執行」。
 
 視窗裡可以開始 / 停止解任務、只記錄，並即時看紀錄。紀錄存在
 `~/Library/Application Support/ul-agent/runs/`（macOS）或 `%LOCALAPPDATA%\ul-agent\runs\`（Windows）。
 
 自己打包：
 - macOS：`packaging/macos/build_dmg.sh [arm64|x86_64|all]`（需要 submodule 與 `.venv`；Intel 版用 Rosetta），輸出在 `dist/`。
-- Windows：推 `v*` 標籤時 GitHub Actions（`.github/workflows/windows.yml`）會自動打包並附到 release；
+- Windows：推 `v*` 標籤時 GitHub Actions（`.github/workflows/windows.yml`）會自動打包並附到 release，
+  三個安裝檔都到齊後再產生 `SHA256SUMS.txt`（安裝腳本靠它核對）；
   本機則在 Windows 上執行 `packaging\windows\build.ps1`（需要 Inno Setup 6）。
 
 ## 執行

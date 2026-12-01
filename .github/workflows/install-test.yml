@@ -1,0 +1,36 @@
+name: Install script test
+
+# 照使用者的方式（從公開網址 irm | iex）在 Windows 上跑 install.ps1，安裝最新 release 並確認能執行。
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]        # Windows PowerShell 5.1 與 PowerShell 7
+    steps:
+      - name: Install with the one-liner
+        shell: ${{ matrix.shell }}
+        env:
+          ULBOT_NO_OPEN: "1"
+        run: irm https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.repository.default_branch }}/install.ps1 | iex
+
+      - name: Run the installed app
+        shell: pwsh
+        run: |
+          $cli = "$env:LOCALAPPDATA\Programs\ulbot\ulbot-cli.exe"
+          if (-not (Test-Path $cli)) { throw "沒有裝到 $cli" }
+          & $cli version; if ($LASTEXITCODE) { throw "version 失敗" }
+          & $cli _selftest; if ($LASTEXITCODE) { throw "_selftest 失敗" }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\ulbot.lnk")) { throw "沒有開始功能表捷徑" }
+
+      - name: Install again (update path)
+        shell: ${{ matrix.shell }}
+        env:
+          ULBOT_NO_OPEN: "1"
+        run: irm https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.repository.default_branch }}/install.ps1 | iex

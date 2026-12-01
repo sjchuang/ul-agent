@@ -57,3 +57,24 @@ jobs:
             Start-Sleep 10
           }
           gh release upload $env:GITHUB_REF_NAME (Get-Item dist/*-setup.exe).FullName --clobber
+
+      - name: Write SHA256SUMS.txt
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # install.sh / install.ps1 用這個檔核對下載。等 macOS 的 dmg 也上傳了再算（最多 10 分鐘）
+          $v = $env:GITHUB_REF_NAME.TrimStart('v')
+          $want = @("ulbot-$v-macos-arm64.dmg", "ulbot-$v-macos-x86_64.dmg", "ulbot-$v-windows-x64-setup.exe")
+          for ($i = 0; $i -lt 60; $i++) {
+            $have = gh release view $env:GITHUB_REF_NAME --json assets --jq '.assets[].name'
+            if (-not ($want | Where-Object { $have -notcontains $_ })) { break }
+            Start-Sleep 10
+          }
+          New-Item -ItemType Directory sums | Out-Null
+          foreach ($f in $want) { gh release download $env:GITHUB_REF_NAME -p $f -D sums; if ($LASTEXITCODE) { throw "缺少 $f" } }
+          $lines = foreach ($f in $want) { "$((Get-FileHash "sums/$f" -Algorithm SHA256).Hash.ToLower())  $f" }
+          [IO.File]::WriteAllText("$PWD/SHA256SUMS.txt", ($lines -join "`n") + "`n")
+          Get-Content SHA256SUMS.txt
+          gh release upload $env:GITHUB_REF_NAME SHA256SUMS.txt --clobber
