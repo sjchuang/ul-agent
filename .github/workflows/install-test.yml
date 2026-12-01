@@ -12,13 +12,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shell: [powershell, pwsh]        # Windows PowerShell 5.1 與 PowerShell 7
+        ps: [powershell, pwsh]           # Windows PowerShell 5.1 與 PowerShell 7
+    env:
+      ULBOT_NO_OPEN: "1"
+      INSTALL_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.repository.default_branch }}/install.ps1
     steps:
-      - name: Install with the one-liner
-        shell: ${{ matrix.shell }}
-        env:
-          ULBOT_NO_OPEN: "1"
-        run: irm https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.repository.default_branch }}/install.ps1 | iex
+      - name: Install with the one-liner (${{ matrix.ps }})
+        shell: pwsh
+        run: |
+          & ${{ matrix.ps }} -NoProfile -Command "irm $env:INSTALL_URL | iex"
+          if ($LASTEXITCODE) { throw "install.ps1 失敗（exit $LASTEXITCODE）" }
 
       - name: Run the installed app
         shell: pwsh
@@ -30,7 +33,7 @@ jobs:
           if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\ulbot.lnk")) { throw "沒有開始功能表捷徑" }
 
       - name: Install again (update path)
-        shell: ${{ matrix.shell }}
-        env:
-          ULBOT_NO_OPEN: "1"
-        run: irm https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.repository.default_branch }}/install.ps1 | iex
+        shell: pwsh
+        run: |
+          & ${{ matrix.ps }} -NoProfile -Command "irm $env:INSTALL_URL | iex"
+          if ($LASTEXITCODE) { throw "第二次安裝失敗（exit $LASTEXITCODE）" }
