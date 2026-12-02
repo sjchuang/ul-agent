@@ -20,6 +20,7 @@ BUILD_INFO.write_text(json.dumps({
     "dirty": False,
 }, ensure_ascii=False))
 
+ICON = REPO / "packaging" / "icon"           # 由 packaging/icon/make_icons.py 產生
 CSV = "reference/Unlight/app/server/data/csv/ja"
 CONSTANTS = "reference/Unlight/app/server/src/constants/common_constants.rb"
 
@@ -48,8 +49,9 @@ pyz = PYZ(a.pure)
 
 if sys.platform == "win32":
     # 輸出編碼在 ulbot_app.py 設成 UTF-8；檔案讀寫都有指定 encoding
-    gui = EXE(pyz, a.scripts, [], exclude_binaries=True, name="ulbot", console=False)
-    cli = EXE(pyz, a.scripts, [], exclude_binaries=True, name="ulbot-cli", console=True)
+    ico = str(ICON / "ulbot.ico")
+    gui = EXE(pyz, a.scripts, [], exclude_binaries=True, name="ulbot", console=False, icon=ico)
+    cli = EXE(pyz, a.scripts, [], exclude_binaries=True, name="ulbot-cli", console=True, icon=ico)
     coll = COLLECT(gui, cli, a.binaries, a.datas, name="ulbot")
 else:
     exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="ulbot", console=False,
@@ -58,6 +60,7 @@ else:
     app = BUNDLE(
         coll,
         name="ulbot.app",
+        icon=str(ICON / "ulbot.icns"),
         bundle_identifier="io.github.sjchuang.ulbot",
         version=VERSION,
         info_plist={

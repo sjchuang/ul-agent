@@ -25,6 +25,7 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayIcon={app}\ulbot.exe
+SetupIconFile=..\icon\ulbot.ico
 CloseApplications=yes
 
 [Languages]

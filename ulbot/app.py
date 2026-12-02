@@ -46,6 +46,11 @@ class App:
         self.busy = False
         self._shown: tuple | None = None
         root.title("ulbot")
+        try:                                     # 視窗 / 工作列圖示（從原始碼執行時 macOS Dock 也會用它）
+            self._icon = tk.PhotoImage(file=str(Path(__file__).resolve().parent / "icon.png"))
+            root.iconphoto(True, self._icon)
+        except tk.TclError:
+            pass
         root.geometry("760x520")
         root.minsize(560, 360)
 
