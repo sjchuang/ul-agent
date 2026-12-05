@@ -68,12 +68,16 @@ def _run_time(out: Path | None) -> str:
 
 
 class Button(tk.Canvas):
-    """圓角按鈕。只在外觀真的改變時重畫（避免按下的那一下被重設取消）。"""
+    """圓角按鈕。只在外觀真的改變時重畫（避免按下的那一下被重設取消）。
 
-    STYLES = {   # kind: (底色, 滑過底色, 文字色, 邊框)
-        "primary": (ACCENT, ACCENT_HI, "#FFFFFF", None),
-        "danger": (BAD, BAD_HI, "#FFFFFF", None),
-        "ghost": (BG, "#1C1C25", TEXT, LINE),
+    按下（ButtonPress）就執行，不等放開：macOS 的 Tk 8.6 在副螢幕（和主螢幕 Retina 倍率不同、座標為負）上，
+    放開事件的座標與 Enter/Leave 都可能不準，只有「按下」一定會送到游標底下的按鈕。按下時會變暗，讓人看到有按到。
+    """
+
+    STYLES = {   # kind: (底色, 滑過底色, 按下底色, 文字色, 邊框)
+        "primary": (ACCENT, ACCENT_HI, "#7346E0", "#FFFFFF", None),
+        "danger": (BAD, BAD_HI, "#E5505F", "#FFFFFF", None),
+        "ghost": (BG, "#1C1C25", "#2A2A36", TEXT, LINE),
     }
 
     def __init__(self, master, text: str, command, kind: str = "primary", width: int = 150, height: int = 40, font=None):
@@ -82,6 +86,8 @@ class Button(tk.Canvas):
         self.w, self.h = width, height
         self.state_ = {"text": text, "kind": kind, "enabled": True}
         self.hover = self.pressed = False
+        self.flash_text: str | None = None
+        self._flash_job = None
         self.bind("<Enter>", lambda e: self._hover(True))
         self.bind("<Leave>", lambda e: self._hover(False))
         self.bind("<ButtonPress-1>", self._press)
@@ -95,33 +101,53 @@ class Button(tk.Canvas):
             self.config(cursor="hand2" if new["enabled"] else "arrow")
             self._draw()
 
+    def flash(self, text: str, ms: int = 1500):
+        """暫時把按鈕文字換成 text（例如「已打開 ✓」），ms 毫秒後換回來。"""
+        if self._flash_job:
+            self.after_cancel(self._flash_job)
+        self.flash_text = text
+        self._draw()
+
+        def back():
+            self.flash_text, self._flash_job = None, None
+            self._draw()
+        self._flash_job = self.after(ms, back)
+
     def _hover(self, on: bool):
         self.hover = on
         self._draw()
 
     def _press(self, _e):
+        if not self.state_["enabled"]:
+            return
         self.pressed = True
+        self._draw()
+        self.update_idletasks()                      # 先把按下的樣子畫出來，再執行（指令可能要一點時間）
+        self.command()
+        self.after(150, self._unpress)               # 放開事件可能收不到：自己恢復
 
-    def _release(self, e):
-        # 放開時游標是否還在按鈕上：以 Enter/Leave 追蹤的 hover 為主。macOS 的 Tk 在副螢幕（座標為負、
-        # 或和主螢幕的 Retina 倍率不同）上，放開事件的 x/y 可能算錯，只看座標會讓按鈕按了沒反應。
-        inside = self.hover or (0 <= e.x <= self.w and 0 <= e.y <= self.h)
-        if self.pressed and inside and self.state_["enabled"]:
-            self.command()
-        self.pressed = False
+    def _release(self, _e):
+        self._unpress()
+
+    def _unpress(self):
+        if self.pressed:
+            self.pressed = False
+            self._draw()
 
     def _draw(self):
         self.delete("all")
         s = self.state_
-        bg, hi, fg, border = self.STYLES[s["kind"]]
+        bg, hi, down, fg, border = self.STYLES[s["kind"]]
         if not s["enabled"]:
             bg, fg, border = ("#1A1A22", FAINT, None) if border is None else (BG, FAINT, LINE)
+        elif self.pressed:
+            bg = down
         elif self.hover:
             bg = hi
         r, w, h = 10, self.w - 1, self.h - 1
         pts = [r, 0, w - r, 0, w, 0, w, r, w, h - r, w, h, w - r, h, r, h, 0, h, 0, h - r, 0, r, 0, 0]
         self.create_polygon(pts, smooth=True, fill=bg, outline=border or bg)
-        self.create_text(self.w / 2, self.h / 2, text=s["text"], fill=fg, font=self.font)
+        self.create_text(self.w / 2, self.h / 2, text=self.flash_text or s["text"], fill=fg, font=self.font)
 
 
 class App:
@@ -251,6 +277,8 @@ class App:
             open_folder(RUNS)
         except Exception as e:  # noqa: BLE001  打不開也要讓人看到原因，不要靜靜失敗
             self._append(f"\n無法打開紀錄資料夾（{RUNS}）：{e}\n", "bad")
+            return
+        self.btn_runs.flash("已打開 ✓")
 
     def on_close(self):
         if cli._running():
