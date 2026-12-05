@@ -166,6 +166,19 @@
 - 視窗版面（2026-12-05 改小，預設 440x300）：一列按鈕 +「自動搜索」勾選 + 狀態（待命 / 解任務中 / 記錄中 / 未連線，細節在提示），下面是紀錄。連不上遊戲時才在紀錄框上方多一行說明；版本在標題列；這次 / 上一次的紀錄名稱在資料夾按鈕的提示。最小寬度依那一列的內容算（`App._fit`）。
 - 設定：`ulbot/settings.py`，存在 `HOME/settings.json`。`search`（預設開）= 視窗的「自動搜索」；`Runner.search_off` 每次要搜索前重新讀，所以執行中改也會生效。`--no-search` 只管那一次執行，不改設定。
 - 沒連上遊戲時（`cli.game_state()`）：遊戲沒開（closed）、啟動中（starting）、開著但沒帶啟動選項（noport）、帶了別的連接埠（port:N）、Windows 上看不到啟動選項（unknown）。後三種會說明到 Steam 的哪裡設定，並出現複製啟動選項的按鈕。macOS 從 `ps` 的指令列判斷，Windows 用 `tasklist` 只看遊戲程式有沒有開。`ulbot start` 連不上時印同樣的說明。
+- 自動設定啟動選項（`ulbot/steam.py`，`ulbot setup-steam [-y]`，視窗的「自動設定」按鈕，2026-12-05）：
+  - 設定存在 `<Steam>/userdata/<帳號>/config/localconfig.vdf` 的 `UserLocalConfigStore/Software/Valve/Steam/apps/3247080/LaunchOptions`
+    （app id 3247080）。帳號 = `config/loginusers.vdf` 裡 MostRecent（沒有就 timestamp 最大）的 SteamID64 − 76561197960265728；認不出來就改所有帳號。
+    Steam 資料夾：macOS `~/Library/Application Support/Steam`，Windows 登錄檔 `HKCU\Software\Valve\Steam\SteamPath`。
+  - Steam 執行中時設定在記憶體，結束時整份寫回（蓋掉執行中的修改），所以流程是：確認設定檔看得懂（看不懂就什麼都不關）→
+    關閉遊戲（macOS SIGTERM，Windows taskkill；關不掉才強制）→ 結束 Steam（macOS AppleScript quit，Windows `steam.exe -shutdown`）→
+    重新讀檔並改 LaunchOptions（先備份成 `localconfig.vdf.ulbot-<時間>.bak`，寫完讀回確認）→ `steam://rungameid/3247080` → 等連上（最多 3 分鐘）。
+  - 只改那一個值（沒有就插入一行 / 遊戲區塊），其餘逐字保留（檔案裡有大量跳脫引號的 JSON，不用整檔重寫的 VDF 套件）。
+    原本的其他選項保留（含 `%command%`），原本的 `--remote-debugging-port` 不論哪個埠都換成 9222。機器人執行中不設定。
+  - 視窗什麼時候顯示：遊戲開著但沒開放連線（noport / port:N）；Windows 的 unknown 且設定檔還沒有；遊戲沒開且設定檔還沒有。
+  - 測試：`tests/test_steam.py`（假的 Steam 資料夾）；`packaging/windows/test_gui.py` 檢查按鈕何時出現、按下先確認。
+    實機（macOS，2026-12-05）：關遊戲 0.6 秒、結束 Steam 7.4 秒；拿掉選項後 `ulbot setup-steam -y` 6 秒內寫入、重開並連上，
+    遊戲帶著 9222 啟動；Steam 啟動後自己重寫設定檔時保留了這個選項。Windows 尚未實測。
 - `packaging/windows/test_gui.py`：不需要遊戲的視窗檢查（CI 會跑，並把 Windows 上的截圖存成 artifact `gui-screenshot`）。
 - `ulbot restart`：停止後以同模式重開（套用更新）。
 - 移動規劃（2026-11-29）：對手在移動階段先出牌，決策時就讀桌上的蓋牌數，用 `predict_distance` 估計對手位移，

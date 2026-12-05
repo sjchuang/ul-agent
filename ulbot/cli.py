@@ -9,6 +9,8 @@
     ulbot restart      停止後用目前的程式重新開始（原本是 record 就重開 record；進行中的任務會接續打）
     ulbot status       是否正在執行、紀錄檔位置與最後幾行
     ulbot record       只記錄不操作：你自己玩的時候在背景記下每次畫面變化的完整遊戲狀態（-f 前景）
+    ulbot setup-steam  自動在 Steam 啟動選項加上 --remote-debugging-port=9222：關閉遊戲、結束 Steam、改設定（先備份）、
+                       重新打開 Steam 並啟動遊戲（-y 不詢問）
     ulbot version      版本（套件版本、git commit、是否有未提交的修改；執行中的程序是用哪個版本啟動的），並檢查有沒有新版
     ulbot upgrade      有新版就下載安裝（背景執行中的機器人會先停止，裝好後自動重新開始）
                        ulbot upgrade --force 即使已是最新版也重新安裝
@@ -786,6 +788,26 @@ def needs_port_setup(state: str) -> bool:
     return state in ("noport", "unknown") or state.startswith("port:")
 
 
+def cmd_setup_steam(yes: bool = False) -> int:
+    """自動在 Steam 啟動選項加上 PORT_OPTION：關閉遊戲 → 結束 Steam → 改設定（先備份）→ 重新打開並啟動遊戲。"""
+    from . import steam
+    state = game_state()
+    if state == "ok":
+        print("已經連得上遊戲，不需要設定")
+        return 0
+    if not yes:
+        print(f"會{'關閉遊戲、' if state != 'closed' else ''}結束 Steam，在 Unlight: Revive 的啟動選項加上 {PORT_OPTION}"
+              "（原本的其他選項保留，設定檔先備份），再重新打開 Steam 並啟動遊戲。")
+        if input("要繼續嗎？[y/N] ").strip().lower() not in ("y", "yes"):
+            print("沒有變更")
+            return 1
+    try:
+        return 0 if steam.setup(log=lambda m: print(m, flush=True)) else 1
+    except (steam.SteamError, OSError, subprocess.SubprocessError) as e:
+        print(f"設定失敗：{e}")
+        return 1
+
+
 def cmd_start(foreground: bool, mode: str = "start", search: bool = True):
     """search=False：這次執行不自動搜索（ulbot start --no-search）。True：照設定（settings 的 search，預設開）。"""
     if not search:
@@ -959,7 +981,7 @@ def cmd_selftest() -> int:
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="ulbot", description="Unlight: Revive 自動解任務")
-    sub = ap.add_subparsers(dest="cmd", required=True, metavar="{start,stop,restart,status,record,log,version,upgrade}")
+    sub = ap.add_subparsers(dest="cmd", required=True, metavar="{start,stop,restart,status,record,log,setup-steam,version,upgrade}")
     s = sub.add_parser("start", help="開始解任務，直到沒有可解的任務")
     s.add_argument("-f", "--foreground", action="store_true", help="在前景執行（Ctrl+C 停止）")
     s.add_argument("--no-search", action="store_true", help="這次執行不要自動搜索新任務（不改設定）")
@@ -973,6 +995,8 @@ def main(argv=None):
     lg.add_argument("run", nargs="?", help="紀錄資料夾（runs/ 底下的名稱或完整路徑）")
     lg.add_argument("--list", action="store_true", help="列出所有紀錄")
     lg.add_argument("--events", help="輸出原始事件（JSON 一行一筆），可用逗號篩選種類，例如 state,check；all = 全部")
+    ss = sub.add_parser("setup-steam", help=f"自動在 Steam 啟動選項加上 {PORT_OPTION}（會關閉並重開遊戲與 Steam）")
+    ss.add_argument("-y", "--yes", action="store_true", help="不詢問直接進行")
     sub.add_parser("version", help="版本資訊，並檢查有沒有新版（不會更新）")
     up = sub.add_parser("upgrade", help="有新版就下載安裝")
     up.add_argument("--force", action="store_true", help="即使已是最新版也重新安裝")
@@ -986,6 +1010,8 @@ def main(argv=None):
         return cmd_start(a.foreground, search=not a.no_search)
     if a.cmd == "version":
         return cmd_version()
+    if a.cmd == "setup-steam":
+        return cmd_setup_steam(a.yes)
     if a.cmd == "upgrade":
         return cmd_upgrade(a.force, a.gui_pid)
     if a.cmd == "record":

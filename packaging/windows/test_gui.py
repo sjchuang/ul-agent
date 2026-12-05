@@ -5,7 +5,7 @@
 用假的連線狀態 / 執行狀態打開視窗，送出按下、滑入等事件，確認：
 沒連線時的說明（遊戲沒開 / 開著但沒開放連線 → 去哪裡設定啟動選項、複製按鈕）、
 開始 / 停止 / 重新啟動 / 只記錄各按鈕什麼時候能按、重新啟動會呼叫 cli.cmd_restart、
-「自動搜索」勾選會存進設定檔、滑鼠停留的說明會出現與收起、有新版時出現升級按鈕、按鈕沒有另外設定游標。
+「自動搜索」勾選會存進設定檔、「自動設定」Steam 啟動選項的按鈕何時出現與按下後的確認、滑鼠停留的說明會出現與收起、有新版時出現升級按鈕、按鈕沒有另外設定游標。
 有給檔名的話把視窗截圖存下來（看 Windows 上畫出來的樣子）。
 """
 import sys
@@ -23,9 +23,14 @@ if cli.WINDOWS:                                    # 找遊戲程式用的程序
 
 shot = sys.argv[1] if len(sys.argv) > 1 else None
 state = {"v": "noport"}
+opt = {"v": "set"}                                 # Steam 設定檔裡的啟動選項（不讀真的檔）
+asks = []
 run = {"v": (None, None)}
 calls, opened, res = [], [], {}
 A.cli.game_state = lambda: state["v"]
+A.steam.option_state_cached = lambda: opt["v"]
+A.cli.cmd_setup_steam = lambda yes=False: calls.append(("setup", yes)) or print("setup called")
+A.messagebox.askokcancel = lambda *a, **k: asks.append(a) or len(asks) > 1    # 第一次按取消，第二次按確定
 A._current_run = lambda: run["v"]
 A.cli.cmd_restart = lambda fg: calls.append(("restart", fg)) or print("restart called")
 A.cli.cmd_start = lambda fg, mode="start": calls.append(("start", fg, mode)) or print("start called")
@@ -51,16 +56,34 @@ def s_noport():
     press(app.btn_main)
     res["複製按鈕把啟動選項放進剪貼簿"] = root.clipboard_get() == cli.PORT_OPTION
     res["不能按的按鈕按了沒有作用"] = calls == []
+    res["noport：有「自動設定」按鈕"] = bool(app.btn_setup.winfo_ismapped()) and "自動設定" in app.sub.cget("text")
+    press(app.btn_setup)
+    res["自動設定：先問，按取消不做"] = len(asks) == 1 and "結束 Steam" in asks[0][1] and calls == []
+    press(app.btn_setup)
     state["v"] = "closed"
 
 
+def s_setup():
+    res["自動設定：按確定後呼叫 cli.cmd_setup_steam(True)"] = calls == [("setup", True)] and not app.busy
+    calls.clear()
+    opt["v"] = "missing"
+
+
+def s_closed_missing():
+    res["closed、設定檔沒有啟動選項：有「自動設定」與複製"] = (
+        bool(app.btn_setup.winfo_ismapped()) and bool(app.btn_copy.winfo_ismapped()) and "還沒開啟遊戲" in app.sub.cget("text"))
+    opt["v"] = "set"
+
+
 def s_closed():
-    res["closed：提示開啟遊戲、沒有複製按鈕"] = app.sub.cget("text").startswith("還沒開啟遊戲") and not app.btn_copy.winfo_ismapped()
+    res["closed：提示開啟遊戲、沒有複製按鈕"] = (app.sub.cget("text").startswith("還沒開啟遊戲") and not app.btn_copy.winfo_ismapped()
+                                         and not app.btn_setup.winfo_ismapped())
     state["v"] = "unknown"
 
 
 def s_unknown():
     res["unknown（Windows）：說明去哪裡設定"] = "啟動選項" in app.sub.cget("text") and bool(app.btn_copy.winfo_ismapped())
+    res["unknown、設定檔已有啟動選項：不顯示「自動設定」（還在啟動）"] = not app.btn_setup.winfo_ismapped()
     state["v"] = "ok"
 
 
@@ -121,12 +144,12 @@ def s_end():
 
 
 t = 0
-for step in (s_noport, s_closed, s_unknown, s_idle, s_running, s_restarted, s_tip, s_end):
+for step in (s_noport, s_setup, s_closed_missing, s_closed, s_unknown, s_idle, s_running, s_restarted, s_tip, s_end):
     t += 1500
     root.after(t, step)
 root.mainloop()
 
 for k, v in res.items():
     print("PASS" if v else "FAIL", k)
-assert len(res) >= 15 and all(res.values()), "視窗介面檢查沒有全過"
+assert len(res) >= 21 and all(res.values()), "視窗介面檢查沒有全過"
 print("gui test ok")

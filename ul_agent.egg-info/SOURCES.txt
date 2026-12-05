@@ -46,6 +46,7 @@ ulbot/paths.py
 ulbot/replay.py
 ulbot/settings.py
 ulbot/solver.py
+ulbot/steam.py
 ulbot/engine/__init__.py
 ulbot/engine/card.py
 ulbot/engine/chara_card.py

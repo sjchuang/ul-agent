@@ -67,7 +67,8 @@ macOS 第一次開啟被擋時到 系統設定 → 隱私權與安全性 →「�
 
 ## 執行
 
-遊戲（Steam 版）啟動選項加上 `--remote-debugging-port=9222`，進到任務畫面後：
+遊戲（Steam 版）啟動選項加上 `--remote-debugging-port=9222`（或執行 `ulbot setup-steam`、在視窗按「自動設定」：
+關閉遊戲與 Steam、加上選項並備份原設定檔、再重新打開並啟動遊戲），進到任務畫面後：
 
 ```sh
 .venv/bin/python -m ulbot.ui.bot <紀錄目錄> <秒數上限> <隊伍角色卡 id,...> [任務列(0 起)]

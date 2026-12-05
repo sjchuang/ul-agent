@@ -24,7 +24,7 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import messagebox
 
-from . import cli, icons, settings
+from . import cli, icons, settings, steam
 from .paths import FROZEN, RUNS, WINDOWS, open_folder, self_cmd
 
 POLL_MS = 1000
@@ -285,6 +285,20 @@ class Check(tk.Canvas):
                          fill=TEXT if self.value or self.hover else MUTED)
 
 
+class _Progress(io.StringIO):
+    """收集指令印出的訊息，同時把最新的一行交給 cb（顯示目前進行到哪一步）。"""
+
+    def __init__(self, cb):
+        super().__init__()
+        self.cb = cb
+
+    def write(self, s: str) -> int:
+        lines = [x.strip() for x in s.splitlines() if x.strip()]
+        if lines:
+            self.cb(lines[-1])
+        return super().write(s)
+
+
 class App:
     def __init__(self, root: tk.Tk):
         self.root = root
@@ -346,15 +360,21 @@ class App:
         # ── 只在需要時出現在紀錄框上方：連不上遊戲的說明（要改啟動選項時多一個「複製」按鈕）、升級結果 ──
         self.hint = tk.Frame(root, bg=BG)
         self.sub = tk.Label(self.hint, text="", font=self.f_body, fg=WARN, bg=BG, anchor="w", justify="left")
-        self.sub.pack(side="left", fill="x", expand=True)
-        self.btn_copy = Button(self.hint, self.copy_option, "ghost", 30, 30, icon="copy", icon_size=14,
-                               tip=f"複製 {cli.PORT_OPTION}", tip_font=tf)
-        self.hint.bind("<Configure>", lambda e: self.sub.config(wraplength=max(200, e.width - 48)))
+        self.sub.pack(side="top", fill="x")
+        self.hint_btns = tk.Frame(self.hint, bg=BG)     # 說明下方：「自動設定」、複製
+        self.btn_copy = Button(self.hint_btns, self.copy_option, "ghost", 30, 30, icon="copy", icon_size=14,
+                               tip=f"複製 {cli.PORT_OPTION}，自己貼到 {cli.STEAM_PATH}", tip_font=tf)
+        self.btn_setup = Button(self.hint_btns, self.setup_steam, "soft", 12 + self.f_small.measure("自動設定") + 12, 30,
+                                text="自動設定", font=self.f_small, tip_font=tf,
+                                tip=f"自動在 Steam 啟動選項加上 {cli.PORT_OPTION}：\n會關閉遊戲、結束 Steam，改好後重新打開並啟動遊戲")
+        self.progress = tk.Label(root, text="", font=self.f_small, fg=MUTED, bg=BG, anchor="w")   # 執行中指令的目前步驟
+        self.hint.bind("<Configure>", lambda e: self.sub.config(wraplength=max(200, e.width - 4)))
         self.notice = tk.Label(root, text="", font=self.f_body, bg=BG, anchor="w", justify="left")
 
         self._fit()
         root.protocol("WM_DELETE_WINDOW", self.on_close)
         self.game_state = "closed"                      # cli.game_state() 的結果，由背景執行緒更新
+        self.steam_opt = "unknown"                      # steam.option_state()：Steam 設定檔裡有沒有啟動選項
         threading.Thread(target=self._poll_game, daemon=True).start()
         self.tick()
         self._show_upgrade_result()
@@ -431,6 +451,11 @@ class App:
         """遊戲連線檢查在背景執行緒做：遊戲忙的時候 HTTP 可能要等上一秒，放在畫面執行緒會讓視窗卡住、點擊漏掉。"""
         while True:
             self.game_state = cli.game_state()
+            if self.game_state != "ok":                  # 連不上時才看 Steam 設定檔（決定要不要顯示「自動設定」）
+                try:
+                    self.steam_opt = steam.option_state_cached()
+                except Exception:  # noqa: BLE001
+                    self.steam_opt = "unknown"
             time.sleep(GAME_POLL_S)
 
     def tick(self):
@@ -452,7 +477,7 @@ class App:
         self.refresh()
 
         def work():
-            buf = io.StringIO()
+            buf = _Progress(lambda line: self.root.after(0, self._progress, line))
             try:
                 with contextlib.redirect_stdout(buf):
                     fn(*args)
@@ -462,7 +487,13 @@ class App:
 
         threading.Thread(target=work, daemon=True).start()
 
+    def _progress(self, line: str):
+        if self.busy:
+            self.progress.config(text=line)
+            self.progress.pack(fill="x", padx=PAD, pady=(0, 8), before=self.panel)
+
     def done(self, msg: str):
+        self.progress.pack_forget()
         self.busy = False
         self._shown = None
         self.refresh()
@@ -483,6 +514,35 @@ class App:
         if not settings.put("search", on):
             self.chk_search.set(not on)
             self._append(f"\n無法儲存設定（{settings.FILE}）\n", "bad")
+
+    @staticmethod
+    def _can_setup(state: str, opt: str) -> bool:
+        """要不要顯示「自動設定」：遊戲開著但沒開放連線，或遊戲沒開而 Steam 設定檔裡沒有啟動選項。
+        Windows 看不到遊戲的啟動選項（unknown）：設定檔已經有了就是還在啟動，不顯示。"""
+        if state == "closed":
+            return opt == "missing"
+        if state == "unknown":
+            return opt != "set"
+        return cli.needs_port_setup(state)
+
+    @staticmethod
+    def _hint(state: str, opt: str, auto: bool) -> str:
+        if not auto:
+            return cli.game_hint(state)
+        if state == "closed":
+            return (f"還沒開啟遊戲，Steam 啟動選項也還沒有\n{cli.PORT_OPTION}：\n"
+                    "按「自動設定」會加上並啟動遊戲，或複製後自己貼上。")
+        what = f"連接埠是 {state[5:]}，ulbot 要用 {cli.GAME_PORT}" if state.startswith("port:") else "沒有開放連線"
+        return (f"遊戲開著，但{what}。\nSteam 啟動選項要加上 {cli.PORT_OPTION}：\n"
+                "按「自動設定」（會關閉並重開遊戲和 Steam），或複製後自己貼上。")
+
+    def setup_steam(self):
+        steps = [] if self.game_state == "closed" else ["關閉遊戲（進行中的對戰會中斷）"]
+        steps += ["結束 Steam", f"在 Unlight: Revive 的啟動選項加上 {cli.PORT_OPTION}（原本的其他選項保留，設定檔先備份）",
+                  "重新打開 Steam 並啟動遊戲"]
+        msg = "要自動設定 Steam 啟動選項嗎？\n\n" + "\n".join(f"・{x}" for x in steps)
+        if messagebox.askokcancel("ulbot", msg):
+            self.run_cmd(cli.cmd_setup_steam, True)
 
     def copy_option(self):
         """把 Steam 啟動選項要填的那一段放進剪貼簿。"""
@@ -506,7 +566,8 @@ class App:
         state = self.game_state
         ok = state == "ok"
         rec = bool(out and out.name.endswith("-rec"))
-        view = (self.busy, bool(pid), rec, state, str(out))
+        opt = self.steam_opt
+        view = (self.busy, bool(pid), rec, state, str(out), opt)
         if view != self._view:                       # 只在狀態改變時更新文字與按鈕
             self._view = view
             when = _run_time(out)
@@ -524,17 +585,26 @@ class App:
             self.status.config(text=status, fg=color)
             self.status_tip.text = tip
 
+            idle = not self.busy
             if ok:                                   # 沒連上才多一行：說明原因；遊戲開著卻連不上時告訴使用者去哪裡設定
                 self.hint.pack_forget()
             else:
-                self.sub.config(text=cli.game_hint(state), fg=MUTED if state == "starting" else WARN)
-                if cli.needs_port_setup(state):
-                    self.btn_copy.pack(side="right", anchor="n", padx=(10, 0))
+                auto = self._can_setup(state, opt) and not pid
+                manual = cli.needs_port_setup(state) or auto
+                self.sub.config(text=self._hint(state, opt, auto), fg=MUTED if state == "starting" else WARN)
+                self.btn_copy.pack_forget()
+                self.btn_setup.pack_forget()
+                if auto:
+                    self.btn_setup.pack(side="left", padx=(0, 6))
+                    self.btn_setup.set(enabled=idle)
+                if manual:
+                    self.btn_copy.pack(side="left")
+                if manual or auto:
+                    self.hint_btns.pack(side="top", anchor="w", pady=(6, 0))
                 else:
-                    self.btn_copy.pack_forget()
+                    self.hint_btns.pack_forget()
                 self.hint.pack(fill="x", padx=PAD, pady=(0, 8), before=self.panel)
 
-            idle = not self.busy
             if pid:
                 self.btn_main.set(icon="stop", kind="danger", enabled=idle, tip="停止")
             else:
