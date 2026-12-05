@@ -4,7 +4,8 @@
 
 - packaging/icon/ulbot.icns：macOS（依 Apple 的圖示格線：1024 畫布裡 824 的圓角方塊，四周留白）
 - packaging/icon/ulbot.ico：Windows exe 與安裝程式（16–256，圓角方塊滿版）
-- ulbot/icon.png：視窗自己的圖示（tkinter iconphoto）
+- ulbot/icon.png：視窗自己的圖示（tkinter iconphoto，Windows / Linux）
+- ulbot/icon_mac.png：同上，macOS 用（iconphoto 會換掉 Dock 圖示，要和 .icns 一樣四周留白，不然會比別的 app 大）
 """
 from __future__ import annotations
 
@@ -69,9 +70,10 @@ def main() -> int:
 
     # 視窗圖示
     win.save(REPO / "ulbot" / "icon.png")
+    mac.resize((256, 256), Image.LANCZOS).save(REPO / "ulbot" / "icon_mac.png")
     # 視窗標題列旁的小 logo（tkinter 不會平滑縮圖，所以先縮好）
     rounded_tile(256, 256, 48, 0.86).resize((34, 34), Image.LANCZOS).save(REPO / "ulbot" / "logo_small.png")
-    print("ok：ulbot.icns、ulbot.ico、ulbot/icon.png、ulbot/logo_small.png")
+    print("ok：ulbot.icns、ulbot.ico、ulbot/icon.png、ulbot/icon_mac.png、ulbot/logo_small.png")
     return 0
 
 

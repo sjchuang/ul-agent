@@ -137,8 +137,8 @@ class App:
         if sys.platform == "darwin":                     # 標題列也用深色
             with contextlib.suppress(tk.TclError):
                 root.tk.call("::tk::unsupported::MacWindowStyle", "appearance", root, "darkaqua")
-        try:                                             # 視窗 / 工作列圖示
-            self._icon = tk.PhotoImage(file=str(HERE / "icon.png"))
+        try:                                             # 視窗 / 工作列圖示（macOS 是 Dock 圖示：用四周留白的版本）
+            self._icon = tk.PhotoImage(file=str(HERE / ("icon_mac.png" if sys.platform == "darwin" else "icon.png")))
             root.iconphoto(True, self._icon)
         except tk.TclError:
             pass
