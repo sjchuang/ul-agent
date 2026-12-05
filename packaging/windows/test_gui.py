@@ -5,15 +5,16 @@
 用假的連線狀態 / 執行狀態打開視窗，送出按下、滑入等事件，確認：
 沒連線時的說明（遊戲沒開 / 開著但沒開放連線 → 去哪裡設定啟動選項、複製按鈕）、
 開始 / 停止 / 重新啟動 / 只記錄各按鈕什麼時候能按、重新啟動會呼叫 cli.cmd_restart、
-滑鼠停留的說明會出現與收起、有新版時出現升級按鈕、按鈕沒有另外設定游標。
+「自動搜索」勾選會存進設定檔、滑鼠停留的說明會出現與收起、有新版時出現升級按鈕、按鈕沒有另外設定游標。
 有給檔名的話把視窗截圖存下來（看 Windows 上畫出來的樣子）。
 """
 import sys
+import tempfile
 from pathlib import Path
 import tkinter as tk
 
 from ulbot import app as A
-from ulbot import cli, icons
+from ulbot import cli, icons, settings
 
 if cli.WINDOWS:                                    # 找遊戲程式用的程序清單要讀得到東西
     names = cli._windows_process_names()
@@ -28,13 +29,14 @@ A.cli.game_state = lambda: state["v"]
 A._current_run = lambda: run["v"]
 A.cli.cmd_restart = lambda fg: calls.append(("restart", fg)) or print("restart called")
 A.cli.cmd_start = lambda fg, mode="start": calls.append(("start", fg, mode)) or print("start called")
+settings.FILE = Path(tempfile.mkdtemp()) / "settings.json"     # 不動真的設定檔
 A.open_folder = lambda p: opened.append(p)
 A.GAME_POLL_S = 0.2
 A.Tooltip.DELAY_MS = 200
 
 root = tk.Tk()
 app = A.App(root)
-root.geometry("780x560+40+40")
+root.geometry("+40+40")
 press = lambda b: b.event_generate("<ButtonPress-1>", x=5, y=5)
 enabled = lambda *bs: tuple(b.state_["enabled"] for b in bs)
 tip = app.btn_runs.tip
@@ -64,15 +66,22 @@ def s_unknown():
 
 def s_idle():
     res["已連線、待命：可以開始與只記錄，不能重新啟動"] = (
-        enabled(app.btn_main, app.btn_rec, app.btn_restart) == (True, True, False) and app.game.cget("text") == "● 已連線")
+        enabled(app.btn_main, app.btn_rec, app.btn_restart) == (True, True, False) and app.status.cget("text") == "● 待命")
+    res["已連線時沒有多餘的說明列"] = not app.hint.winfo_ismapped()
     press(app.btn_restart)
     res["待命時按重新啟動沒有作用"] = calls == []
+    was = app.chk_search.value
+    press(app.chk_search)
+    off = (app.chk_search.value, settings.get("search"))
+    press(app.chk_search)
+    res["自動搜索：預設勾選，按一下取消並存進設定，再按一下恢復"] = (
+        was is True and off == (False, False) and (app.chk_search.value, settings.get("search")) == (True, True))
     run["v"] = (4242, Path(A.RUNS) / "20261205-135024")
 
 
 def s_running():
     res["執行中：停止鈕、可以重新啟動、不能只記錄"] = (
-        (app.btn_main.state_["icon"], app.btn_main.state_["kind"]) == ("stop", "danger")
+        app.status.cget("text") == "● 解任務中" and (app.btn_main.state_["icon"], app.btn_main.state_["kind"]) == ("stop", "danger")
         and enabled(app.btn_main, app.btn_rec, app.btn_restart) == (True, False, True))
     press(app.btn_restart)
 
@@ -103,6 +112,8 @@ def s_tip():
 def s_end():
     res["按下會收起說明、打開紀錄資料夾"] = tip.win is None and len(opened) == 1
     buttons = (app.btn_main, app.btn_rec, app.btn_restart, app.btn_runs, app.btn_copy, app.btn_upgrade)
+    buttons += (app.chk_search,)
+    res["一列按鈕在最小寬度下也放得下"] = app.bar.winfo_reqwidth() <= root.minsize()[0] - 2 * A.PAD
     res["按鈕用系統預設游標"] = all(b.cget("cursor") == "" for b in buttons) and app.log.cget("cursor") in ("", "xterm")
     if icons._mode() == "pil":
         res["圖示用 Pillow 畫（反鋸齒）"] = len(icons._cache) >= 4
@@ -117,5 +128,5 @@ root.mainloop()
 
 for k, v in res.items():
     print("PASS" if v else "FAIL", k)
-assert len(res) >= 12 and all(res.values()), "視窗介面檢查沒有全過"
+assert len(res) >= 15 and all(res.values()), "視窗介面檢查沒有全過"
 print("gui test ok")

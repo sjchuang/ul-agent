@@ -1,9 +1,11 @@
 """ulbot 的視窗介面（macOS app / Windows 程式打開時看到的畫面）。
 
 功能和指令列一樣：開始解任務、只記錄、停止、重新啟動、升級，並即時顯示這次（或上一次）執行的紀錄。
+「自動搜索」勾選項目存在 settings.json（settings.py），背景的機器人每次要搜索前重新讀，執行中改也會生效。
 機器人本身在背景程序執行，關掉視窗不會停止它（關閉時會詢問）。
 
-外觀：深色主題，配合 app 圖示（黑底、白玫瑰、紫色線條）。按鈕用 Canvas 自己畫，
+外觀：深色主題，配合 app 圖示（黑底、白玫瑰、紫色線條）。小視窗：一列按鈕加狀態，下面是紀錄；
+連不上遊戲時才多一行說明，版本在標題列，其餘說明都放提示。按鈕用 Canvas 自己畫，
 因為 macOS 的原生按鈕不能改顏色。按鈕只放圖示（icons.py），說明放在滑鼠停留時出現的提示（Tooltip）。
 """
 from __future__ import annotations
@@ -22,7 +24,7 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import messagebox
 
-from . import cli, icons
+from . import cli, icons, settings
 from .paths import FROZEN, RUNS, WINDOWS, open_folder, self_cmd
 
 POLL_MS = 1000
@@ -46,7 +48,9 @@ WARN = "#F5B454"
 BAD = "#FF6B7A"
 BAD_HI = "#FF8591"
 
-MONO = ("Consolas", 10) if WINDOWS else ("Menlo", 11)
+MONO = ("Consolas", 9) if WINDOWS else ("Menlo", 10)
+PAD = 14                # 視窗邊距
+BTN = 34                # 按鈕邊長
 
 
 def _current_run() -> tuple[int | None, Path | None]:
@@ -230,16 +234,66 @@ class Button(tk.Canvas):
             self.create_text(x, cy, text=text, fill=fg, font=self.font, anchor="w")
 
 
+class Check(tk.Canvas):
+    """勾選方塊加一小段文字。和 Button 一樣按下（ButtonPress）就切換、用系統預設游標，整塊（方塊和文字）都能按。"""
+
+    BOX, GAP, PAD = 18, 8, 2
+
+    def __init__(self, master, text: str, command, value: bool = False, font=None, height: int = 42,
+                 tip: str = "", tip_font=None):
+        self.font, self.text, self.command, self.value = font, text, command, bool(value)
+        tw = font.measure(text) if font else len(text) * 12
+        self.w, self.h = self.PAD + self.BOX + self.GAP + tw + self.PAD + 2, height
+        super().__init__(master, width=self.w, height=height, bg=master["bg"], highlightthickness=0, bd=0)
+        self.hover = False
+        self.tip = Tooltip(self, tip, tip_font)
+        self.bind("<Enter>", lambda e: self._hover(True), add="+")
+        self.bind("<Leave>", lambda e: self._hover(False), add="+")
+        self.bind("<ButtonPress-1>", self._press)
+        self._draw()
+
+    def set(self, value: bool):
+        if bool(value) != self.value:
+            self.value = bool(value)
+            self._draw()
+
+    def _hover(self, on: bool):
+        if on != self.hover:
+            self.hover = on
+            self._draw()
+
+    def _press(self, _e):
+        self.tip.hide(quiet_s=1.5)
+        self.value = not self.value
+        self._draw()
+        self.command(self.value)
+
+    def _draw(self):
+        self.delete("all")
+        b, r = self.BOX, 5
+        x0, y0 = self.PAD, (self.h - b) / 2
+        x1, y1 = x0 + b, y0 + b
+        pts = [x0 + r, y0, x1 - r, y0, x1, y0, x1, y0 + r, x1, y1 - r, x1, y1, x1 - r, y1, x0 + r, y1,
+               x0, y1, x0, y1 - r, x0, y0 + r, x0, y0]
+        if self.value:
+            fill = ACCENT_HI if self.hover else ACCENT
+            self.create_polygon(pts, smooth=True, fill=fill, outline=fill)
+            icons.draw(self, "check", x0 + b / 2, y0 + b / 2, 14, "#FFFFFF")
+        else:
+            self.create_polygon(pts, smooth=True, fill="#1C1C25" if self.hover else BG, outline=MUTED if self.hover else FAINT)
+        self.create_text(x1 + self.GAP, self.h / 2, text=self.text, font=self.font, anchor="w",
+                         fill=TEXT if self.value or self.hover else MUTED)
+
+
 class App:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.busy = False
         self._shown: tuple | None = None
         self._view: tuple | None = None
-        root.title("ulbot")
+        root.title(cli.version_str().split("（")[0])     # 版本放在標題列
         root.configure(bg=BG)
-        root.geometry("780x560")
-        root.minsize(600, 420)
+        root.geometry("440x300")
         if sys.platform == "darwin":                     # 標題列也用深色
             with contextlib.suppress(tk.TclError):
                 root.tk.call("::tk::unsupported::MacWindowStyle", "appearance", root, "darkaqua")
@@ -253,75 +307,64 @@ class App:
         if WINDOWS:
             family = "Segoe UI"
         F = lambda size, weight="normal": tkfont.Font(family=family, size=size, weight=weight)
-        self.f_brand, self.f_status = F(15, "bold"), F(22, "bold")
-        self.f_body, self.f_small, self.f_btn = F(12), F(11), F(13, "bold")
-
-        # ── 頂列：logo、名稱、遊戲連線 ──
-        top = tk.Frame(root, bg=BG)
-        top.pack(fill="x", padx=24, pady=(18, 0))
-        try:
-            self._logo = tk.PhotoImage(file=str(HERE / "logo_small.png"))
-            tk.Label(top, image=self._logo, bg=BG, bd=0).pack(side="left")
-        except tk.TclError:
-            pass
-        tk.Label(top, text="ulbot", font=self.f_brand, fg=TEXT, bg=BG).pack(side="left", padx=(10, 0))
-        self.game = tk.Label(top, text="", font=self.f_small, bg=BG)
-        self.game.pack(side="right")
-        self.game_tip = Tooltip(self.game, "", self.f_small)
-        self.top = top
-        self.btn_upgrade: Button | None = None          # 有新版時才出現在連線狀態左邊
-
-        # ── 狀態 ──
-        mid = tk.Frame(root, bg=BG)
-        mid.pack(fill="x", padx=24, pady=(22, 0))
-        self.status = tk.Label(mid, text="", font=self.f_status, fg=TEXT, bg=BG, anchor="w")
-        self.status.pack(fill="x")
-        hint = tk.Frame(mid, bg=BG)                      # 說明文字；要改 Steam 啟動選項時右邊多一個「複製」按鈕
-        hint.pack(fill="x", pady=(4, 0))
-        self.sub = tk.Label(hint, text="", font=self.f_body, fg=MUTED, bg=BG, anchor="w", justify="left")
-        self.sub.pack(side="left", fill="x", expand=True)
-        self.btn_copy = Button(hint, self.copy_option, "ghost", 32, 32, icon="copy", icon_size=15,
-                               tip=f"複製 {cli.PORT_OPTION}", tip_font=self.f_small)
-        mid.bind("<Configure>", lambda e: self.sub.config(wraplength=max(240, e.width - 56)))
-        self.notice = tk.Label(mid, text="", font=self.f_body, bg=BG, anchor="w", justify="left")   # 升級結果等短暫提示
-
-        # ── 按鈕 ──
-        bar = tk.Frame(root, bg=BG)
-        bar.pack(fill="x", padx=24, pady=(18, 14))
+        self.f_body, self.f_small, self.f_status = F(12), F(11), F(12, "bold")
         tf = self.f_small
-        self.btn_main = Button(bar, self.toggle, "primary", 76, 42, icon="play", icon_size=20, tip="開始解任務", tip_font=tf)
-        self.btn_main.pack(side="left")
-        self.btn_rec = Button(bar, lambda: self.run_cmd(cli.cmd_start, False, "record"), icon="record", tip_font=tf,
-                              tip="只記錄：你自己玩，ulbot 在背景記下遊戲狀態，不操作遊戲")
-        self.btn_rec.pack(side="left", padx=(10, 0))
-        self.btn_restart = Button(bar, lambda: self.run_cmd(cli.cmd_restart, False), icon="restart", tip_font=tf)
-        self.btn_restart.pack(side="left", padx=(10, 0))
-        self.btn_runs = Button(bar, self.open_runs, icon="folder", tip="打開紀錄資料夾", tip_font=tf)
-        self.btn_runs.pack(side="right")
 
-        # ── 底列（先放：視窗變矮時紀錄框縮，底列不會被擠掉）──
-        foot = tk.Frame(root, bg=BG)
-        foot.pack(side="bottom", fill="x", padx=24, pady=(10, 14))
-        tk.Label(foot, text=cli.version_str().split("（")[0], font=self.f_small, fg=FAINT, bg=BG).pack(side="left")
-        self.where = tk.Label(foot, text="", font=self.f_small, fg=FAINT, bg=BG)
-        self.where.pack(side="right")
+        # ── 一列：開始 / 只記錄 / 重新啟動、自動搜索；右邊是狀態（含遊戲連線）與紀錄資料夾 ──
+        bar = tk.Frame(root, bg=BG)
+        bar.pack(fill="x", padx=PAD, pady=(PAD, 10))
+        self.btn_main = Button(bar, self.toggle, "primary", 52, BTN, icon="play", icon_size=17, tip="開始解任務", tip_font=tf)
+        self.btn_main.pack(side="left")
+        self.btn_rec = Button(bar, lambda: self.run_cmd(cli.cmd_start, False, "record"), width=BTN, height=BTN, icon="record",
+                              icon_size=16, tip_font=tf, tip="只記錄：你自己玩，ulbot 在背景記下遊戲狀態，不操作遊戲")
+        self.btn_rec.pack(side="left", padx=(6, 0))
+        self.btn_restart = Button(bar, lambda: self.run_cmd(cli.cmd_restart, False), width=BTN, height=BTN, icon="restart",
+                                  icon_size=16, tip_font=tf)
+        self.btn_restart.pack(side="left", padx=(6, 0))
+        self.chk_search = Check(bar, "自動搜索", self.set_search, settings.get("search"), font=self.f_body, height=BTN,
+                                tip_font=tf, tip="清單沒有可以開的任務時，行動力夠就搜索還沒完成的地圖再繼續打。\n執行中改也會生效。")
+        self.chk_search.pack(side="left", padx=(12, 0))
+        self.btn_runs = Button(bar, self.open_runs, width=BTN, height=BTN, icon="folder", icon_size=16,
+                               tip="打開紀錄資料夾", tip_font=tf)
+        self.btn_runs.pack(side="right")
+        self.status = tk.Label(bar, text="", font=self.f_status, fg=TEXT, bg=BG)
+        self.status.pack(side="right", padx=(0, 10))
+        self.status_tip = Tooltip(self.status, "", tf)
+        self.bar = bar
+        self.btn_upgrade: Button | None = None          # 有新版時才出現在狀態左邊
 
         # ── 紀錄 ──
-        panel = tk.Frame(root, bg=PANEL, highlightthickness=1, highlightbackground=LINE)
-        panel.pack(fill="both", expand=True, padx=24)
-        self.log = tk.Text(panel, wrap="none", font=MONO, bg=PANEL, fg="#B9B9C8", bd=0, highlightthickness=0, height=8,
-                           padx=14, pady=12, insertbackground=PANEL, selectbackground="#3A2F5C", state="disabled")
+        self.panel = panel = tk.Frame(root, bg=PANEL, highlightthickness=1, highlightbackground=LINE)
+        panel.pack(fill="both", expand=True, padx=PAD, pady=(0, PAD))
+        self.log = tk.Text(panel, wrap="none", font=MONO, bg=PANEL, fg="#B9B9C8", bd=0, highlightthickness=0, height=4,
+                           padx=10, pady=8, insertbackground=PANEL, selectbackground="#3A2F5C", state="disabled")
         self.log.pack(fill="both", expand=True)
         for tag, color in (("time", FAINT), ("turn", ACCENT_SOFT), ("detail", "#6E6E80"), ("good", GOOD),
                            ("bad", BAD), ("msg", WARN)):
             self.log.tag_configure(tag, foreground=color)
 
+        # ── 只在需要時出現在紀錄框上方：連不上遊戲的說明（要改啟動選項時多一個「複製」按鈕）、升級結果 ──
+        self.hint = tk.Frame(root, bg=BG)
+        self.sub = tk.Label(self.hint, text="", font=self.f_body, fg=WARN, bg=BG, anchor="w", justify="left")
+        self.sub.pack(side="left", fill="x", expand=True)
+        self.btn_copy = Button(self.hint, self.copy_option, "ghost", 30, 30, icon="copy", icon_size=14,
+                               tip=f"複製 {cli.PORT_OPTION}", tip_font=tf)
+        self.hint.bind("<Configure>", lambda e: self.sub.config(wraplength=max(200, e.width - 48)))
+        self.notice = tk.Label(root, text="", font=self.f_body, bg=BG, anchor="w", justify="left")
+
+        self._fit()
         root.protocol("WM_DELETE_WINDOW", self.on_close)
         self.game_state = "closed"                      # cli.game_state() 的結果，由背景執行緒更新
         threading.Thread(target=self._poll_game, daemon=True).start()
         self.tick()
         self._show_upgrade_result()
         threading.Thread(target=self._check_update, daemon=True).start()
+
+    def _fit(self):
+        """最小寬度 = 那一列按鈕放得下的寬度（狀態文字留最長的那一種；多了升級按鈕就變寬）。"""
+        self.root.update_idletasks()
+        spare = max(self.f_status.measure(t) for t in ("● 解任務中", "處理中…")) - self.f_status.measure(self.status.cget("text"))
+        self.root.minsize(self.bar.winfo_reqwidth() + max(0, spare) + 2 * PAD, 200)
 
     # ── 新版 ──────────────────────────────────────────────
     def _check_update(self):
@@ -338,9 +381,10 @@ class App:
     def _offer_upgrade(self, latest: str):
         if self.btn_upgrade is None:
             width = 14 + Button.GAP + self.f_small.measure(latest) + 26
-            self.btn_upgrade = Button(self.top, lambda: self.upgrade(latest), "soft", width, 30, icon="upgrade", text=latest,
+            self.btn_upgrade = Button(self.bar, lambda: self.upgrade(latest), "soft", width, 28, icon="upgrade", text=latest,
                                       font=self.f_small, icon_size=14, tip=f"有新版：升級到 {latest}", tip_font=self.f_small)
-            self.btn_upgrade.pack(side="right", padx=(0, 14))
+            self.btn_upgrade.pack(side="right", padx=(0, 10))
+            self._fit()
 
     def upgrade(self, latest: str):
         msg = f"要升級到 {latest} 嗎？\n\n視窗會先關閉，裝好後自動重新打開（約半分鐘到一分鐘）。"
@@ -380,7 +424,7 @@ class App:
 
     def show_notice(self, text: str, color: str, ms: int):
         self.notice.config(text=text, fg=color)
-        self.notice.pack(fill="x", pady=(6, 0))
+        self.notice.pack(fill="x", padx=PAD, pady=(0, 8), before=self.panel)
         self.root.after(ms, self.notice.pack_forget)
 
     def _poll_game(self):
@@ -434,6 +478,12 @@ class App:
             return
         self.btn_runs.flash("check")
 
+    def set_search(self, on: bool):
+        """勾選 / 取消「自動搜索」：存進設定，背景的機器人下次要搜索前會讀到。"""
+        if not settings.put("search", on):
+            self.chk_search.set(not on)
+            self._append(f"\n無法儲存設定（{settings.FILE}）\n", "bad")
+
     def copy_option(self):
         """把 Steam 啟動選項要填的那一段放進剪貼簿。"""
         self.root.clipboard_clear()
@@ -459,40 +509,41 @@ class App:
         view = (self.busy, bool(pid), rec, state, str(out))
         if view != self._view:                       # 只在狀態改變時更新文字與按鈕
             self._view = view
+            when = _run_time(out)
             if self.busy:
-                status, color = "處理中…", MUTED
+                status, color, tip = "處理中…", MUTED, ""
             elif pid:
                 status, color = ("● 記錄中" if rec else "● 解任務中"), GOOD
+                tip = f"{when} 開始 · " + ("只記錄，不會操作遊戲" if rec else "執行時會鎖定遊戲的輸入")
+            elif ok:
+                status, color, tip = "● 待命", MUTED, f"已連上遊戲（127.0.0.1:{cli.GAME_PORT}）"
             else:
-                status, color = "待命", TEXT
+                status, color, tip = ("○ 啟動中" if state == "starting" else "○ 未連線"), (MUTED if state == "starting" else WARN), ""
+            if pid and not ok:
+                tip += "\n" + cli.game_hint(state)
             self.status.config(text=status, fg=color)
+            self.status_tip.text = tip
 
-            when = _run_time(out)
-            if not ok:                               # 沒連上：說明原因；遊戲開著卻連不上時告訴使用者去哪裡設定
-                sub, sfg = cli.game_hint(state), (MUTED if state == "starting" else WARN)
-            elif pid:
-                sub, sfg = (f"{when} 開始 · 只記錄，不會操作遊戲" if rec else f"{when} 開始 · 執行時會鎖定遊戲的輸入"), MUTED
+            if ok:                                   # 沒連上才多一行：說明原因；遊戲開著卻連不上時告訴使用者去哪裡設定
+                self.hint.pack_forget()
             else:
-                sub, sfg = (f"上一次：{when}" if when else "停在任務地圖、選好隊伍後按開始"), MUTED
-            self.sub.config(text=sub, fg=sfg)
-            if cli.needs_port_setup(state):
-                self.btn_copy.pack(side="right", anchor="n", padx=(12, 0))
-            else:
-                self.btn_copy.pack_forget()
+                self.sub.config(text=cli.game_hint(state), fg=MUTED if state == "starting" else WARN)
+                if cli.needs_port_setup(state):
+                    self.btn_copy.pack(side="right", anchor="n", padx=(10, 0))
+                else:
+                    self.btn_copy.pack_forget()
+                self.hint.pack(fill="x", padx=PAD, pady=(0, 8), before=self.panel)
 
-            label = "● 已連線" if ok else ("○ 啟動中" if state == "starting" else "○ 未連線")
-            self.game.config(text=label, fg=GOOD if ok else (MUTED if state == "starting" else WARN))
-            self.game_tip.text = f"已連上遊戲（127.0.0.1:{cli.GAME_PORT}）" if ok else cli.game_hint(state)
             idle = not self.busy
-            need = "" if ok else "（要先連上遊戲）"
             if pid:
                 self.btn_main.set(icon="stop", kind="danger", enabled=idle, tip="停止")
             else:
-                self.btn_main.set(icon="play", kind="primary", enabled=idle and ok, tip="開始解任務" + need)
+                self.btn_main.set(icon="play", kind="primary", enabled=idle and ok,
+                                  tip="開始解任務（先停在任務地圖、選好隊伍）" if ok else "開始解任務（要先連上遊戲）")
             self.btn_rec.set(enabled=idle and not pid and ok)
             self.btn_restart.set(enabled=idle and bool(pid) and ok,
                                  tip="重新啟動：停止後重新開始，進行中的任務會接續打" if pid else "重新啟動（機器人執行中才能用）")
-            self.where.config(text=f"{'這次' if pid else '上一次'}的紀錄 · {out.name}" if out else "")
+            self.btn_runs.set(tip="打開紀錄資料夾" + (f"\n{'這次' if pid else '上一次'}的紀錄：{out.name}" if out else ""))
         self._show_log(out)
 
     def _show_log(self, out: Path | None):

@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from ulbot import cli
+from ulbot import cli, settings
 
 LAB = {12: (310, 71), 13: (127, 110), 14: (114, 204), 15: (285, 167)}
 MAPS = [{"id": 14, "progress": 35, "clear": True, "region": 2, "ap": 3, "goal": 35, "name": "夜影步道"},
@@ -110,9 +110,10 @@ class FakeGame:
 
 
 @pytest.fixture
-def make(monkeypatch):
+def make(monkeypatch, tmp_path):
     clock = Clock()
     monkeypatch.setattr(cli, "time", clock)
+    monkeypatch.setattr(settings, "FILE", tmp_path / "settings.json")      # 不讀、不寫真的設定檔
 
     def _make(search=True, **kw):
         g = FakeGame(clock, **kw)
@@ -224,7 +225,48 @@ def test_loop_keeps_ap_for_a_found_quest(make):
 def test_loop_without_search(make):
     g, r = make(search=False, ap=14)
     assert r.loop() == 0
-    assert g.clicks == [] and r.events[-1][1]["reason"] == "任務清單是空的"
+    assert g.clicks == [] and r.events[-1][1]["reason"] == "任務清單是空的；這次執行指定不搜索（--no-search）"
+
+
+def test_loop_search_setting_off(make):
+    settings.put("search", False)                     # 視窗介面取消勾選「自動搜索」
+    g, r = make(ap=14)
+    assert r.loop() == 0
+    assert g.clicks == [] and g.ap == 14
+    assert r.events[-1][1]["reason"] == "任務清單是空的；自動搜索已關閉"
+
+
+def test_loop_search_setting_off_with_quest_waiting(make):
+    settings.put("search", False)                     # 有任務在等行動力：原因只講行動力
+    g, r = make(ap=2, rows=[{"quest_id": 341, "quest_find": "2026-12-01T00:00:00Z", "name": "羅瑪爾人的要塞2"}])
+    assert r.loop() == 0
+    assert g.clicks == [] and r.events[-1][1]["reason"] == "行動力 2 不夠：羅瑪爾人的要塞2（需要 3）"
+
+
+def test_search_setting_turned_off_while_running(make):
+    g, r = make(ap=14)                                # 開著：搜索、打完；打完那一刻關掉 → 不再搜索
+    run = r.bot.run
+
+    def run_then_untick(limit):
+        settings.put("search", False)
+        return run(limit)
+    r.bot.run = run_then_untick
+    assert r.loop() == 1                              # 打完 1 個任務
+    assert g.searches() == 1
+    assert r.events[-1][1]["reason"].endswith("自動搜索已關閉")
+
+
+def test_settings_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "FILE", tmp_path / "sub" / "settings.json")
+    assert settings.get("search") is True             # 沒有檔案：預設開
+    assert settings.put("search", False) and settings.get("search") is False
+    assert settings.put("search", True) and settings.get("search") is True
+    settings.FILE.write_text("{not json", encoding="utf-8")
+    assert settings.get("search") is True             # 壞掉的檔：預設
+    settings.FILE.write_text('{"search": "no"}', encoding="utf-8")
+    assert settings.get("search") is True             # 型別不對：預設
+    settings.FILE.write_text('[1]', encoding="utf-8")
+    assert settings.get("search") is True
 
 
 def test_loop_timer_search_stops_after_one(make):

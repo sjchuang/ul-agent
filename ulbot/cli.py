@@ -2,7 +2,8 @@
 
     ulbot start        在背景開始解任務：依任務清單順序逐一開打；清單沒有可以開的任務時，行動力夠就搜索
                        還沒完成的地圖（地圖畫面上有進度條的那一張），直到沒有可解的任務、行動力也不夠搜索為止
-                       ulbot start --no-search 不自動搜索
+                       ulbot start --no-search 這次不自動搜索；視窗介面的「自動搜索」勾選項目是同一件事的長期設定
+                       （存在 settings.json，執行中改也會生效）
     ulbot start -f     同上，但在前景執行（直接看到紀錄，Ctrl+C 停止）
     ulbot stop         停止目前的解任務（會解除輸入鎖定）
     ulbot restart      停止後用目前的程式重新開始（原本是 record 就重開 record；進行中的任務會接續打）
@@ -34,6 +35,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import settings
 from .paths import FROZEN, HOME, ROOT, RUNS, WINDOWS, self_cmd
 
 PIDFILE = RUNS / "ulbot.pid"
@@ -394,7 +396,7 @@ class Runner:
         from .ui import bot as BOT
         from .ui import gamestate as G
         self.out = out
-        self.search_on = search        # 清單沒有可以開的任務時，自動搜索還沒完成的地圖
+        self.search_on = search        # False：這次執行不自動搜索（--no-search）；True：照設定（settings 的 search）
         self.searched = False          # 上次搜索之後還沒開始過任務（搜到的任務還不能開）：不再搜索
         self.short = False             # 清單裡有任務在等行動力
         self.gs = G.GameState()
@@ -473,6 +475,14 @@ class Runner:
         b = st["regions"][region]
         self.bot.g.click(b["x"], b["y"])
         return bool(self.wait_state(lambda s: s["region"] == region and not any(s["regions"]), timeout=4, step=0.2))
+
+    def search_off(self) -> str | None:
+        """不自動搜索的原因；None = 可以搜索。設定每次重新讀：執行中在視窗介面改勾選也會生效。"""
+        if not self.search_on:
+            return "這次執行指定不搜索（--no-search）"
+        if not settings.get("search"):
+            return "自動搜索已關閉"
+        return None
 
     def try_search(self, st: dict) -> str | None:
         """清單沒有可以開的任務時：行動力夠就搜索還沒完成的地圖。
@@ -613,12 +623,13 @@ class Runner:
                     time.sleep(2)
                     continue
                 i, row = self.pick(st)
-                if i is None and self.search_on:
-                    why = self.try_search(st)
-                    if why is None:                    # 搜索了：重新看清單
-                        continue
-                    row = f"{row}；{why}" if why else row
                 if i is None:
+                    why = "" if self.short else self.search_off()   # 有任務在等行動力：開不開搜索都一樣，不必提
+                    if why is None:
+                        why = self.try_search(st)
+                        if why is None:                # 搜索了：重新看清單
+                            continue
+                    row = f"{row}；{why}" if why else row
                     self.log(f"沒有可解的任務了：{row}")
                     self.bot.jr.write("note", what="no_quest", reason=row)
                     break
@@ -776,7 +787,7 @@ def needs_port_setup(state: str) -> bool:
 
 
 def cmd_start(foreground: bool, mode: str = "start", search: bool = True):
-    """search=False：清單沒有可以開的任務時不自動搜索（ulbot start --no-search）。"""
+    """search=False：這次執行不自動搜索（ulbot start --no-search）。True：照設定（settings 的 search，預設開）。"""
     if not search:
         os.environ["ULBOT_NO_SEARCH"] = "1"
     pid = _running()
@@ -951,7 +962,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True, metavar="{start,stop,restart,status,record,log,version,upgrade}")
     s = sub.add_parser("start", help="開始解任務，直到沒有可解的任務")
     s.add_argument("-f", "--foreground", action="store_true", help="在前景執行（Ctrl+C 停止）")
-    s.add_argument("--no-search", action="store_true", help="清單沒有可以開的任務時，不要自動搜索新任務")
+    s.add_argument("--no-search", action="store_true", help="這次執行不要自動搜索新任務（不改設定）")
     sub.add_parser("stop", help="停止目前的解任務")
     rs = sub.add_parser("restart", help="停止後用目前的程式重新開始（套用更新）")
     rs.add_argument("-f", "--foreground", action="store_true", help="在前景執行（Ctrl+C 停止）")

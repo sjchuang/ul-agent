@@ -1,0 +1,46 @@
+"""使用者的設定（settings.json，放在 paths.HOME）：視窗介面的勾選項目寫在這裡，背景的機器人每次要用時重新讀。
+
+目前只有一項：
+    search   清單沒有可以開的任務時，自動搜索還沒完成的地圖（預設開）
+"""
+from __future__ import annotations
+
+import json
+import os
+
+from .paths import HOME
+
+FILE = HOME / "settings.json"
+DEFAULTS = {"search": True}
+
+
+def load() -> dict:
+    """讀設定；檔案不存在、壞掉或型別不對的項目都用預設值。"""
+    out = dict(DEFAULTS)
+    try:
+        data = json.loads(FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return out
+    if isinstance(data, dict):
+        for k, v in DEFAULTS.items():
+            if type(data.get(k)) is type(v):
+                out[k] = data[k]
+    return out
+
+
+def get(key: str):
+    return load()[key]
+
+
+def put(key: str, value) -> bool:
+    """改一項設定並存檔（先寫暫存檔再換名，背景程序不會讀到寫一半的檔）。存不了回傳 False。"""
+    data = load()
+    data[key] = value
+    tmp = FILE.with_name(FILE.name + ".tmp")
+    try:
+        FILE.parent.mkdir(parents=True, exist_ok=True)
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        os.replace(tmp, FILE)
+    except OSError:
+        return False
+    return True

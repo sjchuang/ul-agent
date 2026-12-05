@@ -10,3 +10,4 @@ reference/fonts/
 build/
 dist/
 .venv-x86_64/
+settings.json
