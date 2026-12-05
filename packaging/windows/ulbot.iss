@@ -27,6 +27,8 @@ WizardStyle=modern
 UninstallDisplayIcon={app}\ulbot.exe
 SetupIconFile=..\icon\ulbot.ico
 CloseApplications=yes
+; 解除安裝會改使用者的 PATH（移除 ulbot 指令的資料夾）：結束時通知系統
+ChangesEnvironment=yes
 
 [Languages]
 #if FileExists(AddBackslash(CompilerPath) + "Languages\ChineseTraditional.isl")
@@ -51,3 +53,49 @@ Filename: "{app}\ulbot.exe"; Description: "{cm:LaunchProgram,ulbot}"; Flags: now
 [UninstallRun]
 ; 移除前先停止背景執行中的機器人（解除遊戲輸入鎖定）
 Filename: "{app}\ulbot-cli.exe"; Parameters: "stop"; Flags: runhidden waituntilterminated; RunOnceId: "StopBot"
+
+[Code]
+// 解除安裝時清掉 install.ps1 建立的終端機 ulbot 指令：
+// %LOCALAPPDATA%\ul-agent\bin\ulbot.cmd，以及使用者 PATH 裡的這個資料夾。
+// （ul-agent 資料夾裡的執行紀錄 runs\ 不動。）
+
+function CliDir(): String;
+begin
+  Result := ExpandConstant('{localappdata}\ul-agent\bin');
+end;
+
+procedure RemovePathEntry(Dir: String);
+var
+  Path, Rest, Item, NewPath: String;
+  P: Integer;
+begin
+  // RegQueryStringValue 不會展開 %USERPROFILE% 之類的寫法，寫回時也保持 REG_EXPAND_SZ
+  if not RegQueryStringValue(HKCU, 'Environment', 'Path', Path) then
+    Exit;
+  NewPath := '';
+  Rest := Path + ';';
+  while Rest <> '' do
+  begin
+    P := Pos(';', Rest);
+    Item := Copy(Rest, 1, P - 1);
+    Rest := Copy(Rest, P + 1, Length(Rest));
+    if (Item <> '') and (CompareText(RemoveBackslashUnlessRoot(Item), Dir) <> 0) then
+    begin
+      if NewPath <> '' then
+        NewPath := NewPath + ';';
+      NewPath := NewPath + Item;
+    end;
+  end;
+  if NewPath <> Path then
+    RegWriteExpandStringValue(HKCU, 'Environment', 'Path', NewPath);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usPostUninstall then
+  begin
+    DeleteFile(CliDir() + '\ulbot.cmd');
+    RemoveDir(CliDir());          // 只有空資料夾才會被刪
+    RemovePathEntry(CliDir());
+  end;
+end;

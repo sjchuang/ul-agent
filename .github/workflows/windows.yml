@@ -39,6 +39,41 @@ jobs:
           PYTHONUTF8: "1"
         run: python packaging/windows/test_stop.py
 
+      - name: Test uninstall removes the ulbot command
+        shell: pwsh
+        run: |
+          $setup = (Get-Item dist/*-setup.exe).FullName
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          if ($p.ExitCode) { throw "安裝失敗（exit $($p.ExitCode)）" }
+          $dir = "$env:LOCALAPPDATA\Programs\ulbot"
+          if (-not (Test-Path "$dir\unins000.exe")) { throw "沒有裝到 $dir" }
+
+          # 和 install.ps1 一樣建立 ulbot 指令、加進使用者 PATH（前後各放一個別的項目，確認不會被動到）
+          $bin = "$env:LOCALAPPDATA\ul-agent\bin"
+          New-Item -ItemType Directory -Force -Path $bin | Out-Null
+          [IO.File]::WriteAllText("$bin\ulbot.cmd", "@`"$dir\ulbot-cli.exe`" %*`r`n", [Text.Encoding]::ASCII)
+          $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
+          $orig = [string]$k.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+          $k.SetValue('Path', "%USERPROFILE%\ulbot-test-a;$bin;%USERPROFILE%\ulbot-test-b", 'ExpandString')
+          $k.Close()
+          & "$bin\ulbot.cmd" version; if ($LASTEXITCODE) { throw "ulbot.cmd 無法執行" }
+
+          Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+          for ($i = 0; $i -lt 60 -and (Test-Path "$dir\unins000.exe"); $i++) { Start-Sleep 1 }   # 解除安裝程式會從暫存資料夾重新啟動自己
+          Start-Sleep 2
+
+          $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
+          $after = [string]$k.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+          $kind = $k.GetValueKind('Path')
+          $k.SetValue('Path', $orig, 'ExpandString')     # 還原 runner 的 PATH
+          $k.Close()
+          Write-Host "解除安裝後的 PATH：$after（$kind）"
+          if (Test-Path "$dir\ulbot-cli.exe") { throw "程式沒有被移除" }
+          if (Test-Path "$bin\ulbot.cmd") { throw "ulbot.cmd 沒有被刪除" }
+          if (Test-Path $bin) { throw "空的 bin 資料夾沒有被刪除" }
+          if ($after -ne '%USERPROFILE%\ulbot-test-a;%USERPROFILE%\ulbot-test-b') { throw "PATH 不對：$after" }
+          if ($kind -ne 'ExpandString') { throw "PATH 的類型變成 $kind" }
+
       - uses: actions/upload-artifact@v4
         with:
           name: windows-installer
