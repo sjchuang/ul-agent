@@ -69,7 +69,9 @@ def main() -> int:
 
     # 視窗圖示
     win.save(REPO / "ulbot" / "icon.png")
-    print("ok：ulbot.icns、ulbot.ico、ulbot/icon.png")
+    # 視窗標題列旁的小 logo（tkinter 不會平滑縮圖，所以先縮好）
+    rounded_tile(256, 256, 48, 0.86).resize((34, 34), Image.LANCZOS).save(REPO / "ulbot" / "logo_small.png")
+    print("ok：ulbot.icns、ulbot.ico、ulbot/icon.png、ulbot/logo_small.png")
     return 0
 
 

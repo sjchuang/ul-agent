@@ -48,6 +48,7 @@ _QUEST_JS = r"""(() => {
     ap: q.player_ap ? q.player_ap.ap : null,
     rows: (q.quest_list || []).map(r => ({y: Math.round(r.y), data: r.quest_list_data, name: r.list_name && r.list_name.text})),
     page: q.quest_list_page, pages: q.quest_list_page_max,
+    listvis: (q.quest_list || []).some(vis),
     start: pos(q.quest_start_btn),
     found: pos(q.quest_found_ok_btn),
     party: deck ? deck.chara_card_id.filter(x => x) : [],
@@ -235,15 +236,39 @@ class Runner:
             why.append(f"注意：清單有 {st['pages']} 頁，只看了目前這頁")
         return None, "；".join(why) or "沒有可解的任務"
 
-    def start_row(self, i: int, row: dict) -> bool:
-        """點清單的列 → 等開始鈕出現（確認認得）→ 點開始 → 等任務真的開始。"""
+    def on_quest_screen(self) -> bool:
+        """畫面是任務地圖、對戰、或結算 / 彈窗（任務真的在進行）。"""
+        from .ui import perception as P
+        from .ui import questmap as Q
+        im = self.bot.g.screenshot()
+        return bool(Q.is_quest_map(im) or P.read_state(im) is not None
+                    or P.find_buttons(im, "result_ok", (560, 590, 760, 650)))
+
+    def is_stale(self, st: dict, tries: int = 4, step: float = 1.5) -> bool:
+        """遊戲回報有進行中的任務，但畫面一直停在任務清單：任務其實已結束（過關後遊戲偶爾沒清掉 current_quest_id）。"""
+        for _ in range(tries):
+            if not st.get("listvis") or self.on_quest_screen():
+                return False
+            time.sleep(step)
+            st = self.quest_state() or st
+        return True
+
+    def start_row(self, i: int, row: dict, stale: bool = False) -> bool:
+        """點清單的列 → 等開始鈕出現（確認認得）→ 點開始 → 等任務真的開始。
+        stale：遊戲留著上一個任務的 id，不能用「current 有值」判斷開始了，改等畫面變成任務地圖。"""
         self.bot.g.click(580, row["y"])
         st = self.wait_state(lambda s: s["start"] is not None and s["start"]["inp"], timeout=6)
         if not st:
             self.log(f"!! 點了「{row.get('name')}」但沒有出現開始鈕，停止（不亂按）")
             return False
         self.bot.g.click(st["start"]["x"], st["start"]["y"])
-        st = self.wait_state(lambda s: s["current"] is not None, timeout=15)
+        if stale:
+            end = time.time() + 15
+            while time.time() < end and not self.on_quest_screen():
+                time.sleep(0.5)
+            st = self.quest_state() if self.on_quest_screen() else None
+        else:
+            st = self.wait_state(lambda s: s["current"] is not None, timeout=15)
         if not st:
             self.log("!! 按了開始但任務沒有開始，停止")
             return False
@@ -253,6 +278,7 @@ class Runner:
 
     def loop(self):
         done = 0
+        ended = False                  # 上一個任務剛結束：這時遊戲還回報「進行中」就是沒清掉的舊 id
         while True:
             st = self.quest_state()
             if st is None:
@@ -266,7 +292,12 @@ class Runner:
                 self.log("搜索完成通知 → OK")
                 time.sleep(1.5)
                 continue
-            if st["current"] is None:
+            stale = st["current"] is not None and st["active"] and (
+                (ended and st.get("listvis") and not self.on_quest_screen()) or self.is_stale(st))
+            if stale:
+                self.log(f"遊戲仍回報任務 {st['current']} 進行中，但畫面停在任務清單：視為已結束，改選下一個")
+                self.bot.jr.write("note", what="stale_quest", quest_id=st["current"])
+            if st["current"] is None or stale:
                 if not st["active"]:
                     time.sleep(2)
                     continue
@@ -275,12 +306,13 @@ class Runner:
                     self.log(f"沒有可解的任務了：{row}")
                     self.bot.jr.write("note", what="no_quest", reason=row)
                     break
-                if not self.start_row(i, row):
+                if not self.start_row(i, row, stale=stale):
                     break
             else:
                 self.log(f"接續進行中的任務（quest {st['current']}）")
                 self.bot.jr.write("quest", event="resume", quest_id=st["current"], ap=st["ap"])
             r = self.bot.run(QUEST_LIMIT)
+            ended = r in ("clear", "ended", "stale")
             if r == "clear":
                 done += 1
             elif r == "timeout":
