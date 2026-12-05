@@ -20,6 +20,7 @@ ulbot — Unlight: Revive 自動解任務（Windows 版）
 命令提示字元
   安裝資料夾裡的 ulbot-cli.exe 是指令版：
   "%LOCALAPPDATA%\Programs\ulbot\ulbot-cli.exe" status
-  （start / stop / restart / status / record / log / version）
+  （start / stop / restart / status / record / log / version / upgrade）
+  version 會檢查有沒有新版；upgrade 直接更新到最新版。
 
 需求：64 位元 Windows 10 以上。

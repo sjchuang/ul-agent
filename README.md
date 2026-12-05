@@ -47,6 +47,10 @@ irm https://raw.githubusercontent.com/sjchuang/ul-agent/main/install.ps1 | iex
 腳本會下載最新版、核對 SHA-256、安裝並打開 ulbot；這樣裝的不會在第一次開啟時被系統的安全性提示擋下，
 也不需要系統管理員權限。再執行一次就是更新。
 
+裝好後終端機會有 `ulbot` 指令（`ulbot status`、`ulbot start`、`ulbot stop`⋯）。
+`ulbot version` 會順便檢查有沒有新版；`ulbot upgrade` 直接更新到最新版
+（背景執行中的機器人會先停止，裝好後自動重新開始）。
+
 也可以從 [Releases](https://github.com/sjchuang/ul-agent/releases) 手動下載（`.dmg` / `-setup.exe`，未簽章）：
 macOS 第一次開啟被擋時到 系統設定 → 隱私權與安全性 →「仍要打開」；Windows SmartScreen 按「其他資訊」→「仍要執行」。
 

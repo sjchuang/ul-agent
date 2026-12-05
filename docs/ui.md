@@ -158,7 +158,9 @@
   超出的重複小牌打折；技能條件只算 35%。防守時拿來擋的盾牌再打折（FUTURE_DEF）。
 - 移動點數不足要停留時，只收回移動牌，技能的條件牌留在桌上；換角才全部收回。
 - `.venv/bin/python -m ulbot.replay [--exact]`：用 game.jsonl 重播戰鬥決策，比較改規則前後選的牌。
-- `ulbot version`：套件版本、git commit；執行中的程序啟動時的版本。`ulbot restart`：停止後以同模式重開（套用更新）。
+- `ulbot version`：套件版本、git commit；執行中的程序啟動時的版本；檢查 GitHub 上有沒有新版（不更新）。
+- `ulbot upgrade`：有新版就下載安裝（macOS 換成執行該版的 install.sh，Windows 開新的 PowerShell 視窗等 ulbot-cli 結束後執行 install.ps1）；背景執行中的機器人先停止、裝好後以同模式重開；`--force` 即使已是最新版也重新安裝。從原始碼執行時只提示 git pull。
+- `ulbot restart`：停止後以同模式重開（套用更新）。
 - 移動規劃（2026-11-29）：對手在移動階段先出牌，決策時就讀桌上的蓋牌數，用 `predict_distance` 估計對手位移，
   每個選項以「我方 + 對手」之後的最後距離評估，並出足以抵銷的移動點數；出牌後對手又多蓋牌時先補移動牌，補不到才收回。
 - HP 分攤：目前角色 HP 在一半以下、後備比較健康時，換角加分 `hp_preserve`（2.5 × HP 比例差）。

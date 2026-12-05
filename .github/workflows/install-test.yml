@@ -48,3 +48,24 @@ jobs:
         run: |
           & ${{ matrix.ps }} -NoProfile -Command "irm $env:INSTALL_URL | iex"
           if ($LASTEXITCODE) { throw "第二次安裝失敗（exit $LASTEXITCODE）" }
+
+      - name: Check for updates and upgrade
+        shell: pwsh
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $cli = "$env:LOCALAPPDATA\Programs\ulbot\ulbot-cli.exe"
+          $help = & $cli -h | Out-String
+          if ($help -notmatch 'upgrade') { Write-Host "這個版本還沒有 ulbot upgrade，略過"; exit 0 }
+          $out = & $cli version | Out-String; Write-Host $out
+          if ($out -notmatch '已是最新版') { throw "version 沒有回報已是最新版" }
+          $out = & $cli upgrade | Out-String; Write-Host $out
+          if ($out -notmatch '已是最新版') { throw "upgrade 應該說已是最新版" }
+
+          # --force：在新開的 PowerShell 視窗重新安裝，等它寫下結果
+          $res = "$env:LOCALAPPDATA\ul-agent\upgrade-result.txt"
+          & $cli upgrade --force; if ($LASTEXITCODE) { throw "upgrade --force 失敗（exit $LASTEXITCODE）" }
+          for ($i = 0; $i -lt 60 -and -not (Test-Path $res); $i++) { Start-Sleep 5 }
+          if (-not (Test-Path $res)) { throw "5 分鐘內沒有完成更新" }
+          $r = (Get-Content $res -Raw).Trim(); Write-Host "結果：$r"
+          if (-not $r.StartsWith('ok ')) { throw "更新失敗：$r" }
+          & $cli _selftest; if ($LASTEXITCODE) { throw "更新後 _selftest 失敗" }

@@ -103,7 +103,9 @@ class Button(tk.Canvas):
         self.pressed = True
 
     def _release(self, e):
-        inside = 0 <= e.x <= self.w and 0 <= e.y <= self.h
+        # 放開時游標是否還在按鈕上：以 Enter/Leave 追蹤的 hover 為主。macOS 的 Tk 在副螢幕（座標為負、
+        # 或和主螢幕的 Retina 倍率不同）上，放開事件的 x/y 可能算錯，只看座標會讓按鈕按了沒反應。
+        inside = self.hover or (0 <= e.x <= self.w and 0 <= e.y <= self.h)
         if self.pressed and inside and self.state_["enabled"]:
             self.command()
         self.pressed = False
@@ -244,8 +246,11 @@ class App:
             self._append(f"\n{msg.strip()}\n", "msg")
 
     def open_runs(self):
-        RUNS.mkdir(parents=True, exist_ok=True)
-        open_folder(RUNS)
+        try:
+            RUNS.mkdir(parents=True, exist_ok=True)
+            open_folder(RUNS)
+        except Exception as e:  # noqa: BLE001  打不開也要讓人看到原因，不要靜靜失敗
+            self._append(f"\n無法打開紀錄資料夾（{RUNS}）：{e}\n", "bad")
 
     def on_close(self):
         if cli._running():

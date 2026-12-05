@@ -24,6 +24,7 @@ ulbot — Unlight: Revive 自動解任務
 終端機
   同樣的指令也可以在終端機用：
   /Applications/ulbot.app/Contents/MacOS/ulbot status
-  （start / stop / restart / status / record / log / version）
+  （start / stop / restart / status / record / log / version / upgrade）
+  version 會檢查有沒有新版；upgrade 直接更新到最新版。
 
 需求：macOS 15 以上。arm64 版給 Apple Silicon（M 系列），x86_64 版給 Intel Mac。

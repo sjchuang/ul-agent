@@ -47,4 +47,6 @@ def open_folder(p: Path):
     if WINDOWS:
         os.startfile(p)  # noqa: S606
     else:
-        subprocess.run(["open" if sys.platform == "darwin" else "xdg-open", str(p)], check=False)
+        # 不等它結束（不讓視窗卡住）；用完整路徑，不受 PATH 影響
+        subprocess.Popen(["/usr/bin/open" if sys.platform == "darwin" else "xdg-open", str(p)],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

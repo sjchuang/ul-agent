@@ -7,7 +7,9 @@
     ulbot restart      停止後用目前的程式重新開始（原本是 record 就重開 record；進行中的任務會接續打）
     ulbot status       是否正在執行、紀錄檔位置與最後幾行
     ulbot record       只記錄不操作：你自己玩的時候在背景記下每次畫面變化的完整遊戲狀態（-f 前景）
-    ulbot version      版本（套件版本、git commit、是否有未提交的修改；執行中的程序是用哪個版本啟動的）
+    ulbot version      版本（套件版本、git commit、是否有未提交的修改；執行中的程序是用哪個版本啟動的），並檢查有沒有新版
+    ulbot upgrade      有新版就下載安裝（背景執行中的機器人會先停止，裝好後自動重新開始）
+                       ulbot upgrade --force 即使已是最新版也重新安裝
     ulbot log          分析紀錄：最近一次（或指定的）執行的任務、決策、核對、錯誤摘要
                        ulbot log --list 列出所有紀錄；ulbot log <資料夾> --events state,check 輸出原始事件
 
@@ -30,7 +32,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .paths import FROZEN, ROOT, RUNS, WINDOWS, self_cmd
+from .paths import FROZEN, HOME, ROOT, RUNS, WINDOWS, self_cmd
 
 PIDFILE = RUNS / "ulbot.pid"
 STOPFILE = RUNS / "ulbot.stop"     # Windows 沒有 SIGTERM：ulbot stop 寫這個檔，背景程序看到就自己結束
@@ -111,6 +113,161 @@ def cmd_version():
         print(f"執行中的程序（pid {pid}）啟動時的版本：{started}")
         if started != version_str(i):
             print("　→ 和目前的程式不同，要套用新版請 ulbot restart")
+    try:                                                   # 只檢查，不更新
+        latest = latest_version()
+    except RuntimeError as e:
+        print(f"無法檢查更新：{e}")
+        return 0
+    if _newer(latest, i["version"]):
+        print(f"有新版：{latest}（" + ("更新：ulbot upgrade" if FROZEN else "從原始碼執行：git pull") + "）")
+    else:
+        print("已是最新版")
+    return 0
+
+
+REPO = "sjchuang/ul-agent"
+CLI_MARK = "# ulbot-installer"           # install.sh 寫的 ulbot 指令小腳本裡的標記
+
+
+def _vtuple(v: str) -> tuple[int, ...]:
+    try:
+        return tuple(int(x) for x in v.strip().lstrip("v").split("."))
+    except ValueError:
+        return ()
+
+
+def _newer(latest: str, current: str) -> bool:
+    return _vtuple(latest) > _vtuple(current)
+
+
+def latest_version(timeout: float = 5.0) -> str:
+    """GitHub 上最新 release 的版本（例如 0.1.6）。查不到時丟 RuntimeError。
+    看 releases/latest 轉址到哪個標籤（和 install.sh 一樣；不用 API，沒有每小時 60 次的限制）。"""
+    url = f"https://github.com/{REPO}/releases/latest"
+    try:
+        if sys.platform == "darwin":       # app 內的 Python 不一定找得到根憑證：用系統的 curl
+            r = subprocess.run(["/usr/bin/curl", "-fsSI", "-m", str(int(timeout)), "-o", "/dev/null",
+                                "-w", "%{redirect_url}", url], capture_output=True, text=True, timeout=timeout + 5)
+            if r.returncode:
+                raise RuntimeError(r.stderr.strip() or f"curl 失敗（{r.returncode}）")
+            loc = r.stdout.strip()
+        else:
+            import urllib.error
+            import urllib.request
+
+            class NoRedirect(urllib.request.HTTPRedirectHandler):
+                def redirect_request(self, *a, **k):
+                    return None
+            req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "ulbot"})
+            try:
+                urllib.request.build_opener(NoRedirect).open(req, timeout=timeout).close()
+                loc = ""
+            except urllib.error.HTTPError as e:
+                loc = e.headers.get("Location", "") if 300 <= e.code < 400 else ""
+                if not loc:
+                    raise
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        raise RuntimeError(str(e) or type(e).__name__) from e
+    tag = loc.rstrip("/").rsplit("/", 1)[-1]
+    if "/releases/tag/" not in loc or not _vtuple(tag):
+        raise RuntimeError(f"找不到最新版本（{loc or '沒有轉址'}）")
+    return tag.lstrip("v")
+
+
+def _clean_env() -> dict[str, str]:
+    """啟動另一個（新版的）ulbot 用的環境：拿掉 PyInstaller 留給自己用的變數。"""
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith(("_PYI", "_MEI")) and k not in ("TCL_LIBRARY", "TK_LIBRARY")}
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    return env
+
+
+def cmd_upgrade(force: bool = False) -> int:
+    cur = version_info()["version"]
+    try:
+        latest = latest_version()
+    except RuntimeError as e:
+        print(f"無法檢查更新：{e}")
+        return 1
+    if not force and not _newer(latest, cur):
+        print(f"已是最新版（{cur}）")
+        return 0
+    if not FROZEN:
+        print(f"最新版是 {latest}（目前 {cur}）。這是從原始碼執行：請用 git pull 更新")
+        return 1
+    mode = None
+    if _running():
+        info = _pidinfo()
+        mode = "record" if info and info[1] and info[1].name.endswith("-rec") else "start"
+    print(f"更新 ulbot：{cur} → {latest}" if latest != cur else f"重新安裝 ulbot {latest}")
+    if mode:
+        print("背景執行中的機器人會先停止，裝好後自動重新開始")
+    sys.stdout.flush()
+    return _upgrade_windows(latest, mode) if WINDOWS else _upgrade_macos(latest, mode)
+
+
+def _upgrade_macos(version: str, mode: str | None) -> int:
+    """把自己換成執行 install.sh 的 bash（app 會被整個換掉，不能讓舊程式還在跑）。"""
+    import shlex
+    import shutil
+    exe = Path(sys.executable).resolve()                       # …/ulbot.app/Contents/MacOS/ulbot
+    app = exe.parents[2]
+    if app.suffix != ".app":
+        print(f"找不到 app 的位置（{exe}）：請用安裝指令更新")
+        return 1
+    env = _clean_env()
+    env.update(ULBOT_VERSION=version, ULBOT_DEST=str(app.parent), ULBOT_NO_OPEN="1")
+    if not env.get("ULBOT_BIN_DIR"):                           # ulbot 指令放回原本的位置
+        cur = shutil.which("ulbot")
+        try:
+            if cur and CLI_MARK in Path(cur).read_text(encoding="utf-8", errors="replace"):
+                env["ULBOT_BIN_DIR"] = str(Path(cur).parent)
+        except OSError:
+            pass
+    gui = subprocess.run(["/usr/bin/pgrep", "-fx", str(exe)], capture_output=True).returncode == 0
+    if gui:                                                    # 視窗開著：裝好後重新打開
+        env.pop("ULBOT_NO_OPEN")
+    url = f"https://raw.githubusercontent.com/{REPO}/v{version}/install.sh"
+    script = f"set -o pipefail; /usr/bin/curl -fsSL {shlex.quote(url)} | /bin/bash || exit 1"
+    if mode:
+        script += f"; echo; {shlex.quote(str(exe))} {mode}"
+    os.execve("/bin/bash", ["/bin/bash", "-c", script], env)
+    return 1                                                   # 不會到這裡
+
+
+def _upgrade_windows(version: str, mode: str | None) -> int:
+    """執行中的 exe 不能被覆蓋：開一個新的 PowerShell 視窗，等這個程式結束後再跑 install.ps1。"""
+    import base64
+    q = lambda x: "'" + str(x).replace("'", "''") + "'"
+    exe_dir = Path(sys.executable).resolve().parent
+    url = f"https://raw.githubusercontent.com/{REPO}/v{version}/install.ps1"
+    result = HOME / "upgrade-result.txt"                     # 結果（給自動測試與除錯用）
+    restart = f"& {q(exe_dir / 'ulbot-cli.exe')} {mode}" if mode else ""
+    ps = f"""
+$ErrorActionPreference = 'Stop'
+try {{
+    Wait-Process -Id {os.getpid()} -Timeout 60 -ErrorAction SilentlyContinue
+    $gui = Get-Process -Name ulbot -ErrorAction SilentlyContinue
+    $env:ULBOT_VERSION = {q(version)}
+    $env:ULBOT_NO_OPEN = $(if ($gui) {{ '0' }} else {{ '1' }})
+    irm {q(url)} | iex
+    {restart}
+    Set-Content -LiteralPath {q(result)} -Value 'ok {version}' -Encoding UTF8
+    Write-Host ''
+    Write-Host '更新完成：ulbot {version}（這個視窗幾秒後會自動關閉）' -ForegroundColor Green
+    Start-Sleep 5
+}} catch {{
+    Set-Content -LiteralPath {q(result)} -Value "failed: $_" -Encoding UTF8
+    Write-Host "更新失敗：$_" -ForegroundColor Red
+    Read-Host '按 Enter 關閉'
+}}
+"""
+    HOME.mkdir(parents=True, exist_ok=True)
+    result.unlink(missing_ok=True)
+    enc = base64.b64encode(ps.encode("utf-16-le")).decode("ascii")
+    subprocess.Popen(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", enc],
+                     env=_clean_env(), close_fds=True, creationflags=subprocess.CREATE_NEW_CONSOLE)
+    print("更新會在新開的 PowerShell 視窗進行（要等這個指令結束後才能覆蓋程式）")
     return 0
 
 
@@ -555,7 +712,7 @@ def cmd_selftest() -> int:
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="ulbot", description="Unlight: Revive 自動解任務")
-    sub = ap.add_subparsers(dest="cmd", required=True, metavar="{start,stop,restart,status,record,log,version}")
+    sub = ap.add_subparsers(dest="cmd", required=True, metavar="{start,stop,restart,status,record,log,version,upgrade}")
     s = sub.add_parser("start", help="開始解任務，直到沒有可解的任務")
     s.add_argument("-f", "--foreground", action="store_true", help="在前景執行（Ctrl+C 停止）")
     sub.add_parser("stop", help="停止目前的解任務")
@@ -568,7 +725,9 @@ def main(argv=None):
     lg.add_argument("run", nargs="?", help="紀錄資料夾（runs/ 底下的名稱或完整路徑）")
     lg.add_argument("--list", action="store_true", help="列出所有紀錄")
     lg.add_argument("--events", help="輸出原始事件（JSON 一行一筆），可用逗號篩選種類，例如 state,check；all = 全部")
-    sub.add_parser("version", help="版本資訊")
+    sub.add_parser("version", help="版本資訊，並檢查有沒有新版（不會更新）")
+    up = sub.add_parser("upgrade", help="有新版就下載安裝")
+    up.add_argument("--force", action="store_true", help="即使已是最新版也重新安裝")
     sub.add_parser("_selftest")                                # 內部用：打包後檢查資料表都在
     r = sub.add_parser("_run")                                 # 內部用：背景程序的進入點
     r.add_argument("out")
@@ -578,6 +737,8 @@ def main(argv=None):
         return cmd_start(a.foreground)
     if a.cmd == "version":
         return cmd_version()
+    if a.cmd == "upgrade":
+        return cmd_upgrade(a.force)
     if a.cmd == "record":
         return cmd_start(a.foreground, "record")
     if a.cmd == "log":
