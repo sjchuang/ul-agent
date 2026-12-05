@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: ul-agent
-Version: 0.1.4
+Version: 0.1.5
 Summary: Unlight: Revive quest bot
 Requires-Python: >=3.10
 Requires-Dist: numpy
