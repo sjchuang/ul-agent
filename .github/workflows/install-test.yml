@@ -18,7 +18,8 @@ jobs:
         ps: [powershell, pwsh]           # Windows PowerShell 5.1 與 PowerShell 7
     env:
       ULBOT_NO_OPEN: "1"
-      INSTALL_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.repository.default_branch }}/install.ps1
+      # 用 commit 的網址：main 的網址有約 5 分鐘快取，剛推上去的修改會測到舊版
+      INSTALL_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/install.ps1
     steps:
       - name: Install with the one-liner (${{ matrix.ps }})
         shell: pwsh
@@ -34,6 +35,13 @@ jobs:
           & $cli version; if ($LASTEXITCODE) { throw "version 失敗" }
           & $cli _selftest; if ($LASTEXITCODE) { throw "_selftest 失敗" }
           if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\ulbot.lnk")) { throw "沒有開始功能表捷徑" }
+          # 終端機的 ulbot 指令：ulbot.cmd 能執行，且資料夾已加進使用者 PATH
+          $bin = "$env:LOCALAPPDATA\ul-agent\bin"
+          & "$bin\ulbot.cmd" version; if ($LASTEXITCODE) { throw "ulbot.cmd version 失敗" }
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if (($userPath -split ';') -notcontains $bin) { throw "使用者 PATH 沒有 $bin：$userPath" }
+          $env:Path = "$userPath;$env:Path"
+          ulbot version; if ($LASTEXITCODE) { throw "從 PATH 執行 ulbot 失敗" }
 
       - name: Install again (update path)
         shell: pwsh

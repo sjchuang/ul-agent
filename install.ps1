@@ -45,7 +45,22 @@
         if (-not $dir) { $dir = Join-Path $env:LOCALAPPDATA 'Programs\ulbot' }
         $dir = $dir.TrimEnd('\')
         Write-Host "已安裝：$dir（開始功能表有 ulbot）"
-        Write-Host "命令提示字元：`"$dir\ulbot-cli.exe`" status"
+
+        # 終端機的 ulbot 指令：另一個資料夾放 ulbot.cmd（安裝資料夾裡的 ulbot.exe 是視窗版，會搶先被找到），加進使用者 PATH
+        $bin = Join-Path $env:LOCALAPPDATA 'ul-agent\bin'
+        New-Item -ItemType Directory -Force -Path $bin | Out-Null
+        [IO.File]::WriteAllText((Join-Path $bin 'ulbot.cmd'), "@`"$dir\ulbot-cli.exe`" %*`r`n", [Text.Encoding]::ASCII)
+        $envKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
+        $userPath = [string]$envKey.GetValue('Path', '', 'DoNotExpandEnvironmentNames')   # 保留 %USERPROFILE% 之類的寫法
+        if (($userPath -split ';') -notcontains $bin) {
+            $envKey.SetValue('Path', ((@($userPath.TrimEnd(';')) + $bin | Where-Object { $_ }) -join ';'), 'ExpandString')
+            # 通知系統環境變數變了（之後開的終端機才讀得到）：設定再刪除一個使用者變數會廣播這個通知
+            [Environment]::SetEnvironmentVariable('ULBOT_PATH_REFRESH', '1', 'User')
+            [Environment]::SetEnvironmentVariable('ULBOT_PATH_REFRESH', $null, 'User')
+        }
+        $envKey.Close()
+        if (($env:Path -split ';') -notcontains $bin) { $env:Path = "$env:Path;$bin" }      # 這個視窗也馬上能用
+        Write-Host '終端機指令：ulbot status、ulbot start、ulbot stop（ulbot -h 看全部）'
         if ($env:ULBOT_NO_OPEN -ne '1') { Start-Process (Join-Path $dir 'ulbot.exe') }
     }
     finally {
