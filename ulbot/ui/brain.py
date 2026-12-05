@@ -114,6 +114,7 @@ def _faces(card) -> list[tuple[bool, tuple[int, int]]]:
     return out
 
 
+EXACT_SAMPLES = 34     # 引擎精算每個候選的取樣次數（擲骰用分層取樣，34 次的誤差比純亂數 200 次還小）
 FUTURE = 0.6           # 未來價值的折扣（距離、抽牌都不確定，現在能打出的效果優先）
 FUTURE_DEF = 0.35      # 防守時再打折：現在少受的傷害是確定的（HP 在任務中延續），留著的盾牌之後不一定用得上
 DRAW_VALUE = 0.3      # 多抽一張新牌的平均價值
@@ -295,7 +296,7 @@ def choose_battle(state: dict, me: dict, phase: str, last_phase: bool, foe_pts: 
             if all(fp):
                 r = sim.simulate_phase(ctx["my_id"], ctx["foe_id"], d, phase == "attack", fp,
                                        (ctx.get("foe_plays") or []) if phase == "defense" else [],
-                                       ctx.get("my_hp"), ctx.get("foe_hp"), rest, samples=ctx.get("samples", 20))
+                                       ctx.get("my_hp"), ctx.get("foe_hp"), rest, samples=ctx.get("samples", EXACT_SAMPLES))
                 best["exact"] = {"bp": r["bp"], "foe_dhp": round(r["foe_dhp"], 2),
                                  "my_dhp": round(r["my_dhp"], 2), "kill": round(r["kill"], 2)}
         except Exception as e:  # noqa: BLE001
@@ -331,7 +332,7 @@ def _exact_choice(groups: dict, cards, phase: str, d: int, ctx: dict, top: int =
         try:
             r = sim.simulate_phase(ctx["my_id"], ctx["foe_id"], d, phase == "attack", plays,
                                    foe_plays if phase == "defense" else [], ctx.get("my_hp"), ctx.get("foe_hp"),
-                                   rest, samples=ctx.get("samples", 20))
+                                   rest, samples=ctx.get("samples", EXACT_SAMPLES))
         except Exception as e:  # noqa: BLE001  引擎遇到未支援的情況：退回估算
             ctx.setdefault("errors", []).append(f"{type(e).__name__}: {e}")
             return None

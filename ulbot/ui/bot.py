@@ -26,6 +26,7 @@ OK_BTN = (568, 630)
 MOVE_BTNS = {"forward": (464, 258), "stay": (352, 258), "change": (408, 258), "back": (296, 258)}
 CHANGE_OK = {2: [(282, 388), (475, 388)], 1: [(378, 388)]}
 NEUTRAL = (700, 330)
+MAP_STABLE_S = 2.4      # 任務地圖要連續出現這麼久才選路（剛切過來時還點不到）
 STALE_S = 90            # 任務中這麼久沒看到對戰 / 地圖 / 結算：任務其實已結束（戰鬥結束動畫約 35–45 秒）
 
 
@@ -164,19 +165,56 @@ class Bot:
             return None
         return (len(r["hand"]), len(r["my_table"])) if r else None
 
+    def _settle(self, quiet: float = 0.15, timeout: float = 1.5, step: float = 0.03):
+        """等我方的牌停下來：位置連續 quiet 秒沒有變化（出牌、補位的動畫約 0.1 秒，相鄰兩格最多隔 0.05 秒）。
+        讀不到遊戲資料時改等固定時間。"""
+        if self.gs is None:
+            time.sleep(0.45)
+            return
+        end = time.time() + timeout
+        last, since = None, time.time()
+        while time.time() < end:
+            try:
+                r = self.gs.read()
+            except Exception:  # noqa: BLE001
+                time.sleep(0.45)
+                return
+            pos = [(c["x"], c["y"], c["r"]) for c in r["mine"]] if r else None
+            now = time.time()
+            if pos != last:
+                last, since = pos, now
+            elif now - since >= quiet:
+                return
+            time.sleep(step)
+
+    def _hand(self) -> list | None:
+        """目前的手牌（位置已經停下來）。直接讀遊戲資料，不必截圖；讀不到才用畫面辨識。"""
+        if self.gs is not None:
+            self._settle(quiet=0.06)
+            try:
+                r = self.gs.read()
+                if r:
+                    return r["hand"]
+            except Exception:  # noqa: BLE001
+                pass
+        st = self.read(self.shot())
+        return st["hand"] if st else None
+
     def play(self, card, flip: bool) -> bool:
         """在目前手牌中找到同樣的牌，讓需要的那一面朝上後打出。
         每次都重新讀取（出牌後手牌會往左補位）；打出後確認牌真的離開手牌，沒有就重試一次。
-        手上的牌已經翻過面（例如上一次只翻面沒打出）也認得：比對兩面，朝上的不是要的那面才翻。"""
+        手上的牌已經翻過面（例如上一次只翻面沒打出）也認得：比對兩面，朝上的不是要的那面才翻。
+
+        不用固定的等待時間：點下去後一看到牌離開手牌就繼續，再等所有牌停下來（補位完成）才找下一張。"""
         want = card["down"] if flip else card["up"]
         faces = {(tuple(card["up"]), tuple(card["down"]) if card["down"] else None)}
         if card["down"]:
             faces.add((tuple(card["down"]), tuple(card["up"])))
         for attempt in range(2):
-            st = self.read(self.shot())
-            if not st:
+            hand = self._hand()
+            if hand is None:
                 return False
-            h = next((h for h in st["hand"] if h["event"] == card["event"]
+            h = next((h for h in hand if h["event"] == card["event"]
                       and (tuple(h["up"]), tuple(h["down"]) if h["down"] else None) in faces), None)
             if h is None:
                 self.log(f"  !! card not found {card['up']} {card['down']}")
@@ -192,16 +230,19 @@ class Bot:
                 self.g.click(cx, 511, hover=0.05)
                 time.sleep(0.5)
             self.g.click(cx, 482)
-            time.sleep(0.45)
             if before is None:                     # 讀不到遊戲資料：沒辦法確認，照舊當作成功
+                time.sleep(0.45)
                 self.log(f"  play {label}")
                 return True
-            for _ in range(8):                     # 牌飛到桌上要一點時間
+            end = time.time() + 2.0                # 通常放開滑鼠後 0.1 秒內牌就離開手牌，偶爾要 1 秒
+            while time.time() < end:
+                time.sleep(0.03)
                 after = self._counts()
                 if after and after != before:      # 抽牌卡打出後手牌會變多，所以只看「有沒有變」
+                    self.g.move(*NEUTRAL)
+                    self._settle()
                     self.log(f"  play {label}" + ("（重試後成功）" if attempt else ""))
                     return True
-                time.sleep(0.2)
             self.log(f"  !! 出牌沒有成功：{label} 還在手上" + ("，重試一次" if attempt == 0 else "，放棄這張"))
             self.jr.write("note", what="play_failed", card=card, flip=flip, attempt=attempt)
         return False
@@ -424,8 +465,8 @@ class Bot:
         # 4. 看對手蓋了幾張牌，估計最後距離；移動點數不夠對抗就收回，改選換角或停留
         n = foe_n0                       # 對手通常在我方出牌前就蓋好了；再看一下有沒有加牌（連續 3 次不變就停）
         same = 0
-        for _ in range(8):
-            time.sleep(0.4)
+        for _ in range(12):
+            time.sleep(0.25)
             g2 = self.gs.read() if self.gs is not None else None
             n2 = max(n, (g2["foe_backs"] + len(g2["foe_table"])) if g2 else M.count_backs(self.g.screenshot()))
             same = same + 1 if n2 == n else 0
@@ -549,13 +590,18 @@ class Bot:
         bp = (r.get("exact") or {}).get("bp")
         if not bp or self.gs is None:
             return
-        try:
-            pts = (self.gs.read() or {}).get("pts")
-        except Exception:  # noqa: BLE001
-            return
-        if not pts or pts.get("me") is None:
-            return
         mine = bp[0] if phase == "attack" else bp[1]
+        pts = None
+        for _ in range(3):                       # 畫面上的合計在牌落定後才更新：不一樣就稍等再讀
+            try:
+                pts = (self.gs.read() or {}).get("pts")
+            except Exception:  # noqa: BLE001
+                return
+            if not pts or pts.get("me") is None:
+                return
+            if pts["me"] == mine:
+                break
+            time.sleep(0.25)
         msg = f"  核對：我方 {phase} 畫面 {pts['me']} / 沙盒 {mine}"
         if phase == "defense" and pts.get("foe") is not None:
             msg += f"；對手攻擊 畫面 {pts['foe']} / 沙盒 {bp[0]}"
@@ -647,6 +693,15 @@ class Bot:
         self.log(f"start quest row {row}")
         time.sleep(2.5)
 
+    def _wait_gone(self, name: str, box: tuple, timeout: float, thr: float = 0.8):
+        """按了結算 / 彈窗的 OK 之後：等那個按鈕從畫面消失（最多 timeout 秒，和以前固定等的時間一樣）。"""
+        end = time.time() + timeout
+        while time.time() < end:
+            time.sleep(0.3)
+            im = self.g.screenshot()
+            if not P.find_buttons(im, name, box, thr=thr):
+                return
+
     def run(self, limit: float):
         t0 = time.time()
         done = None
@@ -675,11 +730,11 @@ class Bot:
                     in_quest, gone = True, 0
                 elif qi and qi.get("active") and in_quest:
                     gone += 1
-                    if gone >= 4:
+                    if gone >= 8:
                         self.log("任務已結束（沒有看到 QUEST CLEAR）")
                         self.jr.write("quest", event="end", result="ended")
                         return "ended"
-                if idle % 5 == 1:
+                if idle % 10 == 1:
                     self.k += 1
                     cv2.imwrite(str(self.out / f"{self.k:04d}_nonbattle.png"), im)
                 done = None
@@ -689,9 +744,9 @@ class Bot:
                     time.sleep(1.0)
                     self.g.click(*oks[0])
                     self.log(f"result screen → OK {oks[0]}")
-                    time.sleep(2.0)
+                    self._wait_gone("result_ok", (560, 590, 760, 650), 2.0)
                 # 只按「確定認得」的彈窗：有「獲得寶箱」標題或 QUEST CLEAR 字樣才按 OK。
-                # （其他確認視窗，例如搜索任務，一律不碰。）
+                # （其他確認視窗一律不碰；搜索任務由 cli.Runner.try_search 處理。）
                 pops = []
                 if P.find_buttons(im, "treasure_title", (300, 150, 460, 230), thr=0.8) or \
                         P.find_buttons(im, "quest_clear", (200, 290, 560, 380), thr=0.8):
@@ -701,20 +756,20 @@ class Bot:
                     time.sleep(0.8)
                     self.g.click(*pops[0])
                     self.log(f"popup → OK {pops[0]}")
-                    time.sleep(1.5)
+                    self._wait_gone("treasure_ok", (150, 330, 610, 520), 1.5, thr=0.75)
                     if P.find_buttons(im, "quest_clear", (200, 290, 560, 380), thr=0.8):
                         self.log("QUEST CLEAR → 結束")
                         self.jr.write("quest", event="end", result="clear")
                         return "clear"
                 elif not oks and Q.is_quest_map(im):
                     live = time.time()
-                    map_seen += 1
-                    if map_seen >= 3:                      # 地圖穩定後才選路
+                    map_seen = map_seen or live
+                    if live - map_seen >= MAP_STABLE_S:    # 地圖穩定後才選路
                         self.walk_map(im)
                         map_seen = 0
                 else:
                     map_seen = 0
-                time.sleep(1.0)
+                time.sleep(0.5)
                 continue
             idle = 0
             live = time.time()

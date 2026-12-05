@@ -156,12 +156,53 @@ def _deal(duel, e, ids):
     return out
 
 
+PHI = 0.6180339887498949      # 黃金比例的小數部分：分層取樣第二個座標用
+
+
+def _successes(n: int, u: float) -> int:
+    """擲 n 顆骰的成功數分佈（每顆 1/3）在累積機率 u 的位置。"""
+    from .. import dice
+    acc = 0.0
+    for k, p in enumerate(dice.binom(n)):
+        acc += p
+        if u < acc:
+            return k
+    return n
+
+
+class _Duel(MultiDuel):
+    """攻防擲骰改用指定的結果（分層取樣）。
+
+    原本每次取樣各自隨機擲骰，20 次的平均誤差很大（擊倒機率可以差到 0.2 以上），
+    而且在一堆候選裡挑「看起來最好」的時候會偏向高估。改成把攻方、守方的成功數分佈各切成等分，
+    每次取樣取其中一格（plan = 兩個 [0,1) 的位置），同樣的次數就接近精確的期望值。
+    只指定第一次擲骰；技能造成的重擲照常用亂數。
+    """
+    plan: tuple[float, float] | None = None
+
+    def battle_result(self):
+        if self.plan is not None:
+            ua, ud = self.plan
+            self.plan = None
+            dice = []
+            for n, u in ((self.bp[self.initi[0]], ua), (self.bp[self.initi[1]], ud)):
+                n = max(n, 0)
+                k = _successes(n, u)
+                dice += [5] * k + [2] * (n - k)          # >3 算成功
+            self.rng.dice = dice
+        return super().battle_result()
+
+
 def simulate_phase(my_id: int, foe_id: int, dist: int, i_attack: bool,
                    my_plays: list[tuple[int, bool]], foe_plays: list[tuple[int, bool]],
                    my_hp: int | None = None, foe_hp: int | None = None,
                    my_rest: list[int] = (), samples: int = 24, seed: int = 1,
-                   my_move_plays: list[tuple[int, bool]] = ()) -> dict:
+                   my_move_plays: list[tuple[int, bool]] = (), strata: tuple[int, int] | None = None) -> dict:
     """my_plays / foe_plays：[(ActionCard id, u 面朝上?)]。回傳 bp 與 HP 變化期望值。
+
+    擲骰結果用分層取樣（見 _Duel）：預設把這次呼叫的 samples 次當成一整組。
+    strata=(起點, 總數)：這次呼叫只是一大組取樣的其中一段（例如每組對手手牌各取幾次）。
+    strata=(0, 0) 關閉分層（純亂數擲骰）。
 
     my_move_plays：移動階段出的牌（移動牌與移動技能的條件牌）。有給的話會在引擎的移動階段實際出牌，
     讓移動技能的效果（狀態、封印等）帶進之後的攻防；距離仍固定為 dist。
@@ -178,11 +219,15 @@ def simulate_phase(my_id: int, foe_id: int, dist: int, i_attack: bool,
     foe_plays = [(i, u) for i, (_, u) in zip(_distinct([c for c, _ in foe_plays], used), foe_plays)]
     res = {"my_dhp": 0.0, "foe_dhp": 0.0, "bp": None, "feats": set(), "kill": 0.0, "dead": 0.0, "n": 0,
            "foe_sealed": 0.0}
+    off, total = strata if strata is not None else (0, samples)
     for s in range(samples):
-        d = MultiDuel([my_id], [foe_id], seed=seed + s,
-                      hp1_set=[max(0, my_max - my_hp) if my_hp else 0],
-                      hp2_set=[max(0, foe_max - foe_hp) if foe_hp else 0],
-                      weapons1=_weapons(my_id), weapons2=_weapons(foe_id))
+        d = _Duel([my_id], [foe_id], seed=seed + s,
+                  hp1_set=[max(0, my_max - my_hp) if my_hp else 0],
+                  hp2_set=[max(0, foe_max - foe_hp) if foe_hp else 0],
+                  weapons1=_weapons(my_id), weapons2=_weapons(foe_id))
+        if total > 0:
+            i = off + s
+            d.plan = ((i + 0.5) / total, (0.5 + i * PHI) % 1.0)
         for ed in d.event_decks:
             ed.deck_cards = []
         a, b = d.alpha, d.beta

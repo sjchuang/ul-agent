@@ -90,7 +90,8 @@ def foe_attack(me: dict, foe: dict, d: int, def_plays: list, my_hp, foe_hp, move
             continue
         try:
             r = sim.simulate_phase(me["id"], foe["id"], d, False, dplays, fplays, my_hp, foe_hp,
-                                   samples=FOE_SAMPLES, seed=1 + FOE_SAMPLES * i, my_move_plays=move_plays)
+                                   samples=FOE_SAMPLES, seed=1 + FOE_SAMPLES * i, my_move_plays=move_plays,
+                                   strata=(FOE_SAMPLES * i, FOE_SAMPLES * len(hands)))   # 所有手牌合起來是一組分層取樣
         except Exception:  # noqa: BLE001
             return None
         dmg -= r["my_dhp"]
