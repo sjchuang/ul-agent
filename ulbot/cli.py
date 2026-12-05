@@ -265,8 +265,12 @@ try {{
     HOME.mkdir(parents=True, exist_ok=True)
     result.unlink(missing_ok=True)
     enc = base64.b64encode(ps.encode("utf-16-le")).decode("ascii")
+    env = _clean_env()
+    # 從 PowerShell 7 執行時會繼承它的 PSModulePath，Windows PowerShell 5.1 拿到後載不到內建模組
+    # （Get-FileHash 等指令會找不到）：拿掉，讓 5.1 用自己的預設值
+    env.pop("PSModulePath", None)
     subprocess.Popen(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", enc],
-                     env=_clean_env(), close_fds=True, creationflags=subprocess.CREATE_NEW_CONSOLE)
+                     env=env, close_fds=True, creationflags=subprocess.CREATE_NEW_CONSOLE)
     print("更新會在新開的 PowerShell 視窗進行（要等這個指令結束後才能覆蓋程式）")
     return 0
 
