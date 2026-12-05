@@ -160,6 +160,10 @@
 - `.venv/bin/python -m ulbot.replay [--exact]`：用 game.jsonl 重播戰鬥決策，比較改規則前後選的牌。
 - `ulbot version`：套件版本、git commit；執行中的程序啟動時的版本；檢查 GitHub 上有沒有新版（不更新）。
 - `ulbot upgrade`：有新版就下載安裝（macOS 換成執行該版的 install.sh，Windows 開新的 PowerShell 視窗等 ulbot-cli 結束後執行 install.ps1）；背景執行中的機器人先停止、裝好後以同模式重開；`--force` 即使已是最新版也重新安裝。從原始碼執行時只提示 git pull。
+- 視窗：打開時在背景檢查一次新版，有的話右上角出現「升級到 x.y.z」。按下確認後視窗先關閉，背景執行 `ulbot upgrade --gui-pid <視窗 pid>`（輸出寫到 `upgrade.log`），裝好或失敗都會把視窗開回來；下次打開時在狀態下方顯示結果（`upgrade-result.txt`）。
+- 視窗的按鈕只放圖示（`ulbot/icons.py`：macOS 用 Canvas 向量畫，Windows 用 Pillow 畫成反鋸齒圖片），說明放在滑鼠停留的提示；用系統預設游標。按鈕：開始 / 停止、只記錄、重新啟動（= `ulbot restart`，執行中才能按）、紀錄資料夾、升級。
+- 沒連上遊戲時（`cli.game_state()`）：遊戲沒開（closed）、啟動中（starting）、開著但沒帶啟動選項（noport）、帶了別的連接埠（port:N）、Windows 上看不到啟動選項（unknown）。後三種會說明到 Steam 的哪裡設定，並出現複製啟動選項的按鈕。macOS 從 `ps` 的指令列判斷，Windows 用 `tasklist` 只看遊戲程式有沒有開。`ulbot start` 連不上時印同樣的說明。
+- `packaging/windows/test_gui.py`：不需要遊戲的視窗檢查（CI 會跑，並把 Windows 上的截圖存成 artifact `gui-screenshot`）。
 - `ulbot restart`：停止後以同模式重開（套用更新）。
 - 移動規劃（2026-11-29）：對手在移動階段先出牌，決策時就讀桌上的蓋牌數，用 `predict_distance` 估計對手位移，
   每個選項以「我方 + 對手」之後的最後距離評估，並出足以抵銷的移動點數；出牌後對手又多蓋牌時先補移動牌，補不到才收回。

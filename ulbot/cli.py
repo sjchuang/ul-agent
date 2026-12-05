@@ -182,7 +182,17 @@ def _clean_env() -> dict[str, str]:
     return env
 
 
-def cmd_upgrade(force: bool = False) -> int:
+UPGRADE_RESULT = HOME / "upgrade-result.txt"   # 更新的結果（ok <版本> / failed）：視窗下次打開時顯示，也給自動測試看
+UPGRADE_LOG = HOME / "upgrade.log"             # 從視窗按「升級」時，更新過程的輸出
+
+
+def cmd_upgrade(force: bool = False, gui_pid: int | None = None) -> int:
+    """gui_pid：從視窗按「升級」時帶入。等那個視窗關掉再裝，裝好（或失敗）後重新打開視窗。"""
+    if gui_pid:
+        for _ in range(50):
+            if not _alive(gui_pid):
+                break
+            time.sleep(0.2)
     cur = version_info()["version"]
     try:
         latest = latest_version()
@@ -203,10 +213,12 @@ def cmd_upgrade(force: bool = False) -> int:
     if mode:
         print("背景執行中的機器人會先停止，裝好後自動重新開始")
     sys.stdout.flush()
-    return _upgrade_windows(latest, mode) if WINDOWS else _upgrade_macos(latest, mode)
+    UPGRADE_RESULT.unlink(missing_ok=True)
+    reopen = bool(gui_pid)
+    return _upgrade_windows(latest, mode, reopen) if WINDOWS else _upgrade_macos(latest, mode, reopen)
 
 
-def _upgrade_macos(version: str, mode: str | None) -> int:
+def _upgrade_macos(version: str, mode: str | None, reopen: bool = False) -> int:
     """把自己換成執行 install.sh 的 bash（app 會被整個換掉，不能讓舊程式還在跑）。"""
     import shlex
     import shutil
@@ -217,37 +229,43 @@ def _upgrade_macos(version: str, mode: str | None) -> int:
         return 1
     env = _clean_env()
     env.update(ULBOT_VERSION=version, ULBOT_DEST=str(app.parent), ULBOT_NO_OPEN="1")
-    if not env.get("ULBOT_BIN_DIR"):                           # ulbot 指令放回原本的位置
-        cur = shutil.which("ulbot")
-        try:
-            if cur and CLI_MARK in Path(cur).read_text(encoding="utf-8", errors="replace"):
-                env["ULBOT_BIN_DIR"] = str(Path(cur).parent)
-        except OSError:
-            pass
-    gui = subprocess.run(["/usr/bin/pgrep", "-fx", str(exe)], capture_output=True).returncode == 0
+    if not env.get("ULBOT_BIN_DIR"):     # ulbot 指令放回原本的位置（從視窗啟動時 PATH 很短，也看常見的位置）
+        for cur in (shutil.which("ulbot"), "/usr/local/bin/ulbot", str(Path.home() / ".local/bin/ulbot")):
+            try:
+                if cur and CLI_MARK in Path(cur).read_text(encoding="utf-8", errors="replace"):
+                    env["ULBOT_BIN_DIR"] = str(Path(cur).parent)
+                    break
+            except OSError:
+                pass
+    gui = reopen or subprocess.run(["/usr/bin/pgrep", "-fx", str(exe)], capture_output=True).returncode == 0
     if gui:                                                    # 視窗開著：裝好後重新打開
         env.pop("ULBOT_NO_OPEN")
+    q = shlex.quote
     url = f"https://raw.githubusercontent.com/{REPO}/v{version}/install.sh"
-    script = f"set -o pipefail; /usr/bin/curl -fsSL {shlex.quote(url)} | /bin/bash || exit 1"
+    script = (f"set -o pipefail; HOME_DIR={q(str(HOME))}; mkdir -p \"$HOME_DIR\"; "
+              f"if /usr/bin/curl -fsSL {q(url)} | /bin/bash; then echo 'ok {version}' > {q(str(UPGRADE_RESULT))}; "
+              f"else echo failed > {q(str(UPGRADE_RESULT))}; "
+              + (f"[ -d {q(str(app))} ] && /usr/bin/open {q(str(app))}; " if gui else "")   # 失敗：把原本的視窗開回來
+              + "exit 1; fi")
     if mode:
-        script += f"; echo; {shlex.quote(str(exe))} {mode}"
+        script += f"; echo; {q(str(exe))} {mode}"
     os.execve("/bin/bash", ["/bin/bash", "-c", script], env)
     return 1                                                   # 不會到這裡
 
 
-def _upgrade_windows(version: str, mode: str | None) -> int:
+def _upgrade_windows(version: str, mode: str | None, reopen: bool = False) -> int:
     """執行中的 exe 不能被覆蓋：開一個新的 PowerShell 視窗，等這個程式結束後再跑 install.ps1。"""
     import base64
     q = lambda x: "'" + str(x).replace("'", "''") + "'"
     exe_dir = Path(sys.executable).resolve().parent
     url = f"https://raw.githubusercontent.com/{REPO}/v{version}/install.ps1"
-    result = HOME / "upgrade-result.txt"                     # 結果（給自動測試與除錯用）
+    result = UPGRADE_RESULT
     restart = f"& {q(exe_dir / 'ulbot-cli.exe')} {mode}" if mode else ""
     ps = f"""
 $ErrorActionPreference = 'Stop'
 try {{
     Wait-Process -Id {os.getpid()} -Timeout 60 -ErrorAction SilentlyContinue
-    $gui = Get-Process -Name ulbot -ErrorAction SilentlyContinue
+    $gui = {'$true' if reopen else '[bool](Get-Process -Name ulbot -ErrorAction SilentlyContinue)'}
     $env:ULBOT_VERSION = {q(version)}
     $env:ULBOT_NO_OPEN = $(if ($gui) {{ '0' }} else {{ '1' }})
     irm {q(url)} | iex
@@ -258,6 +276,7 @@ try {{
     Start-Sleep 5
 }} catch {{
     Set-Content -LiteralPath {q(result)} -Value "failed: $_" -Encoding UTF8
+    if ($gui -and (Test-Path {q(exe_dir / 'ulbot.exe')})) {{ Start-Process {q(exe_dir / 'ulbot.exe')} }}   # 把視窗開回來
     Write-Host "更新失敗：$_" -ForegroundColor Red
     Read-Host '按 Enter 關閉'
 }}
@@ -537,13 +556,86 @@ class Recorder:
             time.sleep(step)
 
 
+GAME_PORT = 9222
+PORT_OPTION = f"--remote-debugging-port={GAME_PORT}"      # 要加在 Steam 啟動選項裡的那一段
+STEAM_PATH = "Steam 收藏庫 → 對 Unlight: Revive 按右鍵 →「內容」→「一般」→「啟動選項」"
+
+
 def _game_reachable() -> bool:
     import urllib.request
     try:
-        with urllib.request.urlopen("http://127.0.0.1:9222/json/version", timeout=1.0):
+        with urllib.request.urlopen(f"http://127.0.0.1:{GAME_PORT}/json/version", timeout=1.0):
             return True
     except OSError:
         return False
+
+
+def _game_process() -> int | None:
+    """遊戲程式有沒有開著。None = 沒有；開著的話回傳它啟動時帶的 --remote-debugging-port
+    （沒帶是 0；Windows 看不到其他程序的啟動選項，回傳 -1）。"""
+    try:
+        if WINDOWS:
+            return -1 if any("unlight" in n for n in _windows_process_names()) else None
+        out = subprocess.run(["/bin/ps", "-axo", "command="], capture_output=True, timeout=5,
+                             stdin=subprocess.DEVNULL).stdout.decode("utf-8", "replace")
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return _find_game(out.splitlines())
+
+
+def _windows_process_names() -> list[str]:
+    """執行中所有程序的檔名（小寫），用 tasklist 取得（不開主控台視窗）。"""
+    exe = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "tasklist.exe")
+    out = subprocess.run([exe, "/FO", "CSV", "/NH"], capture_output=True, timeout=5, stdin=subprocess.DEVNULL,
+                         creationflags=0x08000000).stdout.decode("mbcs", "replace")              # CREATE_NO_WINDOW
+    return [line.split('","')[0].strip('"').lower() for line in out.splitlines() if line.strip()]
+
+
+def _find_game(commands: list[str]) -> int | None:
+    """從 ps 的指令列找遊戲主程式（…/UNLIGHT Revive.app/Contents/MacOS/UNLIGHT Revive [選項]），Helper 子程序不算。"""
+    import re
+    for line in commands:
+        if re.search(r"unlight[^/]*\.app/Contents/MacOS/", line, re.I) and "Helper" not in line and "--type=" not in line:
+            m = re.search(r"--remote-debugging-port[= ](\d+)", line)
+            return int(m.group(1)) if m else 0
+    return None
+
+
+def game_state() -> str:
+    """和遊戲的連線狀態：
+    ok 連得上；closed 遊戲沒開；starting 有帶啟動選項、還在啟動；noport 開著但沒帶啟動選項；
+    port:N 帶的是別的連接埠；unknown 開著但連不上（Windows：看不到啟動選項）。"""
+    if _game_reachable():
+        return "ok"
+    port = _game_process()
+    if port is None:
+        return "closed"
+    if port == GAME_PORT:
+        return "starting"
+    if port > 0:
+        return f"port:{port}"
+    return "noport" if port == 0 else "unknown"
+
+
+def game_hint(state: str) -> str:
+    """沒連上遊戲時給使用者看的說明（ok 回傳空字串）。"""
+    fix = f"到 {STEAM_PATH}，\n填入 {PORT_OPTION}，再重新啟動遊戲"
+    if state == "ok":
+        return ""
+    if state == "closed":
+        return "還沒開啟遊戲：請從 Steam 啟動 Unlight: Revive"
+    if state == "starting":
+        return "遊戲啟動中，等待連線⋯"
+    if state.startswith("port:"):
+        return f"遊戲開著，但連接埠是 {state[5:]}，ulbot 要用 {GAME_PORT}。\n請{fix}"
+    if state == "noport":
+        return f"遊戲開著，但沒有開放連線。\n請{fix}"
+    return f"遊戲開著，但連不上（剛開的話請等幾秒）。\n一直連不上的話，請{fix}"
+
+
+def needs_port_setup(state: str) -> bool:
+    """這個狀態要使用者去改 Steam 啟動選項嗎。"""
+    return state in ("noport", "unknown") or state.startswith("port:")
 
 
 def cmd_start(foreground: bool, mode: str = "start"):
@@ -551,8 +643,9 @@ def cmd_start(foreground: bool, mode: str = "start"):
     if pid:
         print(f"已經在執行中（pid {pid}）。要停止請用 ulbot stop")
         return 1
-    if not _game_reachable():
-        print("連不上遊戲：請確認遊戲以 --remote-debugging-port=9222 啟動（Steam 啟動選項）")
+    state = game_state()
+    if state != "ok":
+        print(f"連不上遊戲：{game_hint(state)}")
         return 1
     RUNS.mkdir(parents=True, exist_ok=True)
     out = RUNS / (datetime.now().strftime("%Y%m%d-%H%M%S") + ("-rec" if mode == "record" else ""))
@@ -731,6 +824,7 @@ def main(argv=None):
     sub.add_parser("version", help="版本資訊，並檢查有沒有新版（不會更新）")
     up = sub.add_parser("upgrade", help="有新版就下載安裝")
     up.add_argument("--force", action="store_true", help="即使已是最新版也重新安裝")
+    up.add_argument("--gui-pid", type=int, help=argparse.SUPPRESS)   # 內部用：從視窗按「升級」
     sub.add_parser("_selftest")                                # 內部用：打包後檢查資料表都在
     r = sub.add_parser("_run")                                 # 內部用：背景程序的進入點
     r.add_argument("out")
@@ -741,7 +835,7 @@ def main(argv=None):
     if a.cmd == "version":
         return cmd_version()
     if a.cmd == "upgrade":
-        return cmd_upgrade(a.force)
+        return cmd_upgrade(a.force, a.gui_pid)
     if a.cmd == "record":
         return cmd_start(a.foreground, "record")
     if a.cmd == "log":

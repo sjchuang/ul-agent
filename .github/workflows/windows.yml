@@ -39,6 +39,13 @@ jobs:
           PYTHONUTF8: "1"
         run: python packaging/windows/test_stop.py
 
+      - name: Test the window (buttons, hints, tooltips) and take a screenshot
+        shell: pwsh
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          PYTHONUTF8: "1"
+        run: python packaging/windows/test_gui.py dist/gui-windows.png
+
       - name: Test uninstall removes the ulbot command
         shell: pwsh
         run: |
@@ -93,6 +100,12 @@ jobs:
         with:
           name: windows-installer
           path: dist/*-setup.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gui-screenshot
+          path: dist/gui-windows.png
+          if-no-files-found: ignore
 
       - name: Attach to release
         if: startsWith(github.ref, 'refs/tags/')
