@@ -74,6 +74,21 @@ jobs:
           if ($after -ne '%USERPROFILE%\ulbot-test-a;%USERPROFILE%\ulbot-test-b') { throw "PATH 不對：$after" }
           if ($kind -ne 'ExpandString') { throw "PATH 的類型變成 $kind" }
 
+      - name: Test ulbot upgrade (reinstall the latest release with this build)
+        # 推標籤時這個版本的 release 還沒有 SHA256SUMS，裝不了：只在手動執行時測
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        shell: pwsh                      # 從 PowerShell 7 執行：要確認開出來的 Windows PowerShell 5.1 不受影響
+        run: |
+          $res = "$env:LOCALAPPDATA\ul-agent\upgrade-result.txt"
+          $env:ULBOT_NO_OPEN = '1'
+          & dist/windows/ulbot/ulbot-cli.exe upgrade --force
+          if ($LASTEXITCODE) { throw "upgrade --force 失敗（exit $LASTEXITCODE）" }
+          for ($i = 0; $i -lt 60 -and -not (Test-Path $res); $i++) { Start-Sleep 5 }
+          if (-not (Test-Path $res)) { throw "5 分鐘內沒有完成更新" }
+          $r = (Get-Content $res -Raw).Trim(); Write-Host "結果：$r"
+          if (-not $r.StartsWith('ok ')) { throw "更新失敗：$r" }
+          & "$env:LOCALAPPDATA\Programs\ulbot\ulbot-cli.exe" version
+
       - uses: actions/upload-artifact@v4
         with:
           name: windows-installer
