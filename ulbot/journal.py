@@ -3,6 +3,7 @@
 事件種類（kind）：
   session   開始 / 結束（模式 start | record、隊伍、版本資訊）
   quest     任務開始 / 結束（quest_id、名稱、結果 clear | ended | timeout）
+  search    搜索任務（地圖、進度、花費的行動力、結果 found | searching | error | none、剩下的行動力）
   map       地圖選路（位置、規劃路徑、下一步）
   state     每個決策點（或 record 模式下每次畫面變化）的完整遊戲狀態：
             回合、距離、階段、雙方角色（id、HP、狀態、武器）、手牌、桌上的牌、陷阱、畫面上的攻防合計

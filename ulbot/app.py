@@ -539,7 +539,7 @@ class App:
         t, body = m.groups()
         if "!!" in body or "錯誤" in body:
             tag = "bad"
-        elif re.match(r"(QUEST CLEAR|開始任務|結束：|ulbot start)", body):
+        elif re.match(r"(QUEST CLEAR|開始任務|搜索任務|結束：|ulbot start)", body):
             tag = "good"
         elif re.match(r"T\d+ ", body):
             tag = "turn"

@@ -1,7 +1,8 @@
 """ulbot 指令。
 
-    ulbot start        在背景開始解任務：依任務清單順序逐一開打，直到沒有可解的任務
-                       （清單空了、剩下的都還在搜索中、或行動力不夠）為止
+    ulbot start        在背景開始解任務：依任務清單順序逐一開打；清單沒有可以開的任務時，行動力夠就搜索
+                       還沒完成的地圖（地圖畫面上有進度條的那一張），直到沒有可解的任務、行動力也不夠搜索為止
+                       ulbot start --no-search 不自動搜索
     ulbot start -f     同上，但在前景執行（直接看到紀錄，Ctrl+C 停止）
     ulbot stop         停止目前的解任務（會解除輸入鎖定）
     ulbot restart      停止後用目前的程式重新開始（原本是 record 就重開 record；進行中的任務會接續打）
@@ -17,7 +18,8 @@
 
 前提：遊戲以 --remote-debugging-port=9222 啟動，停在任務地圖畫面，並已選好要用的隊伍。
 只會按它認得的按鈕：任務清單的列（依遊戲資料確認有這個任務）、任務詳情的開始鈕（確認出現後才按）、
-搜索完成的通知（依遊戲資料確認是這個視窗）。其他視窗一律不碰。
+搜索完成的通知（依遊戲資料確認是這個視窗）；搜索時按地圖名稱、搜索視窗的 OK（確認地圖與行動力和預期相同才按）。
+其他視窗一律不碰。
 """
 from __future__ import annotations
 
@@ -43,7 +45,24 @@ _QUEST_JS = r"""(() => {
   if (!q || !q.quest) return 'null';
   const vis = o => !!(o && o.scene && o.visible && o.active);
   const pos = o => vis(o) ? {x: Math.round(o.x), y: Math.round(o.y), inp: !!(o.input && o.input.enabled)} : null;
+  // 物件的中心點（原點不一定在中央）；a = 透明度（淡入中的按鈕還不能按）
+  const ctr = o => vis(o) ? {x: Math.round(o.x + (0.5 - o.originX) * o.displayWidth),
+                             y: Math.round(o.y + (0.5 - o.originY) * o.displayHeight),
+                             inp: !!(o.input && o.input.enabled), a: o.alpha} : null;
+  const num = o => vis(o) && o.text !== '' && !isNaN(Number(o.text)) ? Number(o.text) : null;
   const deck = (q.deck || []).find(d => d.deck_id === q.deck_now) || null;
+  const table = q.cache.json.get('QuestMaps') || [];
+  const maps = (q.quest_map || []).map(m => {
+    const t = table.find(x => x.id === m.map_id) || {};
+    return {id: m.map_id, progress: m.progress, clear: !!m.is_clear, region: t.region, ap: t.ap, goal: t.difficulty,
+            name: t['name_' + (typeof lang === 'string' ? lang : 'tcn')] || t.name_tcn || null};
+  });
+  const labels = (q.map_image || []).map(m => {
+    const f = m.image && m.image.frame ? /^map_(\d+)$/.exec(String(m.image.frame.name)) : null;
+    const c = ctr(m.label);
+    return f && c ? {id: Number(f[1]), ...c} : null;
+  }).filter(x => x);
+  const sp = q.search_params || {};
   return JSON.stringify({
     active: game.scene.isActive('Quest'),
     current: q.quest.current_quest_id,
@@ -55,6 +74,15 @@ _QUEST_JS = r"""(() => {
     found: pos(q.quest_found_ok_btn),
     party: deck ? deck.chara_card_id.filter(x => x) : [],
     deck: q.deck_name ? q.deck_name.text : null,
+    // 搜索任務用
+    maps, labels, region: q.region_now,
+    count: num(q.quest_list_count), max: num(q.quest_list_max),
+    land: !!q.quest_land_bg,
+    map_select: ctr(q.btn_map_select),
+    regions: Array.isArray(q.select_btn) ? q.select_btn.map(ctr) : [],
+    search: vis(q.search_ok) ? {ok: ctr(q.search_ok), close: ctr(q.search_close), map: sp.map_id, time: sp.search_time,
+                                cost: num(q.search_ap), label: q.search_time_text ? q.search_time_text.text : null} : null,
+    error: ctr(q.error_ok_btn),
   });
 })()"""
 
@@ -362,10 +390,13 @@ def _running() -> int | None:
 
 
 class Runner:
-    def __init__(self, out: Path):
+    def __init__(self, out: Path, search: bool = True):
         from .ui import bot as BOT
         from .ui import gamestate as G
         self.out = out
+        self.search_on = search        # 清單沒有可以開的任務時，自動搜索還沒完成的地圖
+        self.searched = False          # 上次搜索之後還沒開始過任務（搜到的任務還不能開）：不再搜索
+        self.short = False             # 清單裡有任務在等行動力
         self.gs = G.GameState()
         info = self.quest_state()
         if info is None:
@@ -403,7 +434,9 @@ class Runner:
             if st["ap"] is not None and need > st["ap"]:
                 short.append(f"{r.get('name')}（需要 {need}）")
                 continue
+            self.short = False
             return i, r
+        self.short = bool(short)
         why = []
         if not st["rows"]:
             why.append("任務清單是空的")
@@ -414,6 +447,104 @@ class Runner:
         if (st.get("pages") or 1) > 1:
             why.append(f"注意：清單有 {st['pages']} 頁，只看了目前這頁")
         return None, "；".join(why) or "沒有可解的任務"
+
+    def search_target(self, st: dict):
+        """要搜索的地圖：還沒完成的那一張（有好幾張時取最新開放的）。回傳 (地圖, None) 或 (None, 不能搜索的原因)。
+
+        只看一般地圖（區域 0–4，和遊戲選區域的規則一樣）；活動地圖不在地圖畫面上，不搜索。"""
+        todo = [m for m in st.get("maps") or [] if not m["clear"] and m.get("region") is not None and m["region"] < 5]
+        if not todo:
+            return None, "所有地圖都已完成，沒有要搜索的地圖"
+        m = max(todo, key=lambda m: m["id"])
+        if not m.get("ap"):
+            return None, f"查不到搜索「{m.get('name')}」要多少行動力"
+        return m, None
+
+    def goto_region(self, region: int) -> bool:
+        """地圖畫面切到指定區域：按左下的 MAP → 選區域。"""
+        st = self.quest_state()
+        if not st or not st["map_select"] or not st["map_select"]["inp"]:
+            return False
+        self.bot.g.click(st["map_select"]["x"], st["map_select"]["y"])
+        ready = lambda b: bool(b and b["inp"] and b["a"] >= 1)
+        st = self.wait_state(lambda s: len(s["regions"]) > region and ready(s["regions"][region]), timeout=4, step=0.2)
+        if not st:
+            return False
+        b = st["regions"][region]
+        self.bot.g.click(b["x"], b["y"])
+        return bool(self.wait_state(lambda s: s["region"] == region and not any(s["regions"]), timeout=4, step=0.2))
+
+    def try_search(self, st: dict) -> str | None:
+        """清單沒有可以開的任務時：行動力夠就搜索還沒完成的地圖。
+        有搜索（不論結果）回傳 None，由主迴圈重新看清單；沒有搜索回傳原因（空字串 = 不必另外說明）。
+
+        不搜索的情況：清單裡有找到的任務在等行動力（行動力留給它）、上次搜到的任務還不能開始、
+        清單滿了、行動力不夠、畫面上有別的視窗。搜索時間用遊戲裡目前的設定（預設 0 分），不去動它。"""
+        if self.short:
+            return ""
+        if self.searched:
+            return "剛才搜索的任務還不能開始，不再搜索"
+        m, why = self.search_target(st)
+        if m is None:
+            return why
+        name = m.get("name") or f"地圖 {m['id']}"
+        if st.get("count") is not None and st.get("max") is not None and st["count"] >= st["max"]:
+            return f"任務清單已滿（{st['count']} / {st['max']}），不能搜索"
+        if st["ap"] is None or st["ap"] < m["ap"]:
+            return f"行動力 {st['ap']} 不夠搜索「{name}」（需要 {m['ap']}）"
+        if st["land"] or st["start"] or st["search"] or st["error"] or any(st["regions"]):
+            return "畫面上有其他視窗開著，不搜索"
+        if st["region"] != m["region"]:
+            if not self.goto_region(m["region"]):
+                return f"切換不到「{name}」所在的區域，不搜索"
+            self.log(f"地圖切到區域 {m['region']}")
+            st = self.quest_state() or st
+        lab = next((x for x in st["labels"] if x["id"] == m["id"] and x["inp"]), None)
+        if not lab:
+            return f"地圖畫面上找不到「{name}」，不搜索"
+        self.bot.g.click(lab["x"], lab["y"])
+        st2 = self.wait_state(lambda s: bool(s["search"] and s["search"]["ok"] and s["search"]["ok"]["inp"]), timeout=5, step=0.2)
+        if not st2:
+            return f"點了「{name}」但沒有出現搜索視窗，不搜索"
+        sr = st2["search"]
+        if sr["map"] != m["id"] or sr["cost"] != m["ap"] or st2["ap"] is None or sr["cost"] > st2["ap"]:
+            if sr["close"]:
+                self.bot.g.click(sr["close"]["x"], sr["close"]["y"])
+            return (f"搜索視窗和預期不同（地圖 {sr['map']}、行動力 {sr['cost']}；"
+                    f"預期地圖 {m['id']}、行動力 {m['ap']}），已關閉不搜索")
+        self.log(f"搜索任務：{name}（進度 {m['progress']} / {m['goal']}；花費行動力 {m['ap']}，目前 {st2['ap']}；"
+                 f"搜索時間 {sr['label']}）")
+        self.bot.g.click(sr["ok"]["x"], sr["ok"]["y"])
+        self.searched = True
+        result, quiet = "none", 0
+        end = time.time() + 15
+        while time.time() < end:
+            time.sleep(0.4)
+            s = self.quest_state()
+            if not s:
+                continue
+            if s["error"] and s["error"]["inp"]:
+                self.bot.g.click(s["error"]["x"], s["error"]["y"])
+                result = "error"
+                break
+            if s["found"] and s["found"]["inp"]:
+                self.bot.g.click(s["found"]["x"], s["found"]["y"])
+                result = "found"
+                break
+            if s["search"] is None:                    # 視窗關了、沒有彈出通知：再等一下確定沒有錯誤視窗
+                quiet += 1
+                if quiet >= 4:
+                    result = "searching" if (s["count"] or 0) > (st2["count"] or 0) else "none"
+                    break
+        if result == "found":                          # 等清單出現這個任務（時鐘誤差：搜到的時間可能略晚於本機時間）
+            self.wait_state(lambda s: not s["found"] and (self.pick(s)[0] is not None or self.short), timeout=8)
+        s = self.quest_state() or {}
+        text = {"found": "找到任務", "searching": "任務還在搜索中（搜索時間不是 0 分）",
+                "error": "遊戲顯示錯誤視窗（已按 OK）", "none": "按了搜索但沒有反應"}[result]
+        self.log(f"搜索結果：{text}（行動力剩 {s.get('ap')}，清單 {s.get('count')} / {s.get('max')}）")
+        self.bot.jr.write("search", map=m["id"], name=name, progress=m["progress"], goal=m["goal"], cost=m["ap"],
+                          time=sr["time"], result=result, ap=s.get("ap"))
+        return None
 
     def on_quest_screen(self) -> bool:
         """畫面是任務地圖、對戰、或結算 / 彈窗（任務真的在進行）。"""
@@ -451,6 +582,7 @@ class Runner:
         if not st:
             self.log("!! 按了開始但任務沒有開始，停止")
             return False
+        self.searched = False
         self.log(f"開始任務：{row.get('name')}（quest {st['current']}，行動力剩 {st['ap']}）")
         self.bot.jr.write("quest", event="start", quest_id=st["current"], name=row.get("name"), ap=st["ap"])
         return True
@@ -481,6 +613,11 @@ class Runner:
                     time.sleep(2)
                     continue
                 i, row = self.pick(st)
+                if i is None and self.search_on:
+                    why = self.try_search(st)
+                    if why is None:                    # 搜索了：重新看清單
+                        continue
+                    row = f"{row}；{why}" if why else row
                 if i is None:
                     self.log(f"沒有可解的任務了：{row}")
                     self.bot.jr.write("note", what="no_quest", reason=row)
@@ -638,7 +775,10 @@ def needs_port_setup(state: str) -> bool:
     return state in ("noport", "unknown") or state.startswith("port:")
 
 
-def cmd_start(foreground: bool, mode: str = "start"):
+def cmd_start(foreground: bool, mode: str = "start", search: bool = True):
+    """search=False：清單沒有可以開的任務時不自動搜索（ulbot start --no-search）。"""
+    if not search:
+        os.environ["ULBOT_NO_SEARCH"] = "1"
     pid = _running()
     if pid:
         print(f"已經在執行中（pid {pid}）。要停止請用 ulbot stop")
@@ -697,7 +837,7 @@ def _run(out: Path, mode: str = "start") -> int:
             _drop_pid()
     runner = None
     try:
-        runner = Runner(out)
+        runner = Runner(out, search=os.environ.get("ULBOT_NO_SEARCH") != "1")
         if os.environ.get("ULBOT_NOLOCK") != "1":
             runner.bot.g.lock(True)
         qs = runner.quest_state() or {}
@@ -811,6 +951,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True, metavar="{start,stop,restart,status,record,log,version,upgrade}")
     s = sub.add_parser("start", help="開始解任務，直到沒有可解的任務")
     s.add_argument("-f", "--foreground", action="store_true", help="在前景執行（Ctrl+C 停止）")
+    s.add_argument("--no-search", action="store_true", help="清單沒有可以開的任務時，不要自動搜索新任務")
     sub.add_parser("stop", help="停止目前的解任務")
     rs = sub.add_parser("restart", help="停止後用目前的程式重新開始（套用更新）")
     rs.add_argument("-f", "--foreground", action="store_true", help="在前景執行（Ctrl+C 停止）")
@@ -831,7 +972,7 @@ def main(argv=None):
     r.add_argument("mode", nargs="?", default="start")
     a = ap.parse_args(argv)
     if a.cmd == "start":
-        return cmd_start(a.foreground)
+        return cmd_start(a.foreground, search=not a.no_search)
     if a.cmd == "version":
         return cmd_version()
     if a.cmd == "upgrade":

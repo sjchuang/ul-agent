@@ -80,11 +80,15 @@ def summary(run: Path):
         print(f"隊伍：{sess[0].get('deck')} {sess[0].get('party')}　開始時行動力 {sess[0].get('ap')}")
 
     # 任務
-    qs = [e for e in ev if e["kind"] == "quest"]
+    qs = [e for e in ev if e["kind"] in ("quest", "search")]
     if qs:
         print("\n任務：")
         for e in qs:
-            if e.get("event") in ("start", "resume"):
+            if e["kind"] == "search":
+                res = {"found": "找到任務", "searching": "還在搜索中", "error": "失敗", "none": "沒有反應"}.get(e.get("result"), e.get("result"))
+                print(f"  {_hm(e['t'])} 搜索 {e.get('name') or ''}（進度 {e.get('progress')} / {e.get('goal')}，"
+                      f"花費行動力 {e.get('cost')}，剩 {e.get('ap')}）：{res}")
+            elif e.get("event") in ("start", "resume"):
                 print(f"  {_hm(e['t'])} {'開始' if e['event'] == 'start' else '接續'} {e.get('name') or ''}"
                       f"（quest {e.get('quest_id')}，行動力 {e.get('ap')}）")
             else:
