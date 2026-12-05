@@ -22,12 +22,18 @@ install_cli() {   # 終端機的 ulbot 指令：在 PATH 上放一個小腳本�
   fi
   mkdir -p "${bin}" || { say "（略過 ulbot 指令：無法建立 ${bin}）"; return 0; }
   target="${bin}/ulbot"
-  if [ -e "${target}" ] && ! grep -q "${CLI_MARK}" "${target}" 2>/dev/null; then
+  if [ -L "${target}" ] && [ ! -e "${target}" ]; then      # 失效的連結（例如指向已刪除的開發環境）：換掉
+    say "（${target} 是失效的連結，指向 $(readlink "${target}")；換成新的 ulbot 指令）"
+    rm -f "${target}"
+  elif [ -e "${target}" ] && ! grep -q "${CLI_MARK}" "${target}" 2>/dev/null; then
     say "（略過 ulbot 指令：${target} 已經是別的程式）"
     return 0
   fi
-  printf '#!/bin/sh\n%s：轉呼叫 app 裡的 ulbot\nexec "%s/Contents/MacOS/ulbot" "$@"\n' "${CLI_MARK}" "${app}" > "${target}"
-  chmod 755 "${target}"
+  if ! { printf '#!/bin/sh\n%s：轉呼叫 app 裡的 ulbot\nexec "%s/Contents/MacOS/ulbot" "$@"\n' \
+           "${CLI_MARK}" "${app}" > "${target}" && chmod 755 "${target}"; } 2>/dev/null; then
+    say "（略過 ulbot 指令：無法寫入 ${target}）"       # 指令裝不成不影響 app 本身
+    return 0
+  fi
 
   case ":${PATH}:" in
     *":${bin}:"*) say "終端機指令：ulbot status、ulbot start、ulbot stop（ulbot -h 看全部）" ;;
