@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ul-agent"
-version = "0.1.16"
+version = "0.1.17"
 description = "Unlight: Revive quest bot"
 requires-python = ">=3.10"
 dependencies = ["numpy", "opencv-python", "pillow", "websocket-client"]
