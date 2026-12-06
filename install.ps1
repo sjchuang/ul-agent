@@ -7,6 +7,42 @@
     $ProgressPreference = 'SilentlyContinue'      # Windows PowerShell 5.1 顯示進度條會讓下載慢很多
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
+    # 自己讀資料流下載並顯示進度（每 0.25 秒更新一行），不用 Invoke-WebRequest 內建的慢速進度條
+    function Save-UlbotDownload([string]$url, [string]$out) {
+        $req = [Net.HttpWebRequest]::Create($url)
+        $req.UserAgent = 'ulbot-installer'
+        $resp = $req.GetResponse()
+        try {
+            $total = $resp.ContentLength
+            $in = $resp.GetResponseStream()
+            $fs = [IO.File]::Create($out)
+            try {
+                $buf = New-Object byte[] 262144
+                $done = 0L
+                $sw = [Diagnostics.Stopwatch]::StartNew()
+                $last = -1000L
+                $show = {
+                    if ($total -gt 0) {
+                        $line = '  {0,3}%（{1:N1} / {2:N1} MB）' -f [int](100 * $done / $total), ($done / 1MB), ($total / 1MB)
+                    } else {
+                        $line = '  {0:N1} MB' -f ($done / 1MB)
+                    }
+                    Write-Host -NoNewline "`r$line"
+                }
+                while (($n = $in.Read($buf, 0, $buf.Length)) -gt 0) {
+                    $fs.Write($buf, 0, $n)
+                    $done += $n
+                    if ($sw.ElapsedMilliseconds - $last -ge 250) { $last = $sw.ElapsedMilliseconds; & $show }
+                }
+                & $show
+                Write-Host ''
+                if ($total -gt 0 -and $done -ne $total) { throw "下載不完整（$done / $total bytes）" }
+            }
+            finally { $fs.Close(); $in.Close() }
+        }
+        finally { $resp.Close() }
+    }
+
     $repo = 'sjchuang/ul-agent'
     $appId = '{8C1D6E0B-3F4A-4E7B-9C2D-5A1B7E9F0C34}_is1'   # 和 ulbot.iss 的 AppId 相同
 
@@ -24,7 +60,7 @@
     try {
         Write-Host "下載 ulbot $version ⋯"
         $setup = Join-Path $tmp $file
-        Invoke-WebRequest "$base/$file" -OutFile $setup -UseBasicParsing
+        Save-UlbotDownload "$base/$file" $setup
         $sums = (Invoke-WebRequest "$base/SHA256SUMS.txt" -UseBasicParsing).Content
         if ($sums -is [byte[]]) { $sums = [Text.Encoding]::UTF8.GetString($sums) }
         $want = ($sums -split "`n" | Where-Object { $_ -match "^([0-9a-f]{64})\s+\*?$([regex]::Escape($file))\s*$" } | ForEach-Object { $Matches[1] }) | Select-Object -First 1
