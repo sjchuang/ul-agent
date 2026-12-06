@@ -18,7 +18,7 @@ BUILD_INFO.write_text(json.dumps({
     "date": os.environ.get("ULBOT_DATE"),
     "subject": os.environ.get("ULBOT_SUBJECT"),
     "dirty": False,
-}, ensure_ascii=False))
+}, ensure_ascii=False), encoding="utf-8")
 
 ICON = REPO / "packaging" / "icon"           # 由 packaging/icon/make_icons.py 產生
 CSV = "reference/Unlight/app/server/data/csv/ja"
