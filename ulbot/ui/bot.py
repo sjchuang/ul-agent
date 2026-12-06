@@ -17,7 +17,7 @@ from . import perception as P
 from . import questmap as Q
 from . import movebrain as M
 from . import gamestate as G
-from .cdp import Game
+from .cdp import LOST, Game
 from ..data import ARW, SWD
 from ..paths import user_file
 
@@ -28,6 +28,8 @@ CHANGE_OK = {2: [(282, 388), (475, 388)], 1: [(378, 388)]}
 NEUTRAL = (700, 330)
 MAP_STABLE_S = 2.4      # 任務地圖要連續出現這麼久才選路（剛切過來時還點不到）
 STALE_S = 90            # 任務中這麼久沒看到對戰 / 地圖 / 結算：任務其實已結束（戰鬥結束動畫約 35–45 秒）
+ERROR_BOX = (230, 260, 530, 360)     # 遊戲的「錯誤」視窗標題（和伺服器斷線：「再接続中です」→「請重新連線」）
+ERROR_UNLOCK_S = 15     # 「錯誤」視窗這麼久沒消失就解除輸入鎖定，讓使用者自己按重新連線
 
 
 class Bot:
@@ -73,6 +75,8 @@ class Bot:
             return st
         try:
             gs = self.gs.read()
+        except LOST:
+            raise                              # 遊戲畫面（iframe）重新整理了：交給上層重新連線
         except Exception as e:  # noqa: BLE001
             self.log(f"  !! gamestate {type(e).__name__}: {e}")
             return st
@@ -693,6 +697,35 @@ class Bot:
         self.log(f"start quest row {row}")
         time.sleep(2.5)
 
+    def server_error(self, im=None, until: float | None = None) -> bool:
+        """畫面上有遊戲的「錯誤」視窗（和伺服器斷線）：等它消失再回傳 True；沒有就回傳 False。
+
+        遊戲會先自己重新連線（「サーバーから切断されました。再接続中です。」），連不上才變成「請重新連線」，
+        要有人按。等超過 ERROR_UNLOCK_S 秒就解除輸入鎖定讓使用者處理，視窗消失後再鎖回來。
+        按了之後遊戲通常會重新整理：這時連線會斷（丟出 LOST），由 cli.Runner.reconnect 等遊戲回來再接上。
+        until：最多等到這個時間（time.time()），到了就不等了（仍回傳 True）。
+        """
+        im = self.g.screenshot() if im is None else im
+        if not P.find_buttons(im, "error_title", ERROR_BOX, thr=0.85):
+            return False
+        t0, relock = time.time(), False
+        self.k += 1
+        cv2.imwrite(str(self.out / f"{self.k:04d}_server_error.png"), im)
+        self.log("!! 遊戲和伺服器斷線（畫面出現「錯誤」視窗）：等遊戲自己重新連線")
+        self.jr.write("note", what="server_error")
+        while until is None or time.time() < until:
+            time.sleep(1.0)
+            if not P.find_buttons(self.g.screenshot(), "error_title", ERROR_BOX, thr=0.85):
+                self.log(f"「錯誤」視窗已消失（{time.time() - t0:.0f} 秒），繼續")
+                break
+            if self.g.locked and time.time() - t0 > ERROR_UNLOCK_S:
+                self.g.lock(False)
+                relock = True
+                self.log("!! 已解除輸入鎖定：請在遊戲裡按「錯誤」視窗重新連線，連上並回到任務畫面後會自動繼續")
+        if relock:
+            self.g.lock(True)
+        return True
+
     def _wait_gone(self, name: str, box: tuple, timeout: float, thr: float = 0.8):
         """按了結算 / 彈窗的 OK 之後：等那個按鈕從畫面消失（最多 timeout 秒，和以前固定等的時間一樣）。"""
         end = time.time() + timeout
@@ -711,6 +744,10 @@ class Bot:
         live = time.time()              # 最後一次看到對戰、任務地圖、結算或彈窗的時間
         while time.time() - t0 < limit:
             im = self.g.screenshot()
+            if self.server_error(im, until=t0 + limit):
+                live = time.time()
+                done = None
+                continue
             st = self.read(im)
             if st is None:
                 idle += 1
@@ -724,6 +761,8 @@ class Bot:
                 if self.gs is not None:
                     try:
                         qi = self.gs.quest_info()
+                    except LOST:
+                        raise
                     except Exception:  # noqa: BLE001
                         qi = None
                 if qi and qi.get("quest_id"):
@@ -789,6 +828,8 @@ class Bot:
                     self.do_move(st)
                 else:
                     self.do_battle(st, st["phase"])
+            except LOST:
+                raise                          # 和遊戲的連線斷了：交給上層重新連線
             except Exception as e:  # noqa: BLE001
                 self.log(f"  !! error {type(e).__name__}: {e}")
                 self.jr.write("note", what="error", error=f"{type(e).__name__}: {e}", phase=st["phase"])

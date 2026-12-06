@@ -43,6 +43,8 @@ from .paths import FROZEN, HOME, ROOT, RUNS, WINDOWS, self_cmd
 PIDFILE = RUNS / "ulbot.pid"
 STOPFILE = RUNS / "ulbot.stop"     # Windows 沒有 SIGTERM：ulbot stop 寫這個檔，背景程序看到就自己結束
 QUEST_LIMIT = 2400          # 單一任務最多幾秒，超過就整個停下（避免卡住時一直耗下去）
+RECONNECT_S = 600           # 和遊戲的連線斷了：最多等這麼久讓遊戲回到任務畫面
+GAME_GONE_S = 60            # 等重新連線時，遊戲關掉超過這麼久就停止
 
 _QUEST_JS = r"""(() => {
   const q = game.scene.getScene('Quest');
@@ -407,6 +409,8 @@ class Runner:
             raise SystemExit("讀不到任務畫面：請先把遊戲停在任務地圖畫面")
         self.bot = BOT.Bot(out, info["party"] or [])
         self.ap_of = _quest_ap()
+        self.done = 0                  # 這次執行完成的任務數（重新連線後繼續累計）
+        self.lock = os.environ.get("ULBOT_NOLOCK") != "1"     # 鎖定使用者輸入（重新連線後要再鎖一次）
 
     def log(self, msg: str):
         self.bot.log(msg)
@@ -599,10 +603,59 @@ class Runner:
         self.bot.jr.write("quest", event="start", quest_id=st["current"], name=row.get("name"), ap=st["ap"])
         return True
 
+    def reconnect(self, err: Exception) -> bool:
+        """和遊戲的連線斷了（遊戲重新整理、重新連線、被關掉）：等遊戲回到任務畫面再接上，回傳能不能繼續。
+
+        等的時候輸入沒有鎖定（連線一斷 Chromium 就解除了），需要的話可以自己在遊戲裡操作（例如登入、回到任務畫面）。
+        遊戲關掉超過 GAME_GONE_S 秒、或 RECONNECT_S 秒內沒回到任務畫面就放棄。
+        """
+        from .ui import cdp
+        self.log(f"!! 和遊戲的連線中斷（{type(err).__name__}）：遊戲可能在重新整理或重新連線。"
+                 f"等遊戲回到任務畫面（最多 {RECONNECT_S // 60} 分鐘），回來後自動繼續")
+        self.bot.jr.write("note", what="connection_lost", error=f"{type(err).__name__}: {err}")
+        t0 = time.time()
+        gone = None                    # 從什麼時候開始看不到遊戲程式
+        while time.time() - t0 < RECONNECT_S:
+            time.sleep(3)
+            if game_state() == "closed":
+                gone = gone or time.time()
+                if time.time() - gone > GAME_GONE_S:
+                    self.log(f"!! 遊戲已經關閉超過 {GAME_GONE_S} 秒，停止")
+                    return False
+                continue
+            gone = None
+            try:
+                self.gs.connect()
+                if self.quest_state() is None:       # 還在載入、標題或其他畫面
+                    continue
+                self.bot.g.connect()
+                if self.bot.gs is not None:
+                    self.bot.gs.connect()
+                if self.lock:
+                    self.bot.g.lock(True)
+            except (StopIteration, *cdp.LOST):
+                continue
+            self.log(f"已重新連上遊戲（{time.time() - t0:.0f} 秒），繼續")
+            self.bot.jr.write("note", what="reconnected", after_s=round(time.time() - t0))
+            return True
+        self.log(f"!! {RECONNECT_S // 60} 分鐘內遊戲沒有回到任務畫面，停止")
+        return False
+
+    def run(self):
+        """解任務直到沒有任務可解；和遊戲的連線斷了（遊戲重新整理、重新連線）就等它回來再接著跑。"""
+        from .ui.cdp import LOST
+        while True:
+            try:
+                return self.loop()
+            except LOST as e:
+                if not self.reconnect(e):
+                    return self.done
+
     def loop(self):
-        done = 0
         ended = False                  # 上一個任務剛結束：這時遊戲還回報「進行中」就是沒清掉的舊 id
         while True:
+            if self.bot.server_error(until=time.time() + QUEST_LIMIT):     # 遊戲的「錯誤」視窗（和伺服器斷線）
+                continue
             st = self.quest_state()
             if st is None:
                 time.sleep(2)
@@ -643,15 +696,15 @@ class Runner:
             r = self.bot.run(QUEST_LIMIT)
             ended = r in ("clear", "ended", "stale")
             if r == "clear":
-                done += 1
+                self.done += 1
             elif r == "timeout":
                 self.log(f"!! 任務超過 {QUEST_LIMIT} 秒，停止")
                 break
             # 等回到任務清單（結算畫面、彈窗都已處理）
             self.wait_state(lambda s: s["active"] and s["current"] is None, timeout=30, step=1.0)
             time.sleep(2)
-        self.log(f"結束：這次完成 {done} 個任務")
-        return done
+        self.log(f"結束：這次完成 {self.done} 個任務")
+        return self.done
 
 
 class Recorder:
@@ -871,14 +924,14 @@ def _run(out: Path, mode: str = "start") -> int:
     runner = None
     try:
         runner = Runner(out, search=os.environ.get("ULBOT_NO_SEARCH") != "1")
-        if os.environ.get("ULBOT_NOLOCK") != "1":
+        if runner.lock:
             runner.bot.g.lock(True)
         qs = runner.quest_state() or {}
         runner.log(f"ulbot start（隊伍 {qs.get('deck')}：{runner.bot.party and [c['name'] for c in runner.bot.party if c]}）")
         runner.bot.jr.write("session", event="start", mode="start", deck=qs.get("deck"), party=qs.get("party"),
                             ap=qs.get("ap"), version=vinfo)
         runner.log(version_str(vinfo))
-        runner.loop()
+        runner.run()
         return 0
     except KeyboardInterrupt:
         return 0

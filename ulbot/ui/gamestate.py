@@ -72,11 +72,22 @@ EVENTS_JS = "JSON.stringify(game.cache.json.get('EventCards'))"
 
 class GameState:
     def __init__(self, port: int = 9222):
-        targets = json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list", timeout=3))
-        t = next(t for t in targets if t["type"] == "iframe" and "playunlight.online" in t["url"])
-        self.ws = websocket.create_connection(t["webSocketDebuggerUrl"], timeout=10, suppress_origin=True)
+        self.port = port
         self._ids = itertools.count(1)
         self._events = None
+        self.connect()
+
+    def connect(self):
+        """連上遊戲畫面的 iframe（遊戲重新整理後要重連）。"""
+        targets = json.load(urllib.request.urlopen(f"http://127.0.0.1:{self.port}/json/list", timeout=3))
+        t = next(t for t in targets if t["type"] == "iframe" and "playunlight.online" in t["url"])
+        old, self.ws = getattr(self, "ws", None), websocket.create_connection(
+            t["webSocketDebuggerUrl"], timeout=10, suppress_origin=True)
+        if old is not None:
+            try:
+                old.close()
+            except Exception:  # noqa: BLE001
+                pass
 
     def _eval(self, expr: str):
         i = next(self._ids)

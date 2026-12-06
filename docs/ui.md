@@ -244,3 +244,19 @@
 - 測試：`tests/test_search.py`（假的任務畫面，不連遊戲）。實機（2026-12-05）：切區域 1 → 2 各約 1.3 秒；
   搜索一次找到「瞭望塔的樓梯3」，行動力 22 → 19。搜到的任務 `quest_find` 比本機時間早約 1 分鐘，馬上可以開始。
 
+
+## 斷線處理（2026-12-06）
+
+起因：2026-12-05 23:09，遊戲先顯示「サーバーから切断されました。再接続中です。」，20 秒後變成「錯誤 無法跟服務器通信, 請重新連線」。
+機器人認不得這個視窗、輸入又鎖著，只能每 10 秒截一張圖；之後遊戲重新整理，機器人和遊戲頁面的連線斷了，丟出 WebSocketConnectionClosedException 結束。
+
+- 「錯誤」視窗（`Bot.server_error`）：用標題「錯誤」的樣板（`templates/error_title.png`，兩種訊息標題相同）辨識，
+  對戰 / 地圖迴圈（`Bot.run`）和任務清單迴圈（`Runner.loop`）每次截圖都先看。看到就記 `!! 遊戲和伺服器斷線`（game.jsonl `note: server_error`，
+  存一張 `*_server_error.png`）並等它消失；超過 15 秒（`ERROR_UNLOCK_S`）就解除輸入鎖定讓使用者按重新連線，消失後鎖回來。等的時候不算 STALE。
+  樣板在 6300 張歷史截圖裡：斷線的 3 張 1.0，其他最高 0.71（門檻 0.85）。
+- 連線中斷（`cli.Runner.run` / `reconnect`）：`cdp.LOST`（WebSocketException、ConnectionError、TimeoutError、URLError）往上丟到 `Runner.run`，
+  每 3 秒試著重連（`Game.connect` / `GameState.connect`），等遊戲回到任務畫面（`quest_state()` 讀得到）才接上、重新鎖定，再跑 `loop`
+  （進行中的任務會「接續」）。等的時候輸入沒鎖（連線斷掉 Chromium 就解除了）。遊戲關掉超過 60 秒（`GAME_GONE_S`）或 10 分鐘（`RECONNECT_S`）沒回來就停止。
+  `Bot.run` 和 `Bot.read` 裡原本吞掉所有例外的地方會把 LOST 往上丟。完成的任務數跨重連累計（`Runner.done`）。
+- 測試：`tests/test_reconnect.py`（假的遊戲：視窗短暫出現不解鎖、超過 15 秒解鎖再鎖回、等待中遊戲重新整理丟 LOST、重連等到任務畫面、遊戲關閉 / 逾時放棄、loop 中斷後接著跑）。
+  實機只驗證了連線關閉時丟出 LOST、`connect()` 能重新接上（沒有真的讓遊戲斷線）。

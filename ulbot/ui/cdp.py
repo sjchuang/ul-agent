@@ -15,6 +15,7 @@ import base64
 import itertools
 import json
 import time
+import urllib.error
 import urllib.request
 
 import cv2
@@ -58,13 +59,29 @@ _REMOVE_JS = """(() => { const e = document.getElementById('ulbot-lock'), s = do
 _BEAT_JS = "window.__ulbotBeat = Date.now(); 1"
 
 
+# 和遊戲的連線斷了（遊戲重新整理、重新連線或被關掉）會丟出的例外：上層等遊戲回來再接上（cli.Runner.reconnect）
+LOST = (websocket.WebSocketException, ConnectionError, TimeoutError, urllib.error.URLError)
+
+
 class Game:
     def __init__(self, port: int = PORT):
-        targets = json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list", timeout=3))
-        top = next(t for t in targets if t["type"] == "page" and "UNLIGHT" in t["title"])
-        self.ws = websocket.create_connection(top["webSocketDebuggerUrl"], timeout=10, suppress_origin=True)
+        self.port = port
         self._ids = itertools.count(1)
         self.locked = False
+        self.connect()
+
+    def connect(self):
+        """連上遊戲的頁面（遊戲重新整理後頁面換了，要重連）。找不到頁面丟 StopIteration / URLError。"""
+        targets = json.load(urllib.request.urlopen(f"http://127.0.0.1:{self.port}/json/list", timeout=3))
+        top = next(t for t in targets if t["type"] == "page" and "UNLIGHT" in t["title"])
+        old, self.ws = getattr(self, "ws", None), websocket.create_connection(
+            top["webSocketDebuggerUrl"], timeout=10, suppress_origin=True)
+        if old is not None:
+            try:
+                old.close()
+            except Exception:  # noqa: BLE001
+                pass
+        self.locked = False                 # 新的連線還沒鎖定（舊連線斷掉時 Chromium 會自己解除）
 
     def call(self, method: str, **params):
         i = next(self._ids)

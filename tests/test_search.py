@@ -118,10 +118,10 @@ def make(monkeypatch, tmp_path):
     def _make(search=True, **kw):
         g = FakeGame(clock, **kw)
         r = cli.Runner.__new__(cli.Runner)
-        r.search_on, r.searched, r.short = search, False, False
+        r.search_on, r.searched, r.short, r.done = search, False, False, 0
         r.ap_of = {341: g.quest_ap, 399: 4}
         r.logs, r.events = [], []
-        r.bot = types.SimpleNamespace(g=g, log=r.logs.append,
+        r.bot = types.SimpleNamespace(g=g, log=r.logs.append, server_error=lambda **k: False,
                                       jr=types.SimpleNamespace(write=lambda kind, **d: r.events.append((kind, d))))
         r.quest_state = g.state
         r.on_quest_screen = lambda: False

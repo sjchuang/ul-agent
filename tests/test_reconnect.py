@@ -1,0 +1,191 @@
+"""斷線處理：遊戲的「錯誤」視窗（和伺服器斷線）、和遊戲的連線中斷後重新連上（用假的遊戲，不碰真的遊戲）。
+
+實例：2026-12-05 23:09，遊戲先顯示「サーバーから切断されました。再接続中です。」，20 秒後變成
+「錯誤 無法跟服務器通信, 請重新連線」；機器人認不得、輸入又鎖著，最後遊戲重新整理，機器人連線中斷而結束。
+"""
+import cv2
+import numpy as np
+import pytest
+import websocket
+
+from ulbot import cli
+from ulbot.ui import bot as BOT
+from ulbot.ui import perception as P
+
+TITLE = cv2.imread(str(P.TPL_DIR / "error_title.png"))
+
+
+def screen(error: bool):
+    im = np.zeros((680, 760, 3), np.uint8)
+    if error:
+        im[296:296 + TITLE.shape[0], 264:264 + TITLE.shape[1]] = TITLE     # 「錯誤」視窗標題的位置
+    return im
+
+
+class FakeGame:
+    def __init__(self, shots, locked=True):
+        self.shots, self.locked, self.calls = list(shots), locked, []
+
+    def screenshot(self):
+        s = self.shots.pop(0)
+        if isinstance(s, Exception):
+            raise s
+        return s
+
+    def lock(self, on):
+        self.calls.append(("lock", on))
+        self.locked = on
+
+    def connect(self):
+        self.calls.append("connect")
+        self.locked = False
+
+
+class FakeJournal:
+    def __init__(self):
+        self.rows = []
+
+    def write(self, kind, **kw):
+        self.rows.append((kind, kw))
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    """假時鐘：sleep 直接把時間往前推。"""
+    now = [1000.0]
+    monkeypatch.setattr(BOT.time, "time", lambda: now[0])
+    monkeypatch.setattr(BOT.time, "sleep", lambda s: now.__setitem__(0, now[0] + s))
+    monkeypatch.setattr(cli.time, "time", lambda: now[0])
+    monkeypatch.setattr(cli.time, "sleep", lambda s: now.__setitem__(0, now[0] + s))
+    return now
+
+
+def make_bot(tmp_path, shots, locked=True):
+    b = object.__new__(BOT.Bot)
+    b.g, b.gs, b.out, b.k, b.jr = FakeGame(shots, locked), None, tmp_path, 0, FakeJournal()
+    b.logs = []
+    b.log = b.logs.append
+    return b
+
+
+def test_template_only_matches_error_dialog():
+    assert P.find_buttons(screen(True), "error_title", BOT.ERROR_BOX, thr=0.85)
+    assert not P.find_buttons(screen(False), "error_title", BOT.ERROR_BOX, thr=0.85)
+
+
+def test_no_dialog(tmp_path, clock):
+    b = make_bot(tmp_path, [])
+    assert b.server_error(screen(False)) is False and b.logs == []
+
+
+def test_short_dialog_keeps_lock(tmp_path, clock):
+    """遊戲自己重新連上（幾秒內消失）：不解除鎖定。"""
+    b = make_bot(tmp_path, [screen(True)] * 3 + [screen(False)])
+    assert b.server_error(screen(True)) is True
+    assert b.g.calls == [] and b.g.locked
+    assert ("note", {"what": "server_error"}) in b.jr.rows
+    assert any("斷線" in s for s in b.logs) and any("已消失" in s for s in b.logs)
+    assert list(tmp_path.glob("*_server_error.png"))
+
+
+def test_long_dialog_unlocks_then_relocks(tmp_path, clock):
+    n = BOT.ERROR_UNLOCK_S + 5
+    b = make_bot(tmp_path, [screen(True)] * n + [screen(False)])
+    assert b.server_error(screen(True)) is True
+    assert b.g.calls == [("lock", False), ("lock", True)]
+    assert any("解除輸入鎖定" in s for s in b.logs)
+
+
+def test_reload_while_waiting_raises_lost(tmp_path, clock):
+    """使用者按了重新連線、遊戲重新整理：連線斷掉的例外往上丟（由 Runner.reconnect 處理）。"""
+    b = make_bot(tmp_path, [screen(True)] * 20 + [websocket.WebSocketConnectionClosedException("gone")])
+    with pytest.raises(BOT.LOST):
+        b.server_error(screen(True))
+
+
+def test_until_stops_waiting(tmp_path, clock):
+    b = make_bot(tmp_path, [screen(True)] * 100)
+    assert b.server_error(screen(True), until=clock[0] + 10) is True
+    assert len(b.g.shots) > 80
+
+
+class FakeGS:
+    def __init__(self, fail=0):
+        self.fail, self.n = fail, 0
+
+    def connect(self):
+        self.n += 1
+        if self.n <= self.fail:
+            raise ConnectionRefusedError("not yet")
+
+
+def make_runner(tmp_path, quest_states, gs_fail=0, lock=True):
+    r = object.__new__(cli.Runner)
+    r.bot = make_bot(tmp_path, [])
+    r.bot.gs = FakeGS()
+    r.gs = FakeGS(gs_fail)
+    r.lock, r.done = lock, 0
+    qs = list(quest_states)
+    r.quest_state = lambda: qs.pop(0) if qs else {"current": 377}
+    r.log = r.bot.log
+    return r
+
+
+def test_reconnect_waits_for_quest_screen(tmp_path, clock, monkeypatch):
+    monkeypatch.setattr(cli, "game_state", lambda: "ok")
+    r = make_runner(tmp_path, [None, None], gs_fail=2)          # 先連不上，再停在非任務畫面兩次
+    assert r.reconnect(websocket.WebSocketConnectionClosedException("x")) is True
+    assert r.bot.g.calls == ["connect", ("lock", True)] and r.bot.gs.n == 1
+    kinds = [kw.get("what") for k, kw in r.bot.jr.rows]
+    assert kinds == ["connection_lost", "reconnected"]
+    assert any("已重新連上" in s for s in r.bot.logs)
+
+
+def test_reconnect_without_lock(tmp_path, clock, monkeypatch):
+    monkeypatch.setattr(cli, "game_state", lambda: "ok")
+    r = make_runner(tmp_path, [], lock=False)
+    assert r.reconnect(ConnectionResetError()) is True
+    assert r.bot.g.calls == ["connect"]
+
+
+def test_reconnect_gives_up_when_game_closed(tmp_path, clock, monkeypatch):
+    monkeypatch.setattr(cli, "game_state", lambda: "closed")
+    r = make_runner(tmp_path, [])
+    t0 = clock[0]
+    assert r.reconnect(ConnectionResetError()) is False
+    assert clock[0] - t0 < cli.GAME_GONE_S + 10
+    assert any("關閉" in s for s in r.bot.logs)
+
+
+def test_reconnect_gives_up_after_timeout(tmp_path, clock, monkeypatch):
+    monkeypatch.setattr(cli, "game_state", lambda: "ok")
+    r = make_runner(tmp_path, [None] * 1000)
+    assert r.reconnect(ConnectionResetError()) is False
+    assert r.bot.g.calls == []
+
+
+def test_run_resumes_after_connection_lost(tmp_path, clock, monkeypatch):
+    """loop 中途連線中斷 → 重新連線 → 再跑 loop；完成的任務數累計。"""
+    monkeypatch.setattr(cli, "game_state", lambda: "ok")
+    r = make_runner(tmp_path, [])
+    calls = []
+
+    def loop():
+        calls.append(1)
+        r.done += 1
+        if len(calls) == 1:
+            raise websocket.WebSocketConnectionClosedException("reload")
+        return r.done
+    r.loop = loop
+    assert r.run() == 2 and len(calls) == 2
+
+
+def test_run_stops_when_reconnect_fails(tmp_path, clock, monkeypatch):
+    monkeypatch.setattr(cli, "game_state", lambda: "closed")
+    r = make_runner(tmp_path, [])
+    r.done = 1
+
+    def loop():
+        raise ConnectionResetError()
+    r.loop = loop
+    assert r.run() == 1
