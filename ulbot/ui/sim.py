@@ -85,6 +85,7 @@ def _weapons(cid: int):
 
 
 @lru_cache(maxsize=1)
+@lru_cache(maxsize=1)
 def _index() -> dict:
     idx: dict = {}
     for r in sorted(db.table("ActionCards").values(), key=lambda r: r.id):
@@ -114,7 +115,30 @@ def card_id(card: dict) -> tuple[int, bool] | None:
     k = (T[t2], v2, T[t], v)
     if k in _index():
         return _index()[k], False
-    return None
+    i = _synth((T[t], v, T[t2], v2))        # 資料表沒有這種牌（Revive 的怪物牌組有）：補一張
+    _index()[(T[t], v, T[t2], v2)] = i
+    _same_faces()[i] = [i]
+    return i, True
+
+
+# 遊戲裡有、資料表沒有的牌：補一張只有面值的牌（一般牌沒有和 id 綁定的效果）。
+# 兩種情況：資料表沒有這種面值組合（例如 ARW2/DEF1），或同一局要用的同面值牌比資料表裡的多
+# （怪物牌組常有兩張一樣的）。少了這張牌，對手攻擊點數會少算；重複 id 會讓翻面錯亂。
+SYNTH_ID = 9_000_000
+_SYNTH: dict[int, tuple[int, int, int, int]] = {}      # 補的牌 id → (u_type, u_value, b_type, b_value)
+
+
+def _put(i: int):
+    u_t, u_v, b_t, b_v = _SYNTH[i]
+    db.table("ActionCards")[i] = db.Row(id=i, u_type=u_t, u_value=u_v, b_type=b_t, b_value=b_v, event_no=0,
+                                        caption=None, image=None)
+
+
+def _synth(faces: tuple[int, int, int, int]) -> int:
+    i = SYNTH_ID + len(_SYNTH)
+    _SYNTH[i] = faces
+    _put(i)
+    return i
 
 
 @lru_cache(maxsize=1)
@@ -132,7 +156,14 @@ def _distinct(ids: list[int], used: set) -> list[int]:
     out = []
     for cid in ids:
         if cid in used:
-            cid = next((x for x in _same_faces().get(cid, []) if x not in used), cid)
+            grp = _same_faces().setdefault(cid, [cid])
+            nxt = next((x for x in grp if x not in used), None)
+            r = db.get("ActionCards", cid)
+            if nxt is None and r is not None and not r.event_no:
+                nxt = _synth((r.u_type, r.u_value, r.b_type, r.b_value))
+                grp.append(nxt)
+                _same_faces()[nxt] = grp
+            cid = nxt if nxt is not None else cid
         used.add(cid)
         out.append(cid)
     return out
@@ -150,6 +181,8 @@ def _deal(duel, e, ids):
     from ..engine.card import ActionCard
     out = []
     for cid in ids:
+        if cid in _SYNTH and db.get("ActionCards", cid) is None:   # 資料表重新載入過（切換原版 / Revive）
+            _put(cid)
         c = ActionCard(cid, duel.deck, duel)
         e.dealed_event(c)
         out.append(c)

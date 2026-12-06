@@ -4,7 +4,7 @@
 
 用假的連線狀態 / 執行狀態打開視窗，送出按下、滑入等事件，確認：
 沒連線時的說明（遊戲沒開 / 開著但沒開放連線 → 去哪裡設定啟動選項、複製按鈕）、
-開始 / 停止 / 重新啟動 / 只記錄各按鈕什麼時候能按、重新啟動會呼叫 cli.cmd_restart、
+開始 / 停止 / 只記錄各按鈕什麼時候能按、「檢查更新」三種結果（已是最新、有新版 → 出現升級按鈕並問要不要升級、查不到）、
 「自動搜索」勾選會存進設定檔、「自動設定」Steam 啟動選項的按鈕何時出現與按下後的確認、滑鼠停留的說明會出現與收起、有新版時出現升級按鈕、按鈕沒有另外設定游標。
 有給檔名的話把視窗截圖存下來（看 Windows 上畫出來的樣子）。
 """
@@ -32,7 +32,12 @@ A.steam.option_state_cached = lambda: opt["v"]
 A.cli.cmd_setup_steam = lambda yes=False: calls.append(("setup", yes)) or print("setup called")
 A.messagebox.askokcancel = lambda *a, **k: asks.append(a) or len(asks) > 1    # 第一次按取消，第二次按確定
 A._current_run = lambda: run["v"]
-A.cli.cmd_restart = lambda fg: calls.append(("restart", fg)) or print("restart called")
+latest = {"v": cli.version_info()["version"]}      # 「檢查更新」查到的最新版；例外 = 查不到
+def fake_latest(timeout=5.0):
+    if isinstance(latest["v"], Exception):
+        raise latest["v"]
+    return latest["v"]
+A.cli.latest_version = fake_latest
 A.cli.cmd_start = lambda fg, mode="start": calls.append(("start", fg, mode)) or print("start called")
 settings.FILE = Path(tempfile.mkdtemp()) / "settings.json"     # 不動真的設定檔
 A.open_folder = lambda p: opened.append(p)
@@ -41,6 +46,7 @@ A.Tooltip.DELAY_MS = 200
 
 root = tk.Tk()
 app = A.App(root)
+app.upgrade = lambda v: calls.append(("upgrade", v))          # 不真的升級
 root.geometry("+40+40")
 press = lambda b: b.event_generate("<ButtonPress-1>", x=5, y=5)
 enabled = lambda *bs: tuple(b.state_["enabled"] for b in bs)
@@ -51,7 +57,7 @@ def s_noport():
     sub = app.sub.cget("text")
     res["noport：說明去哪裡設定、有複製按鈕、不能開始"] = (
         "啟動選項" in sub and cli.PORT_OPTION in sub and bool(app.btn_copy.winfo_ismapped())
-        and enabled(app.btn_main, app.btn_rec, app.btn_restart) == (False, False, False))
+        and enabled(app.btn_main, app.btn_rec) == (False, False) and enabled(app.btn_update) == (True,))
     press(app.btn_copy)
     press(app.btn_main)
     res["複製按鈕把啟動選項放進剪貼簿"] = root.clipboard_get() == cli.PORT_OPTION
@@ -88,11 +94,9 @@ def s_unknown():
 
 
 def s_idle():
-    res["已連線、待命：可以開始與只記錄，不能重新啟動"] = (
-        enabled(app.btn_main, app.btn_rec, app.btn_restart) == (True, True, False) and app.status.cget("text") == "● 待命")
+    res["已連線、待命：可以開始與只記錄"] = (
+        enabled(app.btn_main, app.btn_rec) == (True, True) and app.status.cget("text") == "● 待命")
     res["已連線時沒有多餘的說明列"] = not app.hint.winfo_ismapped()
-    press(app.btn_restart)
-    res["待命時按重新啟動沒有作用"] = calls == []
     was = app.chk_search.value
     press(app.chk_search)
     off = (app.chk_search.value, settings.get("search"))
@@ -103,16 +107,31 @@ def s_idle():
 
 
 def s_running():
-    res["執行中：停止鈕、可以重新啟動、不能只記錄"] = (
+    res["執行中：停止鈕、不能只記錄、可以檢查更新"] = (
         app.status.cget("text") == "● 解任務中" and (app.btn_main.state_["icon"], app.btn_main.state_["kind"]) == ("stop", "danger")
-        and enabled(app.btn_main, app.btn_rec, app.btn_restart) == (True, False, True))
-    press(app.btn_restart)
+        and enabled(app.btn_main, app.btn_rec, app.btn_update) == (True, False, True))
+    press(app.btn_update)
 
 
-def s_restarted():
-    res["重新啟動呼叫 cli.cmd_restart(False)，訊息顯示在紀錄框"] = (
-        calls == [("restart", False)] and "restart called" in app.log.get("1.0", "end") and not app.busy)
-    app._offer_upgrade("9.9.9")
+def s_uptodate():
+    res["檢查更新：已是最新版 → 打勾、顯示訊息、沒有升級按鈕"] = (
+        "已是最新版" in app.notice.cget("text") and bool(app.notice.winfo_ismapped()) and app.btn_upgrade is None
+        and enabled(app.btn_update) == (True,) and calls == [])
+    latest["v"] = RuntimeError("timeout")
+    press(app.btn_update)
+
+
+def s_update_failed():
+    res["檢查更新：查不到 → 顯示失敗原因"] = "檢查更新失敗" in app.notice.cget("text") and "timeout" in app.notice.cget("text")
+    latest["v"] = "9.9.9"
+    A.FROZEN = True                                 # 打包版才會提供升級
+    press(app.btn_update)
+
+
+def s_update_found():
+    A.FROZEN = False
+    res["檢查更新：有新版 → 出現升級按鈕並問要不要升級"] = (
+        app.btn_upgrade is not None and calls == [("upgrade", "9.9.9")])
     app.btn_runs.event_generate("<Enter>")
 
 
@@ -132,9 +151,26 @@ def s_tip():
     press(app.btn_runs)
 
 
+def s_unstick():
+    """macOS 的 Tk 8.6.12：視窗的「滑鼠在調整大小區」旗標卡住時，所有點擊都被丟掉；滑鼠在視窗裡面時要清掉。"""
+    if sys.platform != "darwin":
+        return
+    from AppKit import NSApplication, NSMakePoint, NSMidX, NSMidY, NSMaxX
+    w = next((w for w in NSApplication.sharedApplication().windows() if w.title() == root.title()), None)
+    if w is None or not w.respondsToSelector_("mouseInResizeArea"):
+        print("（這個 Tk 沒有調整大小區旗標，不用修）")
+        return
+    r = w.contentRectForFrameRect_(w.frame())
+    w.setMouseInResizeArea_(True)
+    A._unstick_clicks(where=NSMakePoint(NSMaxX(r) - 2, NSMidY(r)))          # 還在右邊緣：不動
+    edge = bool(w.mouseInResizeArea())
+    A._unstick_clicks(where=NSMakePoint(NSMidX(r), NSMidY(r)))              # 視窗中間：清掉
+    res["macOS：調整大小區旗標卡住時，滑鼠在視窗中間就清掉，在邊緣不動"] = edge and not w.mouseInResizeArea()
+
+
 def s_end():
     res["按下會收起說明、打開紀錄資料夾"] = tip.win is None and len(opened) == 1
-    buttons = (app.btn_main, app.btn_rec, app.btn_restart, app.btn_runs, app.btn_copy, app.btn_upgrade)
+    buttons = (app.btn_main, app.btn_rec, app.btn_update, app.btn_runs, app.btn_copy, app.btn_upgrade)
     buttons += (app.chk_search,)
     res["一列按鈕在最小寬度下也放得下"] = app.bar.winfo_reqwidth() <= root.minsize()[0] - 2 * A.PAD
     res["按鈕用系統預設游標"] = all(b.cget("cursor") == "" for b in buttons) and app.log.cget("cursor") in ("", "xterm")
@@ -144,12 +180,13 @@ def s_end():
 
 
 t = 0
-for step in (s_noport, s_setup, s_closed_missing, s_closed, s_unknown, s_idle, s_running, s_restarted, s_tip, s_end):
+for step in (s_noport, s_setup, s_closed_missing, s_closed, s_unknown, s_idle, s_running, s_uptodate, s_update_failed,
+             s_update_found, s_tip, s_unstick, s_end):
     t += 1500
     root.after(t, step)
 root.mainloop()
 
 for k, v in res.items():
     print("PASS" if v else "FAIL", k)
-assert len(res) >= 21 and all(res.values()), "視窗介面檢查沒有全過"
+assert len(res) >= 22 and all(res.values()), "視窗介面檢查沒有全過"
 print("gui test ok")

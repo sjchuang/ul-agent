@@ -25,6 +25,7 @@ tests/test_b21.py
 tests/test_b22.py
 tests/test_b23.py
 tests/test_core_stubs.py
+tests/test_sim.py
 ul_agent.egg-info/PKG-INFO
 ul_agent.egg-info/SOURCES.txt
 ul_agent.egg-info/dependency_links.txt

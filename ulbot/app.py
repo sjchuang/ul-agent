@@ -1,6 +1,6 @@
 """ulbot 的視窗介面（macOS app / Windows 程式打開時看到的畫面）。
 
-功能和指令列一樣：開始解任務、只記錄、停止、重新啟動、升級，並即時顯示這次（或上一次）執行的紀錄。
+功能和指令列一樣：開始解任務、只記錄、停止、檢查更新、升級，並即時顯示這次（或上一次）執行的紀錄。
 「自動搜索」勾選項目存在 settings.json（settings.py），背景的機器人每次要搜索前重新讀，執行中改也會生效。
 機器人本身在背景程序執行，關掉視窗不會停止它（關閉時會詢問）。
 
@@ -71,6 +71,39 @@ def _run_time(out: Path | None) -> str:
         return ""
     t = datetime.strptime(m.group(1), "%Y%m%d-%H%M%S")
     return f"{t.month}/{t.day:02d} {t:%H:%M}"
+
+
+_EDGE = 10              # 離視窗內容區邊緣幾點以內，仍可能是調整大小的區域
+_appkit = None
+
+
+def _unstick_clicks(_e=None, where=None) -> None:
+    """macOS：修「按鈕按了沒反應，拖一下視窗才好」。
+
+    Tk 8.6.12（python.org 的 Python 3.10 附的版本）在滑鼠進入視窗邊緣的調整大小區時，會在視窗上設一個旗標
+    （TKWindow.mouseInResizeArea）。旗標設著的時候，所有左鍵按下都被當成要拉視窗大小而丟掉，要等到「離開」事件才清掉。
+    離開事件常常收不到（滑鼠很快劃過邊緣、從別的 app 移過來），旗標就卡住：怎麼按都沒反應，直到拖一下視窗。
+    Tk 8.6.13 拿掉了這個旗標。這裡在滑鼠確實在視窗裡面、離邊緣夠遠時把它清掉：
+    滑鼠在視窗裡移動時清（<Motion>），每秒的 tick 也清。
+    沒有這個旗標的 Tk（新版、Windows）什麼都不做。where：測試用的滑鼠位置（螢幕座標，左下角是原點）。
+    """
+    global _appkit
+    if sys.platform != "darwin" or _appkit is False:
+        return
+    try:
+        if _appkit is None:
+            import AppKit
+            _appkit = AppKit
+        ak = _appkit
+        p = where or ak.NSEvent.mouseLocation()
+        for w in ak.NSApplication.sharedApplication().windows():
+            if (w.respondsToSelector_("mouseInResizeArea") and w.mouseInResizeArea()
+                    and ak.NSPointInRect(p, ak.NSInsetRect(w.contentRectForFrameRect_(w.frame()), _EDGE, _EDGE))):
+                w.setMouseInResizeArea_(False)
+    except ImportError:                     # 沒有 PyObjC：放棄這個修正
+        _appkit = False
+    except Exception:                       # 不要影響視窗
+        pass
 
 
 class Tooltip:
@@ -324,7 +357,7 @@ class App:
         self.f_body, self.f_small, self.f_status = F(12), F(11), F(12, "bold")
         tf = self.f_small
 
-        # ── 一列：開始 / 只記錄 / 重新啟動、自動搜索；右邊是狀態（含遊戲連線）與紀錄資料夾 ──
+        # ── 一列：開始 / 只記錄 / 檢查更新、自動搜索；右邊是狀態（含遊戲連線）與紀錄資料夾 ──
         bar = tk.Frame(root, bg=BG)
         bar.pack(fill="x", padx=PAD, pady=(PAD, 10))
         self.btn_main = Button(bar, self.toggle, "primary", 52, BTN, icon="play", icon_size=17, tip="開始解任務", tip_font=tf)
@@ -332,9 +365,9 @@ class App:
         self.btn_rec = Button(bar, lambda: self.run_cmd(cli.cmd_start, False, "record"), width=BTN, height=BTN, icon="record",
                               icon_size=16, tip_font=tf, tip="只記錄：你自己玩，ulbot 在背景記下遊戲狀態，不操作遊戲")
         self.btn_rec.pack(side="left", padx=(6, 0))
-        self.btn_restart = Button(bar, lambda: self.run_cmd(cli.cmd_restart, False), width=BTN, height=BTN, icon="restart",
-                                  icon_size=16, tip_font=tf)
-        self.btn_restart.pack(side="left", padx=(6, 0))
+        self.btn_update = Button(bar, self.check_update_now, width=BTN, height=BTN, icon="update", icon_size=16,
+                                 tip_font=tf, tip=f"檢查更新（目前 {cli.version_info()['version']}）")
+        self.btn_update.pack(side="left", padx=(6, 0))
         self.chk_search = Check(bar, "自動搜索", self.set_search, settings.get("search"), font=self.f_body, height=BTN,
                                 tip_font=tf, tip="清單沒有可以開的任務時，行動力夠就搜索還沒完成的地圖再繼續打。\n執行中改也會生效。")
         self.chk_search.pack(side="left", padx=(12, 0))
@@ -370,8 +403,10 @@ class App:
         self.progress = tk.Label(root, text="", font=self.f_small, fg=MUTED, bg=BG, anchor="w")   # 執行中指令的目前步驟
         self.hint.bind("<Configure>", lambda e: self.sub.config(wraplength=max(200, e.width - 4)))
         self.notice = tk.Label(root, text="", font=self.f_body, bg=BG, anchor="w", justify="left")
+        self._notice_job = None
 
         self._fit()
+        root.bind_all("<Motion>", _unstick_clicks, add="+")
         root.protocol("WM_DELETE_WINDOW", self.on_close)
         self.game_state = "closed"                      # cli.game_state() 的結果，由背景執行緒更新
         self.steam_opt = "unknown"                      # steam.option_state()：Steam 設定檔裡有沒有啟動選項
@@ -397,6 +432,36 @@ class App:
             return
         if cli._newer(latest, cli.version_info()["version"]):
             self.root.after(0, self._offer_upgrade, latest)
+
+    def check_update_now(self):
+        """按「檢查更新」：在背景查 GitHub 上的最新版，查完回到主執行緒顯示結果。"""
+        self.btn_update.set(enabled=False)
+        threading.Thread(target=self._check_now, daemon=True).start()
+
+    def _check_now(self):
+        try:
+            latest, err = cli.latest_version(), None
+        except RuntimeError as e:
+            latest, err = None, str(e)
+        with contextlib.suppress(RuntimeError, tk.TclError):          # 視窗已經關了
+            self.root.after(0, self._checked, latest, err)
+
+    def _checked(self, latest: str | None, err: str | None):
+        self.btn_update.set(enabled=True)
+        cur = cli.version_info()["version"]
+        if latest is None:
+            self.show_notice(f"檢查更新失敗：{(err or '')[:100]}", BAD, 15_000)
+        elif not cli._newer(latest, cur):
+            self.btn_update.flash(icon="check")
+            self.show_notice(f"✓ 已是最新版（{cur}）", GOOD, 5_000)
+        elif not FROZEN:                              # 從原始碼執行：不能用升級程序換掉自己
+            self.show_notice(f"有新版 {latest}（目前 {cur}）；從原始碼執行，請用 git pull 更新", WARN, 15_000)
+        else:
+            if self._notice_job:                      # 之前的訊息（例如上次查不到）收掉
+                self.root.after_cancel(self._notice_job)
+                self._hide_notice()
+            self._offer_upgrade(latest)
+            self.upgrade(latest)
 
     def _offer_upgrade(self, latest: str):
         if self.btn_upgrade is None:
@@ -443,9 +508,15 @@ class App:
             f.unlink()
 
     def show_notice(self, text: str, color: str, ms: int):
+        if self._notice_job:                          # 上一則的計時不能把這一則提早收掉
+            self.root.after_cancel(self._notice_job)
         self.notice.config(text=text, fg=color)
         self.notice.pack(fill="x", padx=PAD, pady=(0, 8), before=self.panel)
-        self.root.after(ms, self.notice.pack_forget)
+        self._notice_job = self.root.after(ms, self._hide_notice)
+
+    def _hide_notice(self):
+        self._notice_job = None
+        self.notice.pack_forget()
 
     def _poll_game(self):
         """遊戲連線檢查在背景執行緒做：遊戲忙的時候 HTTP 可能要等上一秒，放在畫面執行緒會讓視窗卡住、點擊漏掉。"""
@@ -459,6 +530,7 @@ class App:
             time.sleep(GAME_POLL_S)
 
     def tick(self):
+        _unstick_clicks()
         self.refresh()
         self.root.after(POLL_MS, self.tick)
 
@@ -611,8 +683,6 @@ class App:
                 self.btn_main.set(icon="play", kind="primary", enabled=idle and ok,
                                   tip="開始解任務（先停在任務地圖、選好隊伍）" if ok else "開始解任務（要先連上遊戲）")
             self.btn_rec.set(enabled=idle and not pid and ok)
-            self.btn_restart.set(enabled=idle and bool(pid) and ok,
-                                 tip="重新啟動：停止後重新開始，進行中的任務會接續打" if pid else "重新啟動（機器人執行中才能用）")
             self.btn_runs.set(tip="打開紀錄資料夾" + (f"\n{'這次' if pid else '上一次'}的紀錄：{out.name}" if out else ""))
         self._show_log(out)
 

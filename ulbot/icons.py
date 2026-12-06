@@ -8,25 +8,12 @@ from __future__ import annotations
 
 import base64
 import io
-import math
 import os
 import sys
 import tkinter as tk
 
 GRID = 24
 SS = 4                 # Pillow 版先放大幾倍再縮小
-
-
-def _restart() -> list[tuple]:
-    """順時針的環形箭頭：開口在右上，箭頭在弧線的終點。角度是螢幕上從 3 點鐘方向順時針算。"""
-    cx = cy = 12.0
-    r, a1, a2 = 7.0, 40.0, 320.0
-    t = math.radians(a2)
-    px, py = cx + r * math.cos(t), cy + r * math.sin(t)
-    tx, ty = -math.sin(t), math.cos(t)                  # 順時針的切線方向
-    nx, ny = math.cos(t), math.sin(t)                   # 半徑方向
-    head = [(px + 4.4 * tx, py + 4.4 * ty), (px + 3.4 * nx, py + 3.4 * ny), (px - 3.4 * nx, py - 3.4 * ny)]
-    return [("arc", cx, cy, r, a1, a2, 2.0), ("poly", head, 1.0)]
 
 
 # 形狀：
@@ -39,9 +26,10 @@ def _restart() -> list[tuple]:
 ICONS: dict[str, list[tuple]] = {
     "play": [("poly", [(8.5, 5.5), (18.5, 12), (8.5, 18.5)], 2.0)],
     "stop": [("poly", [(7.5, 7.5), (16.5, 7.5), (16.5, 16.5), (7.5, 16.5)], 2.5)],
-    "restart": _restart(),
     "record": [("ring", 12, 12, 8, 2.0), ("dot", 12, 12, 3.6)],
     "folder": [("outline", [(3.5, 5.5), (9, 5.5), (11, 8.5), (20.5, 8.5), (20.5, 18.5), (3.5, 18.5)], 2.0)],
+    "update": [("ring", 12, 12, 8.5, 2.0), ("line", [(12, 16.5), (12, 8)], 2.0),
+               ("line", [(8.8, 11.2), (12, 8), (15.2, 11.2)], 2.0)],
     "upgrade": [("line", [(12, 19), (12, 6)], 2.2), ("line", [(6.5, 11.5), (12, 6), (17.5, 11.5)], 2.2)],
     "copy": [("outline", [(9, 9), (19.5, 9), (19.5, 19.5), (9, 19.5)], 2.0),
              ("line", [(5.5, 15), (4.5, 15), (4.5, 4.5), (15, 4.5), (15, 5.5)], 2.0)],

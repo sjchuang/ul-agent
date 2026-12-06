@@ -104,6 +104,11 @@
   和沙盒算的 bp 比對，記錄「核對：… 畫面 X / 沙盒 Y」，不一致加上「!! 不一致」。`grep 核對 runs/*/stdout.txt` 可彙整。
 - 沙盒已帶入：異常狀態（sim.STATES）、武器攻防加成（sim.WEAPONS；distance 0 近 / 1 遠 / 2 全距離）。未帶入：陷阱、武器被動。
 - 防守時對手的攻擊合計直接讀畫面上的數字（含技能與狀態），不再用估的。
+- 2026-12-05：對手攻擊常比畫面少 2～4。原因是 sim.card_id 對資料表沒有的面值組合（ARW2/DEF1、SWD4/ARW4 等，怪物牌組有）
+  回傳 None，那張牌被丟掉；以及怪物牌組裡兩張一樣的牌在資料表只有一個 id，重複的 id 讓同一局裡另一張牌的翻面錯亂。
+  改成補一張只有面值的牌（sim._synth，id 從 9,000,000 起；資料表重新載入後在 _deal 補回）。歷史紀錄的防守核對
+  552 筆裡對手攻擊相符從 536 → 547（tests/test_sim.py）。
+- 還沒解的：白疆兎（1014）的毒胞子（ATK+3，條件 S1 = 一張劍 1）有時沒有劍 1 也發動（18 筆裡 4 筆畫面多 3），原因不明。
 
 ## 地圖選路改用遊戲資料（ulbot/ui/questdata.py）— 2026-11-29
 - Quests.json：quest_land_id_<列>_<欄>（0 = 沒有節點）、next_<列>_<欄> = 下一列相連的欄位（位元 4 / 2 / 1 = 第 0 / 1 / 2 欄）。
@@ -161,8 +166,9 @@
 - `.venv/bin/python -m ulbot.replay [--exact]`：用 game.jsonl 重播戰鬥決策，比較改規則前後選的牌。
 - `ulbot version`：套件版本、git commit；執行中的程序啟動時的版本；檢查 GitHub 上有沒有新版（不更新）。
 - `ulbot upgrade`：有新版就下載安裝（macOS 換成執行該版的 install.sh，Windows 開新的 PowerShell 視窗等 ulbot-cli 結束後執行 install.ps1）；背景執行中的機器人先停止、裝好後以同模式重開；`--force` 即使已是最新版也重新安裝。從原始碼執行時只提示 git pull。
-- 視窗：打開時在背景檢查一次新版，有的話狀態左邊出現升級按鈕（↑ x.y.z）。按下確認後視窗先關閉，背景執行 `ulbot upgrade --gui-pid <視窗 pid>`（輸出寫到 `upgrade.log`），裝好或失敗都會把視窗開回來；下次打開時在紀錄框上方顯示結果（`upgrade-result.txt`）。
-- 視窗的按鈕只放圖示（`ulbot/icons.py`：macOS 用 Canvas 向量畫，Windows 用 Pillow 畫成反鋸齒圖片），說明放在滑鼠停留的提示；用系統預設游標。按鈕：開始 / 停止、只記錄、重新啟動（= `ulbot restart`，執行中才能按）、紀錄資料夾、升級。
+- 視窗：打開時在背景檢查一次新版，有的話狀態左邊出現升級按鈕（↑ x.y.z）。也可以按「檢查更新」（2026-12-05 取代原本的重新啟動鈕）：已是最新版就打勾並顯示訊息；有新版就出現升級按鈕並直接問要不要升級；查不到顯示原因；從原始碼執行時只提示 git pull。按下確認後視窗先關閉，背景執行 `ulbot upgrade --gui-pid <視窗 pid>`（輸出寫到 `upgrade.log`），裝好或失敗都會把視窗開回來；下次打開時在紀錄框上方顯示結果（`upgrade-result.txt`）。
+- 視窗的按鈕只放圖示（`ulbot/icons.py`：macOS 用 Canvas 向量畫，Windows 用 Pillow 畫成反鋸齒圖片），說明放在滑鼠停留的提示；用系統預設游標。按鈕：開始 / 停止、只記錄、檢查更新、紀錄資料夾、升級。重新啟動只留在指令（`ulbot restart`）。
+- 按鈕按了沒反應、拖一下視窗才好（2026-12-06 修）：macOS app 用的 Tk 8.6.12 在滑鼠進入視窗邊緣的調整大小區時設 `TKWindow.mouseInResizeArea`，設著時所有左鍵按下都丟掉，要收到「離開」事件才清；離開事件漏掉就一直卡住（Tk 8.6.13 拿掉了這個做法）。`app._unstick_clicks` 用 PyObjC 在滑鼠位於視窗內部（離邊緣 10 點以上）時把它清掉：視窗內的 `<Motion>` 和每秒的 tick 都會檢查。根本解法是改用附 Tk ≥ 8.6.13 的 Python 打包。
 - 視窗版面（2026-12-05 改小，預設 440x300）：一列按鈕 +「自動搜索」勾選 + 狀態（待命 / 解任務中 / 記錄中 / 未連線，細節在提示），下面是紀錄。連不上遊戲時才在紀錄框上方多一行說明；版本在標題列；這次 / 上一次的紀錄名稱在資料夾按鈕的提示。最小寬度依那一列的內容算（`App._fit`）。
 - 設定：`ulbot/settings.py`，存在 `HOME/settings.json`。`search`（預設開）= 視窗的「自動搜索」；`Runner.search_off` 每次要搜索前重新讀，所以執行中改也會生效。`--no-search` 只管那一次執行，不改設定。
 - 沒連上遊戲時（`cli.game_state()`）：遊戲沒開（closed）、啟動中（starting）、開著但沒帶啟動選項（noport）、帶了別的連接埠（port:N）、Windows 上看不到啟動選項（unknown）。後三種會說明到 Steam 的哪裡設定，並出現複製啟動選項的按鈕。macOS 從 `ps` 的指令列判斷，Windows 用 `tasklist` 只看遊戲程式有沒有開。`ulbot start` 連不上時印同樣的說明。
