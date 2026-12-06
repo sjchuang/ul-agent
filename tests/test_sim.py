@@ -58,6 +58,32 @@ def test_duplicate_cards_with_a_flipped_one():
                                   card(("SWD", 4), ("SPC", 1))]) == 24
 
 
+def _swd(v, down):
+    return card(("SWD", v), down)
+
+
+# 白疆兎（1014，ATK 4）近距離出劍時，畫面上的對手攻擊合計（runs/ 的防守核對；不含事件牌的 9 筆）
+POISON_SPORE = [
+    ("20261203-180252", [_swd(3, ("ARW", 3)), _swd(4, ("SPC", 1)), _swd(2, ("DEF", 2))], 16),
+    ("20261204-094604", [_swd(4, ("SPC", 1)), _swd(2, ("DEF", 1)), _swd(5, ("SPC", 2))], 18),
+    ("20261204-131423", [_swd(2, ("ARW", 1)), _swd(2, ("DEF", 2)), _swd(6, ("SWD", 6))], 17),
+    ("20261204-165105", [_swd(3, ("DEF", 3)), _swd(2, ("ARW", 2))], 12),
+    ("20261205-130943", [_swd(4, ("SPC", 1)), _swd(2, ("ARW", 2)), _swd(1, ("ARW", 1)), _swd(2, ("DEF", 1))], 16),
+    ("20261205-171259", [_swd(6, ("SWD", 6)), _swd(1, ("ARW", 1)), _swd(2, ("DEF", 2))], 16),
+    ("20261206-185402", [_swd(2, ("DEF", 2)), _swd(5, ("SPC", 2)), _swd(3, ("ARW", 3))], 17),
+    ("20261206-203237", [_swd(6, ("SWD", 6)), _swd(3, ("DEF", 3)), _swd(2, ("ARW", 2))], 18),
+    ("20261204-161242", [_swd(2, ("DEF", 1)), _swd(5, ("SPC", 2)), _swd(2, ("ARW", 2))], 13),    # 唯一沒發動的一次，原因不明
+]
+
+
+def test_poison_spore_needs_any_sword():
+    """毒胞子（feat 127）的遊戲資料寫 S1（劍 1），實際上沒有劍 1 也發動：條件改成 S1+（revive_conditions.OBSERVED）。"""
+    got = {run: foe_atk(498, 1014, 1, cards) for run, cards, _ in POISON_SPORE}
+    miss = [run for run, _, screen in POISON_SPORE if got[run] != screen]
+    assert miss == ["20261204-161242"], got
+    assert foe_atk(498, 1014, 1, [card(("ARW", 3), ("SPC", 2))]) == 0        # 沒出劍：不發動
+
+
 def test_synthetic_cards_survive_table_reload():
     ci = sim.card_id(card(("SWD", 4), ("ARW", 4)))
     db.use_revive(False)                                                       # 切換資料會重新載入資料表

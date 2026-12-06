@@ -111,6 +111,11 @@
 "code": "(range_free || owner.distance == 2) && owner.greater_check(45,ActionCard::SPC,3)",
 "cond_orig": "M:E5+"
 },
+"127": {
+"cond": "S:S1+",
+"code": "(range_free || owner.distance == 1) && owner.greater_check(14,ActionCard::SWD,1)",
+"cond_orig": "S:S1"
+},
 "153": {
 "cond": "LMS:E2+",
 "code": "owner.greater_check(50,ActionCard::SPC,2)",

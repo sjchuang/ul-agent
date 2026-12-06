@@ -23,6 +23,13 @@ SRC = ROOT / "data" / "revive" / "Feats.json"
 OUT = Path(__file__).resolve().parents[1] / "generated" / "feat_conditions_revive.json"
 TYPES = "SADME"          # 0 劍 1 槍 2 盾 3 移 4 特；5 = 任意（W）
 
+# 實戰紀錄證明遊戲資料的條件和實際行為不同的技能：feat id → 條件（優先於遊戲資料）。
+OBSERVED = {
+    # 白疆兎的毒胞子（ATK+3）：資料寫 S1（要一張劍 1），但近距離出劍沒有劍 1 時 7 次有 6 次照樣 ATK+3；
+    # 有劍 1 的 4 次全都發動（runs/20261203–20261206 的防守核對，見 tests/test_sim.py）。
+    127: "S:S1+",
+}
+
 
 def game_items(feat: dict) -> list[str] | None:
     """遊戲的 require → 原版寫法的項目清單；有不認得的形式就回傳 None。"""
@@ -91,6 +98,10 @@ def build() -> tuple[dict, list]:
         if ":" not in orig:
             continue
         od, oi = orig.split(":", 1)
+        if fid in OBSERVED:
+            if OBSERVED[fid] != orig:
+                over[fid] = OBSERVED[fid]
+            continue
         items = game_items(f)
         dist = "".join("SML"[d] for d in f["distance"])
         dist = "".join(sorted(dist, key="LMS".index))
