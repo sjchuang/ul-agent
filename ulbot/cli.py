@@ -220,7 +220,15 @@ UPGRADE_RESULT = HOME / "upgrade-result.txt"   # 更新的結果（ok <版本> /
 UPGRADE_LOG = HOME / "upgrade.log"             # 從視窗按「升級」時，更新過程的輸出
 
 
-def cmd_upgrade(force: bool = False, gui_pid: int | None = None) -> int:
+def _bot_mode() -> str | None:
+    """背景機器人在跑的模式（start / record），沒在跑是 None：更新時先停止，裝好後用這個模式重新開始。"""
+    if not _running():
+        return None
+    info = _pidinfo()
+    return "record" if info and info[1] and info[1].name.endswith("-rec") else "start"
+
+
+def cmd_upgrade(force: bool = False, gui_pid: int | None = None, in_app: bool = False) -> int:
     """gui_pid：從視窗按「升級」時帶入。等那個視窗關掉再裝，裝好（或失敗）後重新打開視窗。"""
     if gui_pid:
         for _ in range(50):
@@ -239,17 +247,40 @@ def cmd_upgrade(force: bool = False, gui_pid: int | None = None) -> int:
     if not FROZEN:
         print(f"最新版是 {latest}（目前 {cur}）。這是從原始碼執行：請用 git pull 更新")
         return 1
-    mode = None
-    if _running():
-        info = _pidinfo()
-        mode = "record" if info and info[1] and info[1].name.endswith("-rec") else "start"
+    mode = _bot_mode()
     print(f"更新 ulbot：{cur} → {latest}" if latest != cur else f"重新安裝 ulbot {latest}")
     if mode:
         print("背景執行中的機器人會先停止，裝好後自動重新開始")
     sys.stdout.flush()
     UPGRADE_RESULT.unlink(missing_ok=True)
+    if in_app:
+        return _upgrade_in_app(latest, mode)
     reopen = bool(gui_pid)
     return _upgrade_windows(latest, mode, reopen) if WINDOWS else _upgrade_macos(latest, mode, reopen)
+
+
+def _upgrade_in_app(version: str, mode: str | None) -> int:
+    """和視窗按「升級」相同的流程（ulbot/upgrade.py），不打開視窗：給自動測試用。"""
+    from . import upgrade as updater
+    shown = [-1]
+
+    def progress(done: int, total: int):
+        pct = done * 100 // total if total else 0
+        if pct // 10 != shown[0]:
+            shown[0] = pct // 10
+            print(f"  {pct}%（{done / 1048576:.1f} / {total / 1048576:.1f} MB）", flush=True)
+    try:
+        pkg = updater.fetch(version, progress)
+        if not WINDOWS:
+            staged = updater.stage(pkg, updater.app_path())
+            pkg.unlink(missing_ok=True)
+            pkg = staged
+        updater.finish(version, pkg, os.getpid(), mode, reopen=False)
+    except (RuntimeError, OSError) as e:
+        print(f"更新失敗：{e}")
+        return 1
+    print(f"新版準備好了：這個指令結束後換上，結果寫在 {UPGRADE_RESULT}")
+    return 0
 
 
 def _upgrade_macos(version: str, mode: str | None, reopen: bool = False) -> int:
@@ -1054,6 +1085,7 @@ def main(argv=None):
     up = sub.add_parser("upgrade", help="有新版就下載安裝")
     up.add_argument("--force", action="store_true", help="即使已是最新版也重新安裝")
     up.add_argument("--gui-pid", type=int, help=argparse.SUPPRESS)   # 內部用：從視窗按「升級」
+    up.add_argument("--in-app", action="store_true", help=argparse.SUPPRESS)   # 內部用：走視窗的升級流程（測試）
     sub.add_parser("_selftest")                                # 內部用：打包後檢查資料表都在
     r = sub.add_parser("_run")                                 # 內部用：背景程序的進入點
     r.add_argument("out")
@@ -1066,7 +1098,7 @@ def main(argv=None):
     if a.cmd == "setup-steam":
         return cmd_setup_steam(a.yes)
     if a.cmd == "upgrade":
-        return cmd_upgrade(a.force, a.gui_pid)
+        return cmd_upgrade(a.force, a.gui_pid, a.in_app)
     if a.cmd == "record":
         return cmd_start(a.foreground, "record")
     if a.cmd == "log":

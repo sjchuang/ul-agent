@@ -25,6 +25,7 @@ from pathlib import Path
 from tkinter import messagebox
 
 from . import cli, icons, settings, steam
+from . import upgrade as updater
 from .paths import FROZEN, RUNS, WINDOWS, open_folder, self_cmd
 
 POLL_MS = 1000
@@ -404,6 +405,21 @@ class App:
         self.hint.bind("<Configure>", lambda e: self.sub.config(wraplength=max(200, e.width - 4)))
         self.notice = tk.Label(root, text="", font=self.f_body, bg=BG, anchor="w", justify="left")
         self._notice_job = None
+        # 升級中：目前步驟、進度條、取消
+        self.up_row = tk.Frame(root, bg=BG)
+        top = tk.Frame(self.up_row, bg=BG)
+        top.pack(fill="x")
+        self.up_text = tk.Label(top, text="", font=self.f_small, fg=TEXT, bg=BG, anchor="w")
+        self.up_text.pack(side="left", fill="x", expand=True)
+        self.btn_up_cancel = Button(top, self.cancel_upgrade, "ghost", 24, 24, icon="close", icon_size=12,
+                                    tip="取消升級", tip_font=tf)
+        self.btn_up_cancel.pack(side="right")
+        self.up_bar = tk.Canvas(self.up_row, height=6, bg=BG, highlightthickness=0, bd=0)
+        self.up_bar.pack(fill="x", pady=(4, 0))
+        self.up_bar.bind("<Configure>", lambda e: self._draw_up_bar())
+        self.up_frac = 0.0
+        self.upgrading: str | None = None               # 升級中的目標版本
+        self._up_cancel = threading.Event()
 
         self._fit()
         root.bind_all("<Motion>", _unstick_clicks, add="+")
@@ -472,18 +488,113 @@ class App:
             self._fit()
 
     def upgrade(self, latest: str):
-        msg = f"要升級到 {latest} 嗎？\n\n視窗會先關閉，裝好後自動重新打開（約半分鐘到一分鐘）。"
+        """下載與準備新版都在這個視窗裡做（顯示進度、可以取消），最後才關掉視窗換程式（ulbot/upgrade.py）。"""
+        if self.upgrading:
+            return
+        msg = f"要升級到 {latest} 嗎？\n\n先在這個視窗下載新版（可以取消），好了之後視窗會關閉"
+        msg += "，安裝程式顯示進度，裝好自動重新打開。" if WINDOWS else "幾秒，換好自動重新打開。"
         if cli._running():
-            msg += "\n背景執行中的機器人會先停止，裝好後自動重新開始。"
+            msg += "\n背景執行中的機器人在換版本時會停止，裝好後自動重新開始。"
         if not messagebox.askokcancel("ulbot", msg):
             return
+        self.upgrading = latest
+        self._up_cancel.clear()
+        for b in (self.btn_upgrade, self.btn_update):
+            if b:
+                b.set(enabled=False)
+        self.btn_up_cancel.set(enabled=True)
+        self.btn_up_cancel.pack(side="right")
+        self._up_show(f"下載 {latest}⋯", 0.0)
+        threading.Thread(target=self._upgrade_work, args=(latest,), daemon=True).start()
+
+    def _upgrade_work(self, latest: str):
+        def ui(fn, *a):
+            with contextlib.suppress(RuntimeError, tk.TclError):      # 視窗已經關了
+                self.root.after(0, fn, *a)
+
+        def dl(done: int, total: int):
+            mb = f"{done / 1048576:.1f} / {total / 1048576:.1f} MB" if total else f"{done / 1048576:.1f} MB"
+            frac = done / total if total else 0.0
+            ui(self._up_show, f"下載 {latest}　{int(frac * 100)}%　{mb}", frac)
+
+        try:
+            pkg = updater.fetch(latest, dl, self._up_cancel)
+            if not WINDOWS:
+                def cp(done: int, total: int):           # 每一步的進度條各自從 0 跑到 100%
+                    frac = done / total if total else 0.0
+                    ui(self._up_show, f"準備安裝 {latest}　{int(frac * 100)}%", frac, False)
+                cp(0, 0)
+                try:
+                    pkg_app = updater.stage(pkg, updater.app_path(), cp)
+                finally:
+                    pkg.unlink(missing_ok=True)
+                pkg = pkg_app
+            ui(self._up_finish, latest, pkg)
+        except updater.Cancelled:
+            ui(self._up_end, "已取消升級", MUTED)
+        except updater.Missing:
+            ui(self._upgrade_by_script)
+        except Exception as e:  # noqa: BLE001  任何失敗都留在視窗裡顯示，不要關掉
+            ui(self._up_end, f"升級失敗：{e}", BAD)
+
+    def _up_show(self, text: str, frac: float, cancel: bool = True):
+        if not self.upgrading:
+            return
+        self.up_text.config(text=text)
+        self.up_frac = max(0.0, min(1.0, frac))
+        if not cancel:
+            self.btn_up_cancel.pack_forget()             # 開始複製新版之後不能取消
+        if not self.up_row.winfo_ismapped():
+            self.up_row.pack(fill="x", padx=PAD, pady=(0, 10), before=self.panel)
+        self._draw_up_bar()
+
+    def _draw_up_bar(self):
+        c = self.up_bar
+        c.delete("all")
+        w, h = c.winfo_width(), int(c.cget("height"))
+        if w < 2 * h:
+            return
+        r = h / 2
+        c.create_line(r, r, w - r, r, fill=LINE, width=h, capstyle="round")
+        if self.up_frac > 0:
+            c.create_line(r, r, r + (w - h) * self.up_frac, r, fill=ACCENT, width=h, capstyle="round")
+
+    def cancel_upgrade(self):
+        self._up_cancel.set()
+        self.btn_up_cancel.set(enabled=False)
+
+    def _up_end(self, text: str, color: str):
+        """升級沒有完成（取消或失敗）：收起進度，按鈕恢復，可以再按一次。"""
+        self.upgrading = None
+        self.up_row.pack_forget()
+        for b in (self.btn_upgrade, self.btn_update):
+            if b:
+                b.set(enabled=True)
+        self.show_notice(text, color, 8_000 if color == MUTED else 60_000)
+
+    def _up_finish(self, latest: str, package: Path):
+        """新版準備好了：交給換程式的小程序，關掉視窗（它會等這個程序結束）。"""
+        self._up_show("重新啟動⋯" if not WINDOWS else "安裝中⋯（視窗會關閉，安裝好自動打開）", 1.0, False)
+        try:
+            updater.finish(latest, package, os.getpid(), cli._bot_mode())
+        except OSError as e:
+            self._up_end(f"升級失敗：{e}", BAD)
+            return
+        self.root.after(400, self._quit)               # 讓「重新啟動」顯示一下
+
+    def _quit(self):
+        self.root.destroy()
+
+    def _upgrade_by_script(self):
+        """這個版本找不到對應的安裝檔（打包方式改了）：改用新版的安裝腳本（ulbot upgrade），視窗先關閉。"""
+        self.upgrading = None
         try:
             cli.HOME.mkdir(parents=True, exist_ok=True)
             with open(cli.UPGRADE_LOG, "wb") as f:
                 subprocess.Popen(self_cmd("upgrade", "--gui-pid", str(os.getpid())), stdout=f, stderr=subprocess.STDOUT,
                                  stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONUTF8": "1"}, **cli._detach())
         except OSError as e:
-            self._append(f"\n無法開始升級：{e}\n", "bad")
+            self._up_end(f"無法開始升級：{e}", BAD)
             return
         self.root.destroy()                           # 程式要被換掉：先關掉視窗（機器人由升級程序負責停止與重開）
 
@@ -498,6 +609,8 @@ class App:
             return
         if r.startswith("ok "):
             self.show_notice(f"✓ 已升級到 {r[3:]}", GOOD, 20_000)
+        elif r.startswith("failed:") and r[7:].strip():      # 換程式的小程序寫下的原因
+            self.show_notice(f"升級失敗：{r[7:].strip()[:120]}（已開回原本的版本）", BAD, 120_000)
         else:
             why = ""
             with contextlib.suppress(OSError):
@@ -623,6 +736,10 @@ class App:
         self.btn_copy.flash("check")
 
     def on_close(self):
+        if self.upgrading:
+            if not messagebox.askokcancel("ulbot", "正在升級，關閉視窗會取消升級。\n要關閉嗎？"):
+                return
+            self._up_cancel.set()
         if cli._running():
             ans = messagebox.askyesnocancel("ulbot", "機器人還在背景執行。\n要一併停止嗎？\n\n是：停止後關閉　否：讓它繼續跑，只關閉視窗")
             if ans is None:

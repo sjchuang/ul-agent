@@ -8,6 +8,7 @@
 「自動搜索」勾選會存進設定檔、「自動設定」Steam 啟動選項的按鈕何時出現與按下後的確認、滑鼠停留的說明會出現與收起、有新版時出現升級按鈕、按鈕沒有另外設定游標。
 有給檔名的話把視窗截圖存下來（看 Windows 上畫出來的樣子）。
 """
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -138,17 +139,22 @@ def s_update_found():
 def s_tip():
     res["滑鼠停留會出現說明"] = tip.win is not None
     res["有新版時出現升級按鈕"] = app.btn_upgrade.state_["text"] == "9.9.9" and "9.9.9" in app.btn_upgrade.tip.text
-    if shot:                                        # 截圖只是給人看，失敗不算錯
-        try:
-            from PIL import ImageGrab
-            root.attributes("-topmost", True)
-            root.update()
-            x, y = root.winfo_rootx(), root.winfo_rooty()
-            ImageGrab.grab(bbox=(x - 10, y - 40, x + root.winfo_width() + 10, y + root.winfo_height() + 10)).save(shot)
-            print(f"截圖：{shot}")
-        except Exception as e:  # noqa: BLE001
-            print(f"（沒有截圖：{e}）")
+    grab(shot)
     press(app.btn_runs)
+
+
+def grab(path):
+    if not path:                                    # 截圖只是給人看，失敗不算錯
+        return
+    try:
+        from PIL import ImageGrab
+        root.attributes("-topmost", True)
+        root.update()
+        x, y = root.winfo_rootx(), root.winfo_rooty()
+        ImageGrab.grab(bbox=(x - 10, y - 40, x + root.winfo_width() + 10, y + root.winfo_height() + 10)).save(path)
+        print(f"截圖：{path}")
+    except Exception as e:  # noqa: BLE001
+        print(f"（沒有截圖：{e}）")
 
 
 def s_unstick():
@@ -168,6 +174,71 @@ def s_unstick():
     res["macOS：調整大小區旗標卡住時，滑鼠在視窗中間就清掉，在邊緣不動"] = edge and not w.mouseInResizeArea()
 
 
+# ── 升級：不關視窗，顯示下載進度（下載、準備、換程式都換成假的） ──
+upg = {"mode": "wait", "finish": [], "quit": []}
+
+
+def fake_fetch(version, progress=None, cancel=None):
+    if upg["mode"] == "fail":
+        raise RuntimeError("檢查碼不符（測試）")
+    progress(30 * 1048576, 100 * 1048576)
+    if upg["mode"] == "wait":                       # 停在 30%，等按取消
+        while not cancel.wait(0.05):
+            pass
+        raise A.updater.Cancelled()
+    return Path(tempfile.mkdtemp()) / "pkg.bin"
+
+
+def fake_stage(pkg, app_dir, progress=None):
+    progress(5, 10)
+    return Path(tempfile.mkdtemp()) / "ulbot.app"
+
+
+A.updater.fetch, A.updater.stage = fake_fetch, fake_stage
+A.updater.app_path = lambda: Path(tempfile.mkdtemp()) / "ulbot.app"
+A.updater.finish = lambda v, pkg, pid, mode: upg["finish"].append((v, pkg.name, pid, mode))
+app._quit = lambda: upg["quit"].append(1)          # 不真的關掉視窗
+
+
+def s_up_start():
+    A.App.upgrade(app, "9.9.9")                     # 上面把 app.upgrade 換掉了：呼叫真的
+
+
+def s_up_progress():
+    t = app.up_text.cget("text")
+    res["升級：視窗不關，顯示下載進度、進度條與取消鈕"] = (
+        bool(app.up_row.winfo_ismapped()) and "30%" in t and "30.0 / 100.0 MB" in t
+        and abs(app.up_frac - 0.3) < 1e-6 and len(app.up_bar.find_all()) == 2
+        and bool(app.btn_up_cancel.winfo_ismapped()) and enabled(app.btn_update, app.btn_upgrade) == (False, False)
+        and upg["quit"] == [])
+    grab(shot and shot.replace(".png", "-upgrade.png"))
+    press(app.btn_up_cancel)
+
+
+def s_up_cancelled():
+    res["升級：按取消 → 收起進度、顯示已取消、按鈕恢復"] = (
+        not app.up_row.winfo_ismapped() and "已取消" in app.notice.cget("text") and app.upgrading is None
+        and enabled(app.btn_update, app.btn_upgrade) == (True, True) and upg["finish"] == [])
+    upg["mode"] = "fail"
+    A.App.upgrade(app, "9.9.9")
+
+
+def s_up_failed():
+    n = app.notice.cget("text")
+    res["升級：失敗時視窗留著並顯示原因"] = (
+        "升級失敗" in n and "檢查碼不符" in n and not app.up_row.winfo_ismapped()
+        and enabled(app.btn_update, app.btn_upgrade) == (True, True) and upg["quit"] == [])
+    upg["mode"] = "ok"
+    A.App.upgrade(app, "9.9.9")
+
+
+def s_up_done():
+    pkg = "pkg.bin" if cli.WINDOWS else "ulbot.app"   # Windows 直接交出安裝程式；macOS 交出先複製好的新版
+    res["升級：準備好 → 交給換程式的小程序並關閉視窗"] = (
+        upg["finish"] == [("9.9.9", pkg, os.getpid(), None)] and upg["quit"] == [1]
+        and app.up_frac == 1.0 and not app.btn_up_cancel.winfo_ismapped())
+
+
 def s_end():
     res["按下會收起說明、打開紀錄資料夾"] = tip.win is None and len(opened) == 1
     buttons = (app.btn_main, app.btn_rec, app.btn_update, app.btn_runs, app.btn_copy, app.btn_upgrade)
@@ -181,7 +252,7 @@ def s_end():
 
 t = 0
 for step in (s_noport, s_setup, s_closed_missing, s_closed, s_unknown, s_idle, s_running, s_uptodate, s_update_failed,
-             s_update_found, s_tip, s_unstick, s_end):
+             s_update_found, s_tip, s_unstick, s_up_start, s_up_progress, s_up_cancelled, s_up_failed, s_up_done, s_end):
     t += 1500
     root.after(t, step)
 root.mainloop()

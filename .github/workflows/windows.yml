@@ -96,6 +96,21 @@ jobs:
           if (-not $r.StartsWith('ok ')) { throw "更新失敗：$r" }
           & "$env:LOCALAPPDATA\Programs\ulbot\ulbot-cli.exe" version
 
+      - name: Test the in-window upgrade (download here, then hidden PowerShell runs the installer)
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        shell: pwsh
+        run: |
+          $res = "$env:LOCALAPPDATA\ul-agent\upgrade-result.txt"
+          Remove-Item $res -ErrorAction SilentlyContinue
+          & dist/windows/ulbot/ulbot-cli.exe upgrade --force --in-app
+          if ($LASTEXITCODE) { throw "upgrade --in-app 失敗（exit $LASTEXITCODE）" }
+          for ($i = 0; $i -lt 60 -and -not (Test-Path $res); $i++) { Start-Sleep 5 }
+          if (-not (Test-Path $res)) { throw "5 分鐘內沒有完成更新：$(Get-Content "$env:LOCALAPPDATA\ul-agent\upgrade.log" -Raw -ErrorAction SilentlyContinue)" }
+          $r = (Get-Content $res -Raw).Trim(); Write-Host "結果：$r"
+          if (-not $r.StartsWith('ok ')) { throw "更新失敗：$r" }
+          if (Get-ChildItem "$env:LOCALAPPDATA\ul-agent\upgrade" -Filter *.exe -ErrorAction SilentlyContinue) { throw "安裝程式沒有刪掉" }
+          & "$env:LOCALAPPDATA\Programs\ulbot\ulbot-cli.exe" version
+
       - uses: actions/upload-artifact@v4
         with:
           name: windows-installer
