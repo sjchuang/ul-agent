@@ -601,10 +601,15 @@ class Runner:
         return bool(Q.is_quest_map(im) or P.read_state(im) is not None
                     or P.find_buttons(im, "result_ok", (560, 590, 760, 650)))
 
+    @staticmethod
+    def list_shown(st: dict) -> bool:
+        """畫面上是任務清單：有看得到的列，或清單是空的（顯示「0 / 4」，沒有列可以看）。"""
+        return bool(st.get("listvis") or st.get("count") == 0)
+
     def is_stale(self, st: dict, tries: int = 4, step: float = 1.5) -> bool:
         """遊戲回報有進行中的任務，但畫面一直停在任務清單：任務其實已結束（過關後遊戲偶爾沒清掉 current_quest_id）。"""
         for _ in range(tries):
-            if not st.get("listvis") or self.on_quest_screen():
+            if not self.list_shown(st) or self.on_quest_screen():
                 return False
             time.sleep(step)
             st = self.quest_state() or st
@@ -700,7 +705,7 @@ class Runner:
                 time.sleep(1.5)
                 continue
             stale = st["current"] is not None and st["active"] and (
-                (ended and st.get("listvis") and not self.on_quest_screen()) or self.is_stale(st))
+                (ended and self.list_shown(st) and not self.on_quest_screen()) or self.is_stale(st))
             if stale:
                 self.log(f"遊戲仍回報任務 {st['current']} 進行中，但畫面停在任務清單：視為已結束，改選下一個")
                 self.bot.jr.write("note", what="stale_quest", quest_id=st["current"])

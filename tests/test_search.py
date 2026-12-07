@@ -274,3 +274,25 @@ def test_loop_timer_search_stops_after_one(make):
     assert r.loop() == 0
     assert g.searches() == 1 and g.ap == 11
     assert r.events[-1][1]["reason"] == "1 個還在搜索中；剛才搜索的任務還不能開始，不再搜索"
+
+
+@pytest.mark.parametrize("real_is_stale", [False, True])
+def test_loop_stale_id_after_last_quest(make, real_is_stale):
+    """過關後遊戲沒清掉 current_quest_id，清單又剛好空了（「0 / 4」、沒有列）：
+    不能當成「接續進行中的任務」（會一直等到任務時限），要當作已結束。"""
+    settings.put("search", False)
+    g, r = make(ap=9, rows=[{"quest_id": 341, "quest_find": "2026-12-01T00:00:00Z", "name": "羅瑪爾人的要塞2"}])
+    if real_is_stale:                                 # 一開始就是這個狀態（例如重開機器人）：靠 is_stale 認出來
+        g.rows, g.current = [], 10012
+        r.is_stale = types.MethodType(cli.Runner.is_stale, r)
+    calls = []
+
+    def run(limit):                                   # 過關，但 current 留著舊的 id
+        calls.append(g.current)
+        assert len(calls) < 3, "把已結束的任務當成進行中"
+        return "clear"
+    r.bot.run = run
+    assert r.loop() == (0 if real_is_stale else 1)
+    assert calls == ([] if real_is_stale else [341])
+    assert ("note", {"what": "stale_quest", "quest_id": 10012 if real_is_stale else 341}) in r.events
+    assert r.events[-1][1]["reason"] == "任務清單是空的；自動搜索已關閉"
