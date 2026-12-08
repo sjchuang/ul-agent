@@ -26,6 +26,8 @@ WEAPONS: dict[int, dict] = {}
 TRAPS: list[dict] = []
 # 設置陷阱那一方的隊伍角色卡（找技能 id / pow 用）：{"me": [...], "foe": [...]}
 TEAMS: dict[str, list[int]] = {}
+# 現在的回合數（bot 從遊戲讀到）。沙盒的對戰預設從第 1 回合開始；看回合數的技能（時間追獵：對手攻擊 −回合數）要用真的回合
+TURN: int = 1
 _BOMB_EFFECT = {1: ("revive_chase", 396), 2: ("revive_panic", 397), 3: ("revive_seal", 398)}
 
 
@@ -250,7 +252,7 @@ def simulate_phase(my_id: int, foe_id: int, dist: int, i_attack: bool,
     my_move_plays = [(i, u) for i, (_, u) in zip(ids[n_p + n_r:], my_move_plays)]
     my_rest = ids[n_p:n_p + n_r]
     foe_plays = [(i, u) for i, (_, u) in zip(_distinct([c for c, _ in foe_plays], used), foe_plays)]
-    res = {"my_dhp": 0.0, "foe_dhp": 0.0, "bp": None, "feats": set(), "kill": 0.0, "dead": 0.0, "n": 0,
+    res = {"my_dhp": 0.0, "foe_dhp": 0.0, "bp": None, "bp_shown": None, "feats": set(), "kill": 0.0, "dead": 0.0, "n": 0,
            "foe_sealed": 0.0}
     off, total = strata if strata is not None else (0, samples)
     for s in range(samples):
@@ -266,6 +268,8 @@ def simulate_phase(my_id: int, foe_id: int, dist: int, i_attack: bool,
         a, b = d.alpha, d.beta
         a.distance = b.distance = dist
         d.start_turn_phase()
+        if TURN > 1:
+            d.turn = TURN
         _deal(d, a, [cid for cid, _ in my_plays] + list(my_rest) + [cid for cid, _ in my_move_plays])
         _deal(d, b, [cid for cid, _ in foe_plays])
         if my_move_plays:                                  # 移動技能會改狀態：狀態要在移動階段之前帶入
@@ -303,6 +307,9 @@ def simulate_phase(my_id: int, foe_id: int, dist: int, i_attack: bool,
         if dp:
             dfn.deffence_card_add_action([c for c, _ in dp], [u for _, u in dp])
         dfn.deffence_done_action()
+        # 遊戲畫面上的攻防合計是這個時候的值：防守方改對手攻擊的技能（時間追獵、因果之輪…）
+        # 要到 determine_battle_point 才生效，畫面上看不到（2026-12-08，86 次防守技能全部對得上）
+        shown = (atk.tmp_power, dfn.tmp_power)
         d.determine_battle_point_phase()
         bp = (d.bp[d.initi[0]], d.bp[d.initi[1]])
         if a.current_live_q() and b.current_live_q():
@@ -310,6 +317,7 @@ def simulate_phase(my_id: int, foe_id: int, dist: int, i_attack: bool,
         if a.current_live_q() and b.current_live_q():
             d.damage_phase()
         res["bp"] = bp
+        res["bp_shown"] = shown
         res["feats"] |= {(x["side"], x["feat_id"]) for x in d.log[n0:] if x.get("event") == "use_feat"}
         res["my_dhp"] += a.hit_points[0] - hp0[0]
         res["foe_dhp"] += b.hit_points[0] - hp0[1]

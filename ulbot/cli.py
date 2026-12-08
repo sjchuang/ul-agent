@@ -34,13 +34,14 @@ import subprocess
 import sys
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import settings
 from .paths import FROZEN, HOME, ROOT, RUNS, WINDOWS, self_cmd
 
 PIDFILE = RUNS / "ulbot.pid"
+SHOT_KEEP_DAYS = 7       # 紀錄資料夾的截圖保留幾天（log.txt、game.jsonl 一直留著）
 STOPFILE = RUNS / "ulbot.stop"     # Windows 沒有 SIGTERM：ulbot stop 寫這個檔，背景程序看到就自己結束
 QUEST_LIMIT = 2400          # 單一任務最多幾秒，超過就整個停下（避免卡住時一直耗下去）
 RECONNECT_S = 600           # 和遊戲的連線斷了：最多等這麼久讓遊戲回到任務畫面
@@ -730,7 +731,7 @@ class Runner:
                 self.log(f"接續進行中的任務（quest {st['current']}）")
                 self.bot.jr.write("quest", event="resume", quest_id=st["current"], ap=st["ap"])
             r = self.bot.run(QUEST_LIMIT)
-            ended = r in ("clear", "ended", "stale")
+            ended = r in ("clear", "ended", "stale", "failed")
             if r == "clear":
                 self.done += 1
             elif r == "timeout":
@@ -947,6 +948,7 @@ def _run(out: Path, mode: str = "start") -> int:
             rec = Recorder(out)
             rec.jr.write("session", event="start", mode="record", version=vinfo)
             rec.log("ulbot record：只記錄、不操作遊戲")
+            _prune_note(rec.log)
             rec.loop()
             return 0
         except KeyboardInterrupt:
@@ -967,6 +969,7 @@ def _run(out: Path, mode: str = "start") -> int:
         runner.bot.jr.write("session", event="start", mode="start", deck=qs.get("deck"), party=qs.get("party"),
                             ap=qs.get("ap"), version=vinfo)
         runner.log(version_str(vinfo))
+        _prune_note(runner.log)
         runner.run()
         return 0
     except KeyboardInterrupt:
@@ -980,6 +983,38 @@ def _run(out: Path, mode: str = "start") -> int:
                 pass
             runner.bot.g.close()
         _drop_pid()
+
+
+def prune_shots(runs: Path = RUNS, days: int = SHOT_KEEP_DAYS, now: datetime | None = None) -> tuple[int, int]:
+    """刪掉 days 天前那幾次執行的截圖（看資料夾名稱的開始時間），文字紀錄留著。回傳 (張數, 位元組)。"""
+    cutoff = (now or datetime.now()) - timedelta(days=days)
+    n = size = 0
+    for d in runs.glob("2*"):
+        try:
+            started = datetime.strptime(d.name[:15], "%Y%m%d-%H%M%S")
+        except ValueError:
+            continue
+        if started >= cutoff or not d.is_dir():
+            continue
+        for f in d.iterdir():
+            if f.suffix.lower() in (".png", ".jpg") and f.is_file():
+                try:
+                    sz = f.stat().st_size
+                    f.unlink()
+                except OSError:
+                    continue
+                n, size = n + 1, size + sz
+    return n, size
+
+
+def _prune_note(log):
+    try:
+        n, size = prune_shots()
+    except Exception as e:  # noqa: BLE001  清不掉不影響執行
+        log(f"清理舊截圖失敗：{e}")
+        return
+    if n:
+        log(f"已清掉 {SHOT_KEEP_DAYS} 天前的截圖 {n} 張（{size / 1e6:.0f} MB），文字紀錄保留")
 
 
 def _drop_pid():

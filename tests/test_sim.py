@@ -90,3 +90,37 @@ def test_synthetic_cards_survive_table_reload():
     db.use_revive(True)
     assert db.get("ActionCards", ci[0]) is None
     assert foe_atk(498, 1052, 1, [card(("SWD", 4), ("ARW", 4))]) == 12
+
+
+def _defend(my_id, foe_id, dist, mine, foes, turn=1):
+    """防守：回傳沙盒的 (畫面當下的對手攻擊, 結算後的對手攻擊)。mine = [(牌, 是否翻面)]。"""
+    fp = [sim.face_card(card(c["up"], c.get("down")) | {k: c[k] for k in ("event", "event_id") if k in c}, f)
+          for c, f in mine]
+    foe = [sim.card_id(card(c["up"], c.get("down"))) for c in foes]
+    assert all(fp) and all(foe)
+    old, sim.TURN = sim.TURN, turn
+    try:
+        r = sim.simulate_phase(my_id, foe_id, dist, False, fp, foe, samples=1)
+    finally:
+        sim.TURN = old
+    return r["bp_shown"][0], r["bp"][0]
+
+
+# 時間追獵（386 防守）：實戰紀錄。畫面上的對手攻擊是技能生效前的值，結算時才減去回合數。
+TIME_HUNT_T1 = (386, 1058, 1, [({"up": ("SPC", 1), "down": ("ARW", 2)}, False), ({"up": ("MOVE", 1), "down": ("DEF", 1)}, True)],
+                [{"up": ("SWD", 3), "down": ("DEF", 3)}, {"up": ("SWD", 1), "down": ("ARW", 1)},
+                 {"up": ("SWD", 2), "down": ("DEF", 2)}, {"up": ("SWD", 1), "down": ("ARW", 1)}])     # 20261208-045351，畫面 10
+
+
+def test_time_hunt_shown_before_it_applies():
+    """核對要比「畫面當下」的值（2026-12-08：19 次時間追獵全部「差 1」的誤報）。"""
+    assert _defend(*TIME_HUNT_T1) == (10, 9)
+
+
+def test_time_hunt_uses_the_real_turn():
+    """沙盒的對戰從第 1 回合開始：要帶真的回合數，否則第 2 回合以後少算（20261208-091702 第 2 回合，畫面 8）。"""
+    t2 = (386, 1020, 1, [({"up": ("DEF", 3), "down": ("MOVE", 1)}, False),
+                         ({"up": ("SPC", 2), "event": "SPC+", "event_id": 28}, False)], [{"up": ("SWD", 4), "down": ("SPC", 1)}])
+    assert _defend(*t2, turn=2) == (8, 6)
+    assert _defend(*t2, turn=1) == (8, 7)
+    assert _defend(*TIME_HUNT_T1, turn=3) == (10, 7)

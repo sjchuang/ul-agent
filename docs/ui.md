@@ -112,6 +112,14 @@
   （沒有劍 1 的 7 次裡 6 次發動；有劍 1 的 4 次全發動）。條件改成 S1+，寫在 `revive_conditions.OBSERVED`
   （實戰證明和遊戲資料不同的條件，優先於資料；改完要重跑 revive_conditions）。tests/test_sim.py 用 9 筆紀錄核對，
   只剩 20261204-161242（劍 2、5、2，畫面 13）沒發動，原因不明。
+- 2026-12-08：防守核對 23 筆「對手攻擊 畫面 > 沙盒」全部是我方用了改對手攻擊的防守技能（386 時間追獵 19/19 差 1、
+  63 因果之輪 9/10），沒用技能時 0/129。這類技能在 determine_battle_point 才生效，畫面上的對手攻擊是生效前的值。
+  sim 另外回傳 `bp_shown`（deffence_done 之後、determine_battle_point 之前的 tmp_power），核對對手攻擊改比這個值
+  （log 會加「我方技能結算時改成 Y」，game.jsonl check 多一欄 shown）。歷史紀錄重跑：用了技能的 86 次防守全部對得上，
+  沒用技能的 572 次 bp_shown 和 bp 完全一樣（核對結果不變）。我方那一側照舊比結算後的值（實戰全部對得上）。
+- 同時發現沙盒的對戰一律從第 1 回合開始：時間追獵（對手攻擊 −回合數，引擎讀 duel.turn）第 2 回合以後少算
+  （實戰 5 次第 2 回合使用都只扣 1）。`sim.TURN` 由 bot.set_states 從遊戲帶入，start_turn_phase 後設定 d.turn。
+  其他看回合數的技能和被動也一起變準。測試：tests/test_sim.py 的 time_hunt 兩個、tests/test_reconnect.py 的 check 測試。
 
 ## 地圖選路改用遊戲資料（ulbot/ui/questdata.py）— 2026-11-29
 - Quests.json：quest_land_id_<列>_<欄>（0 = 沒有節點）、next_<列>_<欄> = 下一列相連的欄位（位元 4 / 2 / 1 = 第 0 / 1 / 2 欄）。
@@ -157,6 +165,7 @@
 - `ulbot record [-f]`：只記錄不操作，使用者自己玩時記下每次畫面變化的完整狀態。
 - `ulbot log [資料夾] [--list] [--events 種類,...]`：分析紀錄。
 - 每次執行寫 `runs/<時間>/log.txt`（給人看）與 `game.jsonl`（結構化事件：session、quest、map、state、decision、action、check、note）。
+  截圖存成 JPEG（`Bot.save`，品質 85）；每次 start / record 開始時刪掉 7 天前那幾次執行的截圖（`prune_shots`，見「紀錄資料夾的大小」）。
 - 收回移動牌改點牌的上緣（y=350）並確認桌上牌數減少；原本點中間會按到旋轉鈕，造成牌一直翻面。
 - 路線偏好（2026-11-29，使用者指定）：EXP > 藍寶箱 > 紅寶箱 > 綠寶箱 > 寶石，依序比較；同樣獎勵時少打一場優先，
   High & Low 小遊戲格避開。獎勵種類由 QuestLands.treasure_no 的萬位判斷（見 `questdata.py` 開頭）。
@@ -264,7 +273,7 @@
 
 - 「錯誤」視窗（`Bot.server_error`）：用標題「錯誤」的樣板（`templates/error_title.png`，兩種訊息標題相同）辨識，
   對戰 / 地圖迴圈（`Bot.run`）和任務清單迴圈（`Runner.loop`）每次截圖都先看。看到就記 `!! 遊戲和伺服器斷線`（game.jsonl `note: server_error`，
-  存一張 `*_server_error.png`）並等它消失；超過 15 秒（`ERROR_UNLOCK_S`）就解除輸入鎖定讓使用者按重新連線，消失後鎖回來。等的時候不算 STALE。
+  存一張 `*_server_error.jpg`）並等它消失；超過 15 秒（`ERROR_UNLOCK_S`）就解除輸入鎖定讓使用者按重新連線，消失後鎖回來。等的時候不算 STALE。
   樣板在 6300 張歷史截圖裡：斷線的 3 張 1.0，其他最高 0.71（門檻 0.85）。
 - 連線中斷（`cli.Runner.run` / `reconnect`）：`cdp.LOST`（WebSocketException、ConnectionError、TimeoutError、URLError）往上丟到 `Runner.run`，
   每 3 秒試著重連（`Game.connect` / `GameState.connect`），等遊戲回到任務畫面（`quest_state()` 讀得到）才接上、重新鎖定，再跑 `loop`
@@ -272,3 +281,22 @@
   `Bot.run` 和 `Bot.read` 裡原本吞掉所有例外的地方會把 LOST 往上丟。完成的任務數跨重連累計（`Runner.done`）。
 - 測試：`tests/test_reconnect.py`（假的遊戲：視窗短暫出現不解鎖、超過 15 秒解鎖再鎖回、等待中遊戲重新整理丟 LOST、重連等到任務畫面、遊戲關閉 / 逾時放棄、loop 中斷後接著跑）。
   實機只驗證了連線關閉時丟出 LOST、`connect()` 能重新接上（沒有真的讓遊戲斷線）。
+
+## 紀錄資料夾的大小（2026-12-08）
+
+- 原本沒有清理：12/01–12/08 共 113 次執行 5.9 GB，幾乎都是截圖（PNG 每張約 0.73–0.86 MB，文字紀錄全部只有 24 MB），每天約 1 GB；
+  其中 `nonbattle` 佔 57%，對戰階段（move / attack / defense / change）約 40%。
+- 截圖改存 JPEG 品質 85：每張約 0.11 MB（PNG 的 1/6）。程式從畫面讀的只有對戰階段、OK 鈕、距離、是不是任務地圖、結算 OK 鈕，
+  在 1544 張歷史截圖上 JPEG 和 PNG 讀出來完全一樣；手牌數字的像素辨識在 JPEG 上會錯（例如 SPC1 讀成 SPC0），
+  但執行時牌和數字都讀遊戲資料（`G.overlay` 蓋掉），而且記在 game.jsonl，不需要從截圖重讀。
+  無損 WebP 只小 44%、每張要編碼 0.24 秒（在對戰迴圈裡），所以不用。
+- `cli.prune_shots`：每次 `_run` 開始（start 和 record）刪掉資料夾名稱的開始時間在 7 天（`SHOT_KEEP_DAYS`）前的 `*.png` / `*.jpg`，
+  log.txt、game.jsonl、stdout.txt 一直留著；刪了就在 log 記一行。測試：`tests/test_core_stubs.py::test_prune_shots_keeps_text_and_recent`。
+
+## QUEST FAILED 視窗（2026-12-08）
+
+- 全滅時任務清單上會跳「QUEST FAILED ! 任務失敗了・・・！」視窗，不按 OK 會擋住之後的點擊。
+  12/08 10:53 那次：`Bot.run` 以「沒有看到 QUEST CLEAR」結束，接著自動搜索點地圖名稱沒反應，整次執行就停了。
+- 新增樣板 `templates/quest_failed.png`（標題字），和 QUEST CLEAR 一樣在 (200, 290, 560, 380) 找，OK 鈕沿用 `treasure_ok`。
+  在 8757 張歷史截圖上：那一張 1.0，其他最高 0.23（門檻 0.8）。看到就按 OK，記 `quest end result=failed`，`Runner.loop` 當作任務已結束。
+- 測試：`tests/test_reconnect.py::test_quest_failed_popup_is_dismissed`。

@@ -304,3 +304,26 @@ def test_unit_get_feat_ids_nos_override():
     assert ev.get_feat_nos() == [276, 395, 277]
     ev.override_feats = {}
     assert ev.get_feat_ids() == inv and ev.get_feat_nos() == [276, 278, 277]
+
+
+def test_prune_shots_keeps_text_and_recent(tmp_path):
+    """ulbot start / record 開始時：7 天前那幾次執行的截圖刪掉，文字紀錄和最近的截圖留著。"""
+    from datetime import datetime
+    from ulbot import cli
+    now = datetime(2026, 12, 8, 12, 0, 0)
+    runs = {"20261130-100000": True, "20261201-115959-rec": True, "20261201-120001": False, "20261208-090000": False}
+    for name in runs:
+        d = tmp_path / name
+        d.mkdir()
+        for f in ("log.txt", "game.jsonl", "stdout.txt", "0001_move.png", "0002_nonbattle.jpg"):
+            (d / f).write_bytes(b"x" * 10)
+    (tmp_path / "ulbot.pid").write_text("1")
+    (tmp_path / "notes").mkdir()
+    (tmp_path / "notes" / "a.png").write_bytes(b"x")
+    assert cli.prune_shots(tmp_path, 7, now) == (4, 40)
+    for name, old in runs.items():
+        d = tmp_path / name
+        assert (d / "log.txt").exists() and (d / "game.jsonl").exists() and (d / "stdout.txt").exists()
+        assert (d / "0001_move.png").exists() is not old and (d / "0002_nonbattle.jpg").exists() is not old
+    assert (tmp_path / "notes" / "a.png").exists()
+    assert cli.prune_shots(tmp_path, 7, now) == (0, 0)

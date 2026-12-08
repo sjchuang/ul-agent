@@ -297,7 +297,7 @@ def choose_battle(state: dict, me: dict, phase: str, last_phase: bool, foe_pts: 
                 r = sim.simulate_phase(ctx["my_id"], ctx["foe_id"], d, phase == "attack", fp,
                                        (ctx.get("foe_plays") or []) if phase == "defense" else [],
                                        ctx.get("my_hp"), ctx.get("foe_hp"), rest, samples=ctx.get("samples", EXACT_SAMPLES))
-                best["exact"] = {"bp": r["bp"], "foe_dhp": round(r["foe_dhp"], 2),
+                best["exact"] = {"bp": r["bp"], "shown": r["bp_shown"], "foe_dhp": round(r["foe_dhp"], 2),
                                  "my_dhp": round(r["my_dhp"], 2), "kill": round(r["kill"], 2)}
         except Exception as e:  # noqa: BLE001
             ctx.setdefault("errors", []).append(f"{type(e).__name__}: {e}")
@@ -342,7 +342,7 @@ def _exact_choice(groups: dict, cards, phase: str, d: int, ctx: dict, top: int =
         score = val + (side * (1.0 - r["kill"]) if ctx.get("foe_last") else side)
         if out is None or score > out["score"]:
             out = {"plays": [(c, o[0]) for c, o in zip(cards, combo) if o], "score": score, "feats": names,
-                   "pts": total, "exact": {"bp": r["bp"], "foe_dhp": round(r["foe_dhp"], 2),
+                   "pts": total, "exact": {"bp": r["bp"], "shown": r["bp_shown"], "foe_dhp": round(r["foe_dhp"], 2),
                                            "my_dhp": round(r["my_dhp"], 2), "kill": round(r["kill"], 2)}}
     return out
 

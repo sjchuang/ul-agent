@@ -3,6 +3,8 @@
 實例：2026-12-05 23:09，遊戲先顯示「サーバーから切断されました。再接続中です。」，20 秒後變成
 「錯誤 無法跟服務器通信, 請重新連線」；機器人認不得、輸入又鎖著，最後遊戲重新整理，機器人連線中斷而結束。
 """
+import types
+
 import cv2
 import numpy as np
 import pytest
@@ -85,7 +87,7 @@ def test_short_dialog_keeps_lock(tmp_path, clock):
     assert b.g.calls == [] and b.g.locked
     assert ("note", {"what": "server_error"}) in b.jr.rows
     assert any("斷線" in s for s in b.logs) and any("已消失" in s for s in b.logs)
-    assert list(tmp_path.glob("*_server_error.png"))
+    assert list(tmp_path.glob("*_server_error.jpg"))
 
 
 def test_long_dialog_unlocks_then_relocks(tmp_path, clock):
@@ -189,3 +191,42 @@ def test_run_stops_when_reconnect_fails(tmp_path, clock, monkeypatch):
         raise ConnectionResetError()
     r.loop = loop
     assert r.run() == 1
+
+
+def _paste(im, name, x, y):
+    t = cv2.imread(str(P.TPL_DIR / f"{name}.png"))
+    im[y:y + t.shape[0], x:x + t.shape[1]] = t
+    return im
+
+
+def test_quest_failed_popup_is_dismissed(tmp_path, clock):
+    """全滅：「QUEST FAILED !」視窗要按 OK 才會消失，不按會擋住之後的搜索和選任務（2026-12-08 10:53）。"""
+    failed = _paste(_paste(np.zeros((680, 760, 3), np.uint8), "quest_failed", 290, 299), "treasure_ok", 300, 358)
+    ok_at = P.find_buttons(failed, "treasure_ok", (150, 330, 610, 520), thr=0.75)
+    assert ok_at and not P.find_buttons(failed, "quest_clear", (200, 290, 560, 380), thr=0.8)
+    b = make_bot(tmp_path, [failed, np.zeros((680, 760, 3), np.uint8)] * 3)
+    clicks = []
+    b.g.click = lambda x, y, *a, **k: clicks.append((x, y))
+    b.save = lambda *a: None
+    assert b.run(60) == "failed"
+    assert clicks == [ok_at[0]]
+    assert ("quest", {"event": "end", "result": "failed"}) in b.jr.rows
+    assert "QUEST FAILED → 結束" in b.logs
+
+
+def test_quest_failed_template_is_not_quest_clear():
+    clear = _paste(np.zeros((680, 760, 3), np.uint8), "quest_clear", 260, 300)
+    assert not P.find_buttons(clear, "quest_failed", (200, 290, 560, 380), thr=0.8)
+
+
+@pytest.mark.parametrize("screen_foe, ok", [(10, True), (9, False)])
+def test_check_compares_foe_attack_shown_on_screen(tmp_path, clock, screen_foe, ok):
+    """防守技能改對手攻擊（時間追獵：結算時 −回合數）：畫面當下的值對得上就不算不一致。"""
+    b = make_bot(tmp_path, [])
+    b.gs = types.SimpleNamespace(read=lambda: {"pts": {"me": 8, "foe": screen_foe}})
+    b.check_sim({"exact": {"bp": (9, 8), "shown": (10, 8)}, "feats": ["時間追獵"], "plays": []}, "defense")
+    line = b.logs[-1]
+    assert ("!! 不一致" not in line) is ok
+    assert "沙盒 10（我方技能結算時改成 9）" in line
+    kind, row = b.jr.rows[-1]
+    assert kind == "check" and row["ok"] is ok and row["sim"] == [9, 8] and row["shown"] == [10, 8]

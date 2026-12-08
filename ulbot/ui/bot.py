@@ -29,6 +29,7 @@ NEUTRAL = (700, 330)
 MAP_STABLE_S = 2.4      # 任務地圖要連續出現這麼久才選路（剛切過來時還點不到）
 STALE_S = 90            # 任務中這麼久沒看到對戰 / 地圖 / 結算：任務其實已結束（戰鬥結束動畫約 35–45 秒）
 ERROR_BOX = (230, 260, 530, 360)     # 遊戲的「錯誤」視窗標題（和伺服器斷線：「再接続中です」→「請重新連線」）
+SHOT_QUALITY = 85       # 紀錄資料夾截圖的 JPEG 品質
 ERROR_UNLOCK_S = 15     # 「錯誤」視窗這麼久沒消失就解除輸入鎖定，讓使用者自己按重新連線
 
 
@@ -90,6 +91,7 @@ class Bot:
         sim.WEAPONS = {c["id"]: G.weapon_bonus(c.get("weapon")) for c in (gs["me"] + gs["foe"]) if c} if gs else {}
         sim.TRAPS = list(gs.get("traps") or []) if gs else []
         sim.TEAMS = {"me": [c["id"] for c in gs["me"] if c], "foe": [c["id"] for c in gs["foe"] if c]} if gs else {}
+        sim.TURN = max(1, int(st.get("turn") or 1))
         if sim.TRAPS != getattr(self, "_last_traps", None):
             self.log(f"  陷阱：{sim.TRAPS}")
         self._last_traps = list(sim.TRAPS)
@@ -97,13 +99,19 @@ class Bot:
             self.log(f"  狀態：{ {c['id']: c['state'] for c in gs['me'] + gs['foe'] if c and c['state']} }")
         self._last_states = dict(sim.STATES)
 
+    def save(self, tag: str, im):
+        """存一張截圖到這次的紀錄資料夾（給人看、事後查問題）。
+        用 JPEG：檔案約 PNG 的 1/6。程式從截圖讀的只有對戰階段、OK 鈕、距離、是不是任務地圖，
+        這些在 1544 張歷史截圖上 JPEG 和 PNG 讀出來完全一樣（牌和數字讀遊戲資料，已記在 game.jsonl）。"""
+        self.k += 1
+        cv2.imwrite(str(self.out / f"{self.k:04d}_{tag}.jpg"), im, [cv2.IMWRITE_JPEG_QUALITY, SHOT_QUALITY])
+
     def shot(self, tag=None):
         self.g.move(*NEUTRAL)
         time.sleep(0.2)
         im = self.g.screenshot()
         if tag:
-            self.k += 1
-            cv2.imwrite(str(self.out / f"{self.k:04d}_{tag}.png"), im)
+            self.save(tag, im)
         return im
 
     def me(self, st, im=None) -> dict:
@@ -591,9 +599,12 @@ class Bot:
 
     def check_sim(self, r, phase):
         """出完牌後，把畫面上的攻防合計和沙盒算的比對（驗證引擎 + 狀態 + 武器是否帶對）。"""
-        bp = (r.get("exact") or {}).get("bp")
+        ex = r.get("exact") or {}
+        bp = ex.get("bp")
         if not bp or self.gs is None:
             return
+        # 對手攻擊比對「畫面當下」的值：我方防守技能改對手攻擊（時間追獵、因果之輪…）要結算時才生效
+        foe_shown = (ex.get("shown") or bp)[0]
         mine = bp[0] if phase == "attack" else bp[1]
         pts = None
         for _ in range(3):                       # 畫面上的合計在牌落定後才更新：不一樣就稍等再讀
@@ -608,13 +619,15 @@ class Bot:
             time.sleep(0.25)
         msg = f"  核對：我方 {phase} 畫面 {pts['me']} / 沙盒 {mine}"
         if phase == "defense" and pts.get("foe") is not None:
-            msg += f"；對手攻擊 畫面 {pts['foe']} / 沙盒 {bp[0]}"
-            ok = pts["me"] == mine and pts["foe"] == bp[0]
+            msg += f"；對手攻擊 畫面 {pts['foe']} / 沙盒 {foe_shown}"
+            if foe_shown != bp[0]:
+                msg += f"（我方技能結算時改成 {bp[0]}）"
+            ok = pts["me"] == mine and pts["foe"] == foe_shown
         else:
             ok = pts["me"] == mine
         self.log(msg + ("" if ok else "  !! 不一致"))
-        self.jr.write("check", phase=phase, screen=pts, sim=list(bp), ok=ok, feats=r.get("feats"),
-                      plays=r.get("plays"))
+        self.jr.write("check", phase=phase, screen=pts, sim=list(bp), shown=list(ex["shown"]) if ex.get("shown") else None,
+                      ok=ok, feats=r.get("feats"), plays=r.get("plays"))
 
     def team_hp_ratio(self, qi: dict) -> float | None:
         """任務中隊伍剩餘 HP 比例（Quest 場景的 chara1_hp..chara3_hp ÷ 角色卡最大 HP）。"""
@@ -665,8 +678,7 @@ class Bot:
         if any(r == 0 for r, _ in nodes):
             Q.save_avatar_template(im)                 # 還沒出發：小人在 START，存下這個牌組隊長的造型
         p = Q.plan(im, self.prefer_rewards, self.pos)
-        self.k += 1
-        cv2.imwrite(str(self.out / f"{self.k:04d}_map.png"), im)
+        self.save("map", im)
         desc = {k: v["kind"][0] + ("+" if v["reward"] else "") for k, v in sorted(nodes.items())}
         self.log(f"map: avatar={p['avatar']} nodes={desc} path={p['path']} next={p['next']}")
         if p["next"]:
@@ -709,8 +721,7 @@ class Bot:
         if not P.find_buttons(im, "error_title", ERROR_BOX, thr=0.85):
             return False
         t0, relock = time.time(), False
-        self.k += 1
-        cv2.imwrite(str(self.out / f"{self.k:04d}_server_error.png"), im)
+        self.save("server_error", im)
         self.log("!! 遊戲和伺服器斷線（畫面出現「錯誤」視窗）：等遊戲自己重新連線")
         self.jr.write("note", what="server_error")
         while until is None or time.time() < until:
@@ -774,8 +785,7 @@ class Bot:
                         self.jr.write("quest", event="end", result="ended")
                         return "ended"
                 if idle % 10 == 1:
-                    self.k += 1
-                    cv2.imwrite(str(self.out / f"{self.k:04d}_nonbattle.png"), im)
+                    self.save("nonbattle", im)
                 done = None
                 oks = P.find_buttons(im, "result_ok", (560, 590, 760, 650))
                 if oks:
@@ -784,10 +794,12 @@ class Bot:
                     self.g.click(*oks[0])
                     self.log(f"result screen → OK {oks[0]}")
                     self._wait_gone("result_ok", (560, 590, 760, 650), 2.0)
-                # 只按「確定認得」的彈窗：有「獲得寶箱」標題或 QUEST CLEAR 字樣才按 OK。
+                # 只按「確定認得」的彈窗：有「獲得寶箱」標題、QUEST CLEAR 或 QUEST FAILED 字樣才按 OK。
                 # （其他確認視窗一律不碰；搜索任務由 cli.Runner.try_search 處理。）
+                # QUEST FAILED（全滅）的視窗留在任務清單上會擋住之後的點擊（搜索、選任務），一定要按掉。
                 pops = []
-                if P.find_buttons(im, "treasure_title", (300, 150, 460, 230), thr=0.8) or \
+                failed = P.find_buttons(im, "quest_failed", (200, 290, 560, 380), thr=0.8)
+                if failed or P.find_buttons(im, "treasure_title", (300, 150, 460, 230), thr=0.8) or \
                         P.find_buttons(im, "quest_clear", (200, 290, 560, 380), thr=0.8):
                     pops = P.find_buttons(im, "treasure_ok", (150, 330, 610, 520), thr=0.75)
                 if pops:
@@ -796,6 +808,10 @@ class Bot:
                     self.g.click(*pops[0])
                     self.log(f"popup → OK {pops[0]}")
                     self._wait_gone("treasure_ok", (150, 330, 610, 520), 1.5, thr=0.75)
+                    if failed:
+                        self.log("QUEST FAILED → 結束")
+                        self.jr.write("quest", event="end", result="failed")
+                        return "failed"
                     if P.find_buttons(im, "quest_clear", (200, 290, 560, 380), thr=0.8):
                         self.log("QUEST CLEAR → 結束")
                         self.jr.write("quest", event="end", result="clear")
