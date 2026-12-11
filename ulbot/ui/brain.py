@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import csv
 import itertools
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -90,6 +91,23 @@ def feat_bonus(f: dict, n_cards: int) -> float:
     if any(k in d for k in ("直接傷害", "封印", "回復", "狀態")):
         v += 3
     return v
+
+
+_AILMENT = re.compile(r"中毒|猛毒|毒｣|麻痺|暈眩|封印|自壞|恐怖|咒縛|詛咒|斷絕|能力降低|能力低下|ATK-|DEF-|MOV-|異常(?!數|總數)|負面")
+
+
+def inflicts_ailment(ch: dict | None, on_self: bool = False) -> bool:
+    """這個角色的技能會不會給人負面狀態（看技能說明）。on_self：只看會加在自己身上的。
+    寧可多判：誤判成「會」只是多留一張聖水；辨識不到角色也當作會。"""
+    if ch is None:
+        return True
+    for f in ch.get("feats") or []:
+        for clause in re.split(r"[。･\s]+", f.get("desc") or ""):
+            if "解除" in clause or not _AILMENT.search(clause):
+                continue
+            if not on_self or "自身" in clause or "自己" in clause:
+                return True
+    return False
 
 
 UTIL = ("DRAW", "HEAL", "CURE", "BREAK")

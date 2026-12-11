@@ -225,6 +225,18 @@ def stay_heal(st: dict, dir_: str) -> float:
     return 0.35 + 0.9 * (1.0 - hp / mx)
 
 
+CHANGE_MARGIN = 1.0    # 換角要比移動 / 停留好這麼多才換（估值有誤差，避免來回換）
+
+
+def change_margin(st: dict, move_dir: str | None) -> float:
+    """換角的門檻。滿血時停留回不了血：不打算移動的話，停留本身沒有好處，
+    直接比換上的角色在這個距離是不是比較好（換角分數裡已經扣了 0.3）。"""
+    hp, mx = st.get("my_hp"), st.get("my_max")
+    if move_dir == "stay" and hp and mx and hp >= mx:
+        return 0.0
+    return CHANGE_MARGIN
+
+
 def plan_move(st: dict, me: dict, foe: dict | None, reserves: list[dict], exact: bool = True,
               foe_n: int = 0, last_atk: str | None = None) -> dict:
     """reserves：[{slot, hp, chara(dict 或 None)}]（活著的後備）。回傳決策與各選項分數。
@@ -288,7 +300,7 @@ def plan_move(st: dict, me: dict, foe: dict | None, reserves: list[dict], exact:
                         "target": likely_distance(d, "stay", 0, foe_n, last_atk), "feats": cv["feats"], "detail": cv})
     best_change = max(changes, key=lambda o: o["score"]) if changes else None
     choice = best_move
-    if best_change and (best_move is None or best_change["score"] > best_move["score"] + 1.0):
+    if best_change and (best_move is None or best_change["score"] > best_move["score"] + change_margin(st, best_move["dir"])):
         choice = best_change
     return {"choice": choice, "moves": options, "changes": changes, "dist": d,
             "stay_probs": dist_probs(d, 0, foe_n, last_atk)}

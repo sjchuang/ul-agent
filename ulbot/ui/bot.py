@@ -274,6 +274,21 @@ class Bot:
         except AssertionError:
             return None
 
+    def ailment_threat(self, st, mine) -> bool:
+        """這場戰鬥之後有沒有可能中異常狀態：對手還活著的角色（含後備）有會上狀態的技能，或我方角色的技能會加在自己身上。
+        辨識不到角色就當作有。"""
+        def ch(c):
+            try:
+                return B.chara(c["id"])
+            except AssertionError:
+                return None
+        if st.get("gs"):
+            foes = [ch(c) for c in st["gs"]["foe"] if c and (c.get("hp") or 0) > 0]
+            own = [ch(c) for c in st["gs"]["me"] if c and (c.get("hp") or 0) > 0]
+        else:
+            foes, own = [self.foe_chara(st)], ([ch(mine)] if mine else [])
+        return any(B.inflicts_ailment(f) for f in foes) or any(B.inflicts_ailment(o, on_self=True) for o in own if o)
+
     def reserves(self, st, im) -> list[dict]:
         """活著的後備角色：[{slot, hp, chara}]。上過場的用當時辨識到的卡；沒上過場的依名稱取 HP 最接近的版本。"""
         from . import names as N
@@ -416,10 +431,15 @@ class Bot:
         mine = G.current(gs["me"]) if gs else None
         bad = bool(mine and G.has_bad(mine["state"]))
         dark = bool(mine and any(s["type"] == "dark" for s in mine["state"]))
+        threat = None       # 之後有沒有可能中異常狀態（手上有聖水才需要算）
         for c in list(st["hand"]):
             e = c["event"]
             hurt_now = (st.get("my_hp") or 99) < (st.get("my_max") or 0)
-            if e == "DRAW" or e == "BREAK" or (e == "CURE" and bad) or (e == "HEAL" and hurt_now and not dark):
+            if e == "CURE" and not bad and threat is None:
+                threat = self.ailment_threat(st, mine)
+                if not threat:
+                    self.log("  聖水：對手沒有會上異常狀態的技能，不留，直接打掉換新牌")
+            if e == "DRAW" or e == "BREAK" or (e == "CURE" and (bad or not threat)) or (e == "HEAL" and hurt_now and not dark):
                 if self.play(c, False):
                     if e == "HEAL":
                         st["my_hp"] = min(st.get("my_max") or 99, (st.get("my_hp") or 0) + c["up"][1])
@@ -518,7 +538,7 @@ class Bot:
             self.log(f"  移動點數不足以到達目標 → 收回移動牌；停留回血={cur:.2f} 換角={best_alt and (round(best_alt[0], 2), best_alt[1]['chara']['name'])}")
             self.jr.write("decision", phase="move_retract", predicted=pred, stay=cur,
                           change=best_alt and {"score": best_alt[0], "slot": best_alt[1]["slot"]})
-            if best_alt and best_alt[0] > cur + 1.0:
+            if best_alt and best_alt[0] > cur + M.change_margin(st, "stay"):
                 self.retract()                   # 換角：全部收回
                 self._last_move = None
                 self.do_change(st, me, foe, res, best_alt[1]["slot"])
