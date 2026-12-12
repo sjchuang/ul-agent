@@ -190,7 +190,7 @@
   - macOS 的 curl 8.x 加 `--retry` 時 404 會回傳 0：下載不加 `--retry`，也檢查檔案真的有寫出來。
 - 視窗的按鈕只放圖示（`ulbot/icons.py`：macOS 用 Canvas 向量畫，Windows 用 Pillow 畫成反鋸齒圖片），說明放在滑鼠停留的提示；用系統預設游標。按鈕：開始 / 停止、只記錄、檢查更新、紀錄資料夾、升級。重新啟動只留在指令（`ulbot restart`）。
 - 按鈕按了沒反應、拖一下視窗才好（2026-12-06 修）：macOS app 用的 Tk 8.6.12 在滑鼠進入視窗邊緣的調整大小區時設 `TKWindow.mouseInResizeArea`，設著時所有左鍵按下都丟掉，要收到「離開」事件才清；離開事件漏掉就一直卡住（Tk 8.6.13 拿掉了這個做法）。`app._unstick_clicks` 用 PyObjC 在滑鼠位於視窗內部（離邊緣 10 點以上）時把它清掉：視窗內的 `<Motion>` 和每秒的 tick 都會檢查。根本解法是改用附 Tk ≥ 8.6.13 的 Python 打包。
-- 視窗版面（2026-12-05 改小，預設 440x300）：一列按鈕 +「自動搜索」勾選 + 狀態（待命 / 解任務中 / 記錄中 / 未連線，細節在提示），下面是紀錄。連不上遊戲時才在紀錄框上方多一行說明；版本在標題列；這次 / 上一次的紀錄名稱在資料夾按鈕的提示。最小寬度依那一列的內容算（`App._fit`）。
+- 視窗版面（2026-12-05 改小，預設 440x300）：一列按鈕（開始 / 只記錄 / 設定；2026-12-12 起自動搜索、排程、檢查更新都收進齒輪按鈕的設定視窗 `App._build_settings`，視窗開啟時就建好、藏著，關閉只是藏起來）+ 狀態（待命 / 解任務中 / 記錄中 / 未連線，細節在提示），下面是紀錄。連不上遊戲時才在紀錄框上方多一行說明；版本在標題列；這次 / 上一次的紀錄名稱在資料夾按鈕的提示。最小寬度依那一列的內容算（`App._fit`）。
 - 設定：`ulbot/settings.py`，存在 `HOME/settings.json`。`search`（預設開）= 視窗的「自動搜索」；`Runner.search_off` 每次要搜索前重新讀，所以執行中改也會生效。`--no-search` 只管那一次執行，不改設定。
 - 沒連上遊戲時（`cli.game_state()`）：遊戲沒開（closed）、啟動中（starting）、開著但沒帶啟動選項（noport）、帶了別的連接埠（port:N）、Windows 上看不到啟動選項（unknown）。後三種會說明到 Steam 的哪裡設定，並出現複製啟動選項的按鈕。macOS 從 `ps` 的指令列判斷，Windows 用 `tasklist` 只看遊戲程式有沒有開。`ulbot start` 連不上時印同樣的說明。
 - 自動設定啟動選項（`ulbot/steam.py`，`ulbot setup-steam [-y]`，視窗的「自動設定」按鈕，2026-12-05）：
@@ -257,8 +257,11 @@
 - 操作：地圖不在目前的區域 → 按左下 MAP（`btn_map_select`）→ 選區域（`select_btn[區域]`，等淡入完成）。
   按地圖名稱 → 搜索視窗（`search_ok` 出現）→ 確認 `search_params.map_id` 與視窗上的行動力和預期相同才按 OK，
   不同就按關閉。之後等「取得任務」通知（`quest_found_ok_btn`）按 OK，或錯誤視窗（`error_ok_btn`）按 OK。
-- 搜索時間不去動，用遊戲裡目前的設定（`search_params.search_time`，進任務畫面時是 0 分 = 馬上找到）。
-  不是 0 分時任務會先以「搜索中」進清單，這次執行就不再搜索。
+- 搜索時間（`search_params.search_time`，0–10，0 分 = 馬上找到；遊戲會記住上次的設定）一定要是 0 分才按 OK：
+  不是 0 就點滑桿最左端（紅色量條 `search_guage` 的起點，滑桿是 rexUI slider、`input: "click"`），
+  讀回確認變成 0；試 3 次還調不回去就關閉視窗、不搜索（2026-12-12）。
+  實機：點量條起點右邊 100 → 5（2 小時）、右邊 190 → 10（3 天），點起點 → 0（0 分）。
+  萬一按了之後任務還是以「搜索中」進清單，這次執行就不再搜索。
 - 不搜索的情況：清單裡有找到的任務在等行動力（行動力留給它）、上次搜到的任務還沒開始、清單滿了、
   行動力不夠、畫面上有別的視窗。原因會寫在「沒有可解的任務了：…」那一行。
 - 紀錄：log.txt 的「搜索任務：…」「搜索結果：…」；game.jsonl 的 `search` 事件。
@@ -300,3 +303,31 @@
 - 新增樣板 `templates/quest_failed.png`（標題字），和 QUEST CLEAR 一樣在 (200, 290, 560, 380) 找，OK 鈕沿用 `treasure_ok`。
   在 8757 張歷史截圖上：那一張 1.0，其他最高 0.23（門檻 0.8）。看到就按 OK，記 `quest end result=failed`，`Runner.loop` 當作任務已結束。
 - 測試：`tests/test_reconnect.py::test_quest_failed_popup_is_dismissed`。
+
+## 排程與自動開遊戲（2026-12-12）
+
+視窗的設定（齒輪）按鈕 → 設定視窗的「排程」：啟用、「每隔 N 小時」或「每天 HH:MM, …」。時間到就執行 `ulbot start --launch`。
+
+- 計時在視窗裡（`app.App._sched_tick` 每秒問 `schedule.Planner.due`）：視窗關著不會執行。設定存 settings.json 的
+  `sched_on` / `sched_mode`（every、times）/ `sched_every`（分鐘）/ `sched_times`。
+  - 每隔：從上一次執行結束（自己按開始的也算）、或啟用排程 / 打開視窗的時候起算；電腦睡過頭，醒來就跑。
+  - 每天：晚了超過 30 分鐘（`schedule.LATE_S`）不補跑，等下一個時間。
+  - 到點時機器人還在跑（或正在升級）就跳過那一次。設定按鈕的提示、設定視窗裡都顯示下一次的時間。
+- `ulbot start --launch`（`cli.cmd_start(launch=True)` → 背景程序裡 `launch.open_game`）：
+  遊戲沒開就 `steam.launch_game`，等連得上（最多 240 秒），再走到任務畫面（`launch.goto_quest`，最多 180 秒）：
+  - 標題畫面 = 場景 `Unlight`，按 `title`（整張圖）→ `PreBoot` → `Boot` → `Lobby`。
+  - 大廳一進去會連續跳出「Information」視窗（成就獎勵 `check_achievement`、補償 `get_compensation`）：
+    找場景裡材質是 `lobby_info_btn`、可以按的物件按下去，直到沒有；視窗的底板是 depth 200 的互動 Zone，
+    還有這種東西擋著時不按 QUEST（30 秒都是不認得的視窗就放棄）。
+  - 連續 3 次沒有視窗才按 `btn_quest`（左上角原點，160×160）→ 場景 `Quest`。
+  - 遊戲本來就開著：從目前畫面接著走；停在別的畫面（對戰、編輯牌組…）20 秒就放棄、不動它。
+  - 實機：關著的遊戲 → 任務畫面約 15 秒（Steam 已開、2 個 Information 視窗）。
+- 隊伍：排程設定的「隊伍 Deck」（`sched_deck`，0 = 遊戲裡目前選的）→ `ulbot start --deck N` → `Runner.select_deck`：
+  任務畫面左下的箭頭 `deck_next`（46,644；`deck_prev` 在 16,644）每按一次 `deck_now` 加 1、到 `deck_max` 繞回 1，
+  按到 `deck_now == N` 為止並讀回確認，再用新隊伍的角色卡更新 `bot.party`。沒有這一組、這一組是空的、
+  箭頭按了沒反應 → 不開始解任務（log 寫原因）。有任務進行中時隊伍不能換（箭頭是隱藏的）：照原本的接著打。
+- 遊戲是這次開的、而且解任務正常跑完 → `steam.close_game`；自己按停止、或遊戲本來就開著 → 留著。
+  開不了 / 走不到任務畫面：log.txt 寫「!! 沒有開始解任務：原因」，遊戲留著。
+- Steam 啟動選項沒設好（遊戲開了但連不上）會在 30 秒後以同樣的說明結束，不會自動改設定。
+- 測試：`tests/test_schedule.py`（假時鐘、假遊戲）、`packaging/windows/test_gui.py` 的排程步驟。Windows 沒有實機測過。
+

@@ -1,0 +1,168 @@
+"""排程（schedule.Planner）與自動開遊戲走到任務畫面（launch.goto_quest）：用假的時鐘和假的遊戲測。"""
+from datetime import datetime, timedelta
+
+import pytest
+
+from ulbot import launch
+from ulbot import schedule as S
+
+T0 = datetime(2026, 12, 12, 7, 0, 0)
+
+
+def test_parse_times():
+    assert S.parse_times("20:30, 8:00，08:00") == [(8, 0), (20, 30)]
+    assert S.format_times([(8, 0), (20, 30)]) == "08:00, 20:30"
+    for bad in ("", "25:00", "8", "8:60", "abc"):
+        with pytest.raises(ValueError):
+            S.parse_times(bad)
+
+
+def test_config_and_describe():
+    assert S.config({"sched_on": False}) is None
+    assert S.config({"sched_on": True, "sched_mode": "every", "sched_every": 1}) == ("every", S.MIN_EVERY)
+    assert S.config({"sched_on": True, "sched_mode": "times", "sched_times": "oops"}) is None
+    cfg = S.config({"sched_on": True, "sched_mode": "times", "sched_times": "20:00 8:00"})
+    assert cfg == ("times", ((8, 0), (20, 0))) and S.describe(cfg) == "每天 08:00, 20:00"
+    assert S.describe(("every", 180)) == "每隔 3 小時" and S.describe(("every", 90)) == "每隔 1 小時 30 分"
+    assert S.describe(("every", 30)) == "每隔 30 分" and S.describe(None) == "未啟用"
+
+
+def test_times_fire_once_at_each_time():
+    p, cfg = S.Planner(), ("times", ((8, 0), (20, 0)))
+    assert not p.due(cfg, T0, False) and p.next == T0.replace(hour=8)
+    assert not p.due(cfg, T0.replace(hour=7, minute=59, second=59), False)
+    assert p.due(cfg, T0.replace(hour=8, second=1), False)
+    assert p.next == T0.replace(hour=20)
+    assert not p.due(cfg, T0.replace(hour=8, second=2), False)          # 同一個時間不會開兩次
+    assert p.due(cfg, T0.replace(hour=20), False) and p.next == T0.replace(hour=8) + timedelta(days=1)
+
+
+def test_times_skip_when_running_or_too_late():
+    p, cfg = S.Planner(), ("times", ((8, 0), (20, 0)))
+    p.due(cfg, T0, False)
+    assert not p.due(cfg, T0.replace(hour=8), True) and p.next == T0.replace(hour=20)     # 還在跑：跳過
+    p = S.Planner()
+    p.due(cfg, T0, False)
+    assert not p.due(cfg, T0.replace(hour=9), False) and p.next == T0.replace(hour=20)    # 睡過頭一小時：不補跑
+    p = S.Planner()
+    p.due(cfg, T0, False)
+    assert p.due(cfg, T0.replace(hour=8, minute=10), False)                               # 晚 10 分鐘：照跑
+
+
+def test_every_counts_from_the_end_of_the_last_run():
+    p, cfg = S.Planner(), ("every", 60)
+    assert not p.due(cfg, T0, False) and p.next == T0 + timedelta(hours=1)
+    assert p.due(cfg, T0 + timedelta(hours=1), False)
+    assert not p.due(cfg, T0 + timedelta(hours=1, minutes=1), True)                       # 開始跑了
+    assert not p.due(cfg, T0 + timedelta(hours=1, minutes=40), False)                     # 跑了 40 分鐘結束
+    assert p.next == T0 + timedelta(hours=2, minutes=40)
+    assert p.due(cfg, T0 + timedelta(hours=5), False)                                     # 電腦睡過頭：醒來就跑
+
+
+def test_manual_run_also_restarts_the_interval():
+    p, cfg = S.Planner(), ("every", 60)
+    p.due(cfg, T0, False)
+    p.due(cfg, T0 + timedelta(minutes=30), True)                                          # 自己按了開始
+    assert not p.due(cfg, T0 + timedelta(minutes=70), True)                               # 到點時還在跑：跳過
+    assert not p.due(cfg, T0 + timedelta(minutes=80), False)
+    assert p.next == T0 + timedelta(minutes=140)
+
+
+def test_changing_or_disabling_the_schedule_replans():
+    p = S.Planner()
+    p.due(("every", 60), T0, False)
+    assert not p.due(None, T0 + timedelta(hours=2), False) and p.next is None
+    assert not p.due(("every", 30), T0 + timedelta(hours=2), False)                       # 重新啟用：從現在起算
+    assert p.next == T0 + timedelta(hours=2, minutes=30)
+
+
+# ---------------- launch.goto_quest
+class Clock:
+    def __init__(self):
+        self.t = 0.0
+
+    def time(self):
+        return self.t
+
+    def sleep(self, s):
+        self.t += s
+
+
+class FakePage:
+    """scene：boot（載入中）→ title → loading → lobby（有 dialogs 個 Information 視窗）→ loading → quest。"""
+
+    def __init__(self, clock, scene="boot", dialogs=2, unknown=False):
+        self.clock, self.scene, self.dialogs, self.unknown = clock, scene, dialogs, unknown
+        self.clicks, self.until = [], 0.0
+
+    def state(self):
+        if self.scene == "boot":
+            if self.clock.t < 5:
+                return None
+            self.scene = "title"
+        if self.scene in ("to_lobby", "to_quest") and self.clock.t >= self.until:
+            self.scene = self.scene[3:]
+        st = {"active": ["Session"], "title": None, "ok": [], "quest": None, "ready": False, "blockers": 0}
+        if self.scene == "title":
+            st["active"], st["title"] = ["Unlight", "Session"], {"x": 380, "y": 340}
+        elif self.scene == "lobby":
+            st["active"], st["ready"], st["quest"] = ["Lobby", "Session"], True, {"x": 464, "y": 243}
+            if self.dialogs:
+                st["ok"], st["blockers"] = [{"x": 380, "y": 529}], 1
+            elif self.unknown:
+                st["blockers"] = 1
+        elif self.scene == "quest":
+            st["active"] = ["Quest", "Session"]
+        elif self.scene == "battle":
+            st["active"] = ["MainA", "Session"]
+        return st
+
+    def click(self, x, y):
+        self.clicks.append((x, y, self.scene))
+        if self.scene == "title" and (x, y) == (380, 340):
+            self.scene, self.until = "to_lobby", self.clock.t + 4
+        elif self.scene == "lobby" and (x, y) == (380, 529) and self.dialogs:
+            self.dialogs -= 1
+        elif self.scene == "lobby" and (x, y) == (464, 243) and not self.dialogs and not self.unknown:
+            self.scene, self.until = "to_quest", self.clock.t + 2
+
+
+def go(page, clock, fresh=True):
+    log = []
+    launch.goto_quest(page, log.append, fresh=fresh, clock=clock)
+    return log
+
+
+def test_goto_quest_from_a_fresh_start():
+    c = Clock()
+    p = FakePage(c)
+    log = go(p, c)
+    assert p.scene == "quest"
+    assert [k[2] for k in p.clicks] == ["title", "lobby", "lobby", "lobby"]               # 標題、兩個視窗、QUEST
+    assert p.clicks[-1][:2] == (464, 243) and log[-1] == "已在任務畫面"
+
+
+def test_goto_quest_when_already_there_or_in_lobby():
+    c = Clock()
+    p = FakePage(c, "quest")
+    assert go(p, c, fresh=False) == ["已在任務畫面"] and p.clicks == []
+    c = Clock()
+    p = FakePage(c, "lobby", dialogs=0)
+    go(p, c, fresh=False)
+    assert p.clicks == [(464, 243, "lobby")]
+
+
+def test_goto_quest_leaves_other_screens_alone():
+    c = Clock()
+    p = FakePage(c, "battle")
+    with pytest.raises(launch.LaunchError, match="不動它"):
+        go(p, c, fresh=False)
+    assert p.clicks == [] and c.t < 60
+
+
+def test_goto_quest_gives_up_on_an_unknown_dialog():
+    c = Clock()
+    p = FakePage(c, "lobby", dialogs=1, unknown=True)
+    with pytest.raises(launch.LaunchError, match="不認得的視窗"):
+        go(p, c)
+    assert p.clicks == [(380, 529, "lobby")]                                              # 認得的那個有按，QUEST 沒按

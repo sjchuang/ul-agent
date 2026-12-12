@@ -1,7 +1,7 @@
 """使用者的設定（settings.json，放在 paths.HOME）：視窗介面的勾選項目寫在這裡，背景的機器人每次要用時重新讀。
 
-目前只有一項：
-    search   清單沒有可以開的任務時，自動搜索還沒完成的地圖（預設開）
+    search       清單沒有可以開的任務時，自動搜索還沒完成的地圖（預設開）
+    sched_*      排程（見 schedule.py）：啟用、方式（every / times）、每隔幾分鐘、每天的時間、用哪一組隊伍（0 = 遊戲裡目前選的）
 """
 from __future__ import annotations
 
@@ -11,7 +11,8 @@ import os
 from .paths import HOME
 
 FILE = HOME / "settings.json"
-DEFAULTS = {"search": True}
+DEFAULTS = {"search": True, "sched_on": False, "sched_mode": "every", "sched_every": 180, "sched_times": "08:00, 20:00",
+            "sched_deck": 0}
 
 
 def load() -> dict:

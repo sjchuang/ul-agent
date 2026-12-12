@@ -4,6 +4,9 @@
                        還沒完成的地圖（地圖畫面上有進度條的那一張），直到沒有可解的任務、行動力也不夠搜索為止
                        ulbot start --no-search 這次不自動搜索；視窗介面的「自動搜索」勾選項目是同一件事的長期設定
                        （存在 settings.json，執行中改也會生效）
+                       ulbot start --launch 遊戲沒開就先從 Steam 啟動，並從標題 / 大廳自己走到任務畫面再開始；
+                       遊戲是這次開的，解完會把它關掉（視窗介面的排程用的就是這個）
+                       ulbot start --deck N 先把任務畫面左下的隊伍換成 Deck N 再開始（換不了就不開始）
     ulbot start -f     同上，但在前景執行（直接看到紀錄，Ctrl+C 停止）
     ulbot stop         停止目前的解任務（會解除輸入鎖定）
     ulbot restart      停止後用目前的程式重新開始（原本是 record 就重開 record；進行中的任務會接續打）
@@ -81,6 +84,9 @@ _QUEST_JS = r"""(() => {
     found: pos(q.quest_found_ok_btn),
     party: deck ? deck.chara_card_id.filter(x => x) : [],
     deck: q.deck_name ? q.deck_name.text : null,
+    // 換隊伍用：目前第幾組、共幾組、每組有幾張角色卡、「下一組」箭頭（任務進行中時是隱藏的）
+    deck_no: q.deck_now, deck_max: q.deck_max, deck_next: ctr(q.deck_next),
+    decks: (q.deck || []).map(d => ({id: d.deck_id, n: d.chara_card_id.filter(x => x).length})),
     // 搜索任務用
     maps, labels, region: q.region_now,
     count: num(q.quest_list_count), max: num(q.quest_list_max),
@@ -88,7 +94,10 @@ _QUEST_JS = r"""(() => {
     map_select: ctr(q.btn_map_select),
     regions: Array.isArray(q.select_btn) ? q.select_btn.map(ctr) : [],
     search: vis(q.search_ok) ? {ok: ctr(q.search_ok), close: ctr(q.search_close), map: sp.map_id, time: sp.search_time,
-                                cost: num(q.search_ap), label: q.search_time_text ? q.search_time_text.text : null} : null,
+                                cost: num(q.search_ap), label: q.search_time_text ? q.search_time_text.text : null,
+                                // 搜索時間滑桿的最左端（0 分）：紅色量條的起點就是滑桿數值 0 的位置
+                                zero: q.search_guage && q.search_guage.scene
+                                  ? {x: Math.round(q.search_guage.x) + 1, y: Math.round(q.search_guage.y) + 1} : null} : null,
     error: ctr(q.error_ok_btn),
   });
 })()"""
@@ -451,6 +460,37 @@ class Runner:
         v = self.gs._eval(_QUEST_JS)
         return json.loads(v) if v and v != "null" else None
 
+    def select_deck(self, n: int) -> str | None:
+        """把任務畫面左下的隊伍換成 Deck n（按「下一組」箭頭，讀回確認）。成功回傳 None，否則回傳原因。
+        任務進行中不能換：照原本的隊伍接著打，也回傳 None。"""
+        from .ui import brain as B
+        st = self.quest_state()
+        if st is None:
+            return "讀不到任務畫面"
+        if st["current"] is not None:
+            self.log(f"有任務進行中（quest {st['current']}）：隊伍不能換，先用 {st['deck']} 接著打")
+            return None
+        if not 1 <= n <= (st["deck_max"] or 0):
+            return f"沒有 Deck{n}（共 {st['deck_max']} 組）"
+        if not next((d["n"] for d in st["decks"] if d["id"] == n), 0):
+            return f"Deck{n} 是空的"
+        if st["deck_no"] == n:
+            return None
+        was = st["deck"]
+        for _ in range(st["deck_max"]):
+            if not (st["deck_next"] and st["deck_next"]["inp"]):
+                return "任務畫面上找不到換隊伍的箭頭"
+            self.bot.g.click(st["deck_next"]["x"], st["deck_next"]["y"])
+            before = st["deck_no"]
+            st = self.wait_state(lambda s: s["deck_no"] != before, timeout=2, step=0.2)
+            if st is None:
+                return "按了換隊伍的箭頭但沒有反應"
+            if st["deck_no"] == n:
+                self.bot.party = [B.chara(i) for i in st["party"] or []]
+                self.log(f"隊伍：{was} → {st['deck']}")
+                return None
+        return f"換不到 Deck{n}"
+
     def wait_state(self, cond, timeout: float = 15.0, step: float = 0.5):
         end = time.time() + timeout
         while time.time() < end:
@@ -527,7 +567,7 @@ class Runner:
         有搜索（不論結果）回傳 None，由主迴圈重新看清單；沒有搜索回傳原因（空字串 = 不必另外說明）。
 
         不搜索的情況：清單裡有找到的任務在等行動力（行動力留給它）、上次搜到的任務還不能開始、
-        清單滿了、行動力不夠、畫面上有別的視窗。搜索時間用遊戲裡目前的設定（預設 0 分），不去動它。"""
+        清單滿了、行動力不夠、畫面上有別的視窗。搜索時間不是 0 分就先調回 0 分（調不回去就不搜索）。"""
         if self.short:
             return ""
         if self.searched:
@@ -560,6 +600,21 @@ class Runner:
                 self.bot.g.click(sr["close"]["x"], sr["close"]["y"])
             return (f"搜索視窗和預期不同（地圖 {sr['map']}、行動力 {sr['cost']}；"
                     f"預期地圖 {m['id']}、行動力 {m['ap']}），已關閉不搜索")
+        if sr["time"] != 0:                            # 搜索時間不是 0 分要等很久：先把滑桿點回最左邊
+            was = sr["label"]
+            for _ in range(3):
+                if not sr.get("zero"):
+                    break
+                self.bot.g.click(sr["zero"]["x"], sr["zero"]["y"])
+                st3 = self.wait_state(lambda s: bool(s["search"]) and s["search"]["time"] == 0, timeout=1.5, step=0.2)
+                if st3:
+                    st2, sr = st3, st3["search"]
+                    break
+            if sr["time"] != 0:
+                if sr["close"]:
+                    self.bot.g.click(sr["close"]["x"], sr["close"]["y"])
+                return f"搜索時間是 {was}，調不回 0 分，已關閉不搜索"
+            self.log(f"搜索時間原本是 {was}，已調回 {sr['label']}")
         self.log(f"搜索任務：{name}（進度 {m['progress']} / {m['goal']}；花費行動力 {m['ap']}，目前 {st2['ap']}；"
                  f"搜索時間 {sr['label']}）")
         self.bot.g.click(sr["ok"]["x"], sr["ok"]["y"])
@@ -898,16 +953,26 @@ def cmd_setup_steam(yes: bool = False) -> int:
         return 1
 
 
-def cmd_start(foreground: bool, mode: str = "start", search: bool = True):
-    """search=False：這次執行不自動搜索（ulbot start --no-search）。True：照設定（settings 的 search，預設開）。"""
+def cmd_start(foreground: bool, mode: str = "start", search: bool = True, launch: bool = False, deck: int = 0):
+    """search=False：這次執行不自動搜索（ulbot start --no-search）。True：照設定（settings 的 search，預設開）。
+    launch=True：遊戲沒開就先啟動，並自己走到任務畫面（launch.open_game，在背景程序裡做）。
+    deck=N：開始前把隊伍換成 Deck N（Runner.select_deck）；0 = 用遊戲裡目前選的。"""
+    if deck and mode == "start":
+        os.environ["ULBOT_DECK"] = str(int(deck))
+    else:
+        os.environ.pop("ULBOT_DECK", None)
     if not search:
         os.environ["ULBOT_NO_SEARCH"] = "1"
+    if launch and mode == "start":
+        os.environ["ULBOT_LAUNCH"] = "1"
+    else:
+        os.environ.pop("ULBOT_LAUNCH", None)
     pid = _running()
     if pid:
         print(f"已經在執行中（pid {pid}）。要停止請用 ulbot stop")
         return 1
     state = game_state()
-    if state != "ok":
+    if state != "ok" and not (launch and mode == "start" and state in ("closed", "starting")):
         print(f"連不上遊戲：{game_hint(state)}")
         return 1
     RUNS.mkdir(parents=True, exist_ok=True)
@@ -918,7 +983,7 @@ def cmd_start(foreground: bool, mode: str = "start", search: bool = True):
             p = subprocess.Popen(self_cmd("_run", str(out), mode), cwd=str(RUNS if FROZEN else ROOT),
                                  stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                  env={**os.environ, "PYTHONUTF8": "1"}, **_detach())
-        for _ in range(20):                       # 等子程序寫好 pid 檔，或提早失敗
+        for _ in range(20):                       # 等子程序寫好 pid 檔，或提早失敗（開遊戲要比較久，不在這裡等）
             time.sleep(0.5)
             if _running() == p.pid or p.poll() is not None:
                 break
@@ -960,10 +1025,23 @@ def _run(out: Path, mode: str = "start") -> int:
                 rec.jr.close()
             _drop_pid()
     runner = None
+    opened = finished = False                  # 遊戲是這次開的（--launch）；解任務正常跑完
     try:
+        if os.environ.get("ULBOT_LAUNCH") == "1":
+            from . import launch
+            try:
+                opened = launch.open_game(lambda m: _plain_log(out, m))
+            except launch.LaunchError as e:
+                _plain_log(out, f"!! 沒有開始解任務：{e}")
+                return 1
         runner = Runner(out, search=os.environ.get("ULBOT_NO_SEARCH") != "1")
         if runner.lock:
             runner.bot.g.lock(True)
+        want = int(os.environ.get("ULBOT_DECK") or 0)
+        why = runner.select_deck(want) if want else None
+        if why:
+            runner.log(f"!! 沒有開始解任務：{why}")
+            return 1
         qs = runner.quest_state() or {}
         runner.log(f"ulbot start（隊伍 {qs.get('deck')}：{runner.bot.party and [c['name'] for c in runner.bot.party if c]}）")
         runner.bot.jr.write("session", event="start", mode="start", deck=qs.get("deck"), party=qs.get("party"),
@@ -971,6 +1049,7 @@ def _run(out: Path, mode: str = "start") -> int:
         runner.log(version_str(vinfo))
         _prune_note(runner.log)
         runner.run()
+        finished = True
         return 0
     except KeyboardInterrupt:
         return 0
@@ -982,7 +1061,21 @@ def _run(out: Path, mode: str = "start") -> int:
             except Exception:  # noqa: BLE001
                 pass
             runner.bot.g.close()
+        if opened and finished:                # 遊戲是這次開的、也正常跑完了：關掉（自己按停止的話留著）
+            from . import steam
+            try:
+                steam.close_game(log=lambda _m: _plain_log(out, "遊戲是這次開的：關閉遊戲"))
+            except (steam.SteamError, OSError, subprocess.SubprocessError) as e:
+                _plain_log(out, f"!! {e}")
         _drop_pid()
+
+
+def _plain_log(out: Path, msg: str) -> None:
+    """還沒有（或已經沒有）Runner 的時候寫紀錄：格式和 Bot.log 一樣。"""
+    line = f"{time.strftime('%H:%M:%S')} {msg}"
+    print(line, flush=True)
+    with open(out / "log.txt", "a", encoding="utf-8") as f:
+        f.write(line + "\n")
 
 
 def prune_shots(runs: Path = RUNS, days: int = SHOT_KEEP_DAYS, now: datetime | None = None) -> tuple[int, int]:
@@ -1109,6 +1202,8 @@ def main(argv=None):
     s = sub.add_parser("start", help="開始解任務，直到沒有可解的任務")
     s.add_argument("-f", "--foreground", action="store_true", help="在前景執行（Ctrl+C 停止）")
     s.add_argument("--no-search", action="store_true", help="這次執行不要自動搜索新任務（不改設定）")
+    s.add_argument("--deck", type=int, default=0, metavar="N", help="開始前把隊伍換成 Deck N（預設用遊戲裡目前選的）")
+    s.add_argument("--launch", action="store_true", help="遊戲沒開就先啟動，並自己走到任務畫面；遊戲是這次開的，解完會關掉")
     sub.add_parser("stop", help="停止目前的解任務")
     rs = sub.add_parser("restart", help="停止後用目前的程式重新開始（套用更新）")
     rs.add_argument("-f", "--foreground", action="store_true", help="在前景執行（Ctrl+C 停止）")
@@ -1132,7 +1227,7 @@ def main(argv=None):
     r.add_argument("mode", nargs="?", default="start")
     a = ap.parse_args(argv)
     if a.cmd == "start":
-        return cmd_start(a.foreground, search=not a.no_search)
+        return cmd_start(a.foreground, search=not a.no_search, launch=a.launch, deck=a.deck)
     if a.cmd == "version":
         return cmd_version()
     if a.cmd == "setup-steam":

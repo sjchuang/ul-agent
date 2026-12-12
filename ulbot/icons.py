@@ -23,6 +23,18 @@ SS = 4                 # Pillow 版先放大幾倍再縮小
 #   ("arc", cx, cy, r, a1, a2, 線寬)   弧線，從 a1 順時針到 a2（度）
 #   ("ring", cx, cy, r, 線寬)     圓框
 #   ("dot", cx, cy, r)            實心圓
+def _gear(teeth: int = 8, r_out: float = 9.6, r_in: float = 7.0, cx: float = 12, cy: float = 12) -> list[tuple]:
+    """齒輪的外框：每一齒在外圈佔 0.36 個齒距、在內圈佔 0.56 個（齒的兩側是斜的）。"""
+    import math
+    step = 2 * math.pi / teeth
+    pts = []
+    for i in range(teeth):
+        a = i * step - math.pi / 2
+        for r, off in ((r_in, -0.28), (r_out, -0.18), (r_out, 0.18), (r_in, 0.28)):
+            pts.append((round(cx + r * math.cos(a + off * step), 2), round(cy + r * math.sin(a + off * step), 2)))
+    return pts
+
+
 ICONS: dict[str, list[tuple]] = {
     "play": [("poly", [(8.5, 5.5), (18.5, 12), (8.5, 18.5)], 2.0)],
     "stop": [("poly", [(7.5, 7.5), (16.5, 7.5), (16.5, 16.5), (7.5, 16.5)], 2.5)],
@@ -34,6 +46,8 @@ ICONS: dict[str, list[tuple]] = {
     "copy": [("outline", [(9, 9), (19.5, 9), (19.5, 19.5), (9, 19.5)], 2.0),
              ("line", [(5.5, 15), (4.5, 15), (4.5, 4.5), (15, 4.5), (15, 5.5)], 2.0)],
     "check": [("line", [(5, 12.5), (10, 17.5), (19, 7)], 2.4)],
+    "clock": [("ring", 12, 12, 8.5, 2.0), ("line", [(12, 7.5), (12, 12), (15.5, 14)], 2.0)],
+    "settings": [("outline", _gear(), 1.8), ("ring", 12, 12, 3.0, 1.8)],
     "close": [("line", [(7, 7), (17, 17)], 2.2), ("line", [(17, 7), (7, 17)], 2.2)],
 }
 

@@ -14,6 +14,8 @@ LAB = {12: (310, 71), 13: (127, 110), 14: (114, 204), 15: (285, 167)}
 MAPS = [{"id": 14, "progress": 35, "clear": True, "region": 2, "ap": 3, "goal": 35, "name": "夜影步道"},
         {"id": 15, "progress": 20, "clear": False, "region": 2, "ap": 3, "goal": 40, "name": "羅瑪爾人的要塞"}]
 SEARCH_OK, SEARCH_CLOSE, FOUND_OK, ERROR_OK, MAP_BTN, START_BTN = (380, 396), (552, 276), (380, 367), (380, 400), (28, 444), (38, 88)
+DECK_NEXT = (46, 644)                                 # 任務畫面左下「下一組隊伍」的箭頭
+SLIDER0 = (228, 334)                                  # 搜索時間滑桿的最左端（0 分）
 
 
 class Clock:
@@ -37,6 +39,8 @@ class FakeGame:
         self.maps = maps if maps is not None else MAPS
         self.dialog, self.t_open, self.search_map, self.current = None, 0.0, None, None
         self.clicks = []
+        self.stime, self.slider_ok = 0, True          # 搜索時間滑桿（0–10）；slider_ok=False：點了沒反應
+        self.deck_no, self.decks = 2, {1: [], 2: [1], 3: [1, 5]}    # 目前第幾組隊伍；每組的角色卡
 
     def _iso(self, dt=0.0):
         return datetime.fromtimestamp(self.clock.time() + dt, timezone.utc).isoformat()
@@ -45,7 +49,10 @@ class FakeGame:
         vis = lambda p, a=1: {"x": p[0], "y": p[1], "inp": True, "a": a}
         st = {"active": True, "current": self.current, "ap": self.ap, "page": 1, "pages": 1, "listvis": bool(self.rows),
               "rows": [{"y": 52 + 16 * i, "data": r, "name": r["name"]} for i, r in enumerate(self.rows)],
-              "start": None, "found": None, "party": [1], "deck": "Deck1", "maps": self.maps, "region": self.region,
+              "start": None, "found": None, "party": self.decks[self.deck_no], "deck": f"Deck{self.deck_no}",
+              "deck_no": self.deck_no, "deck_max": len(self.decks), "deck_next": vis(DECK_NEXT),
+              "decks": [{"id": i, "n": len(c)} for i, c in self.decks.items()],
+              "maps": self.maps, "region": self.region,
               "count": self.full + len(self.rows), "max": 4, "land": False, "map_select": vis(MAP_BTN),
               "labels": [{"id": i, **vis(p)} for i, p in LAB.items()] if self.region == 2 else [],
               "regions": [], "search": None, "error": None}
@@ -58,7 +65,8 @@ class FakeGame:
             else:
                 st["regions"] = [vis((96 + 80 * i, 168), 0.5) for i in range(3)]
         elif self.dialog == "search":
-            st["search"] = {"ok": vis(SEARCH_OK), "close": vis(SEARCH_CLOSE), "map": self.search_map, "time": 0, "label": "0分",
+            st["search"] = {"ok": vis(SEARCH_OK), "close": vis(SEARCH_CLOSE), "map": self.search_map, "time": self.stime,
+                            "label": f"{self.stime * 30}分", "zero": {"x": SLIDER0[0], "y": SLIDER0[1]},
                             "cost": next(m["ap"] for m in self.maps if m["id"] == self.search_map)}
         elif self.dialog == "found":
             st["found"] = {"x": FOUND_OK[0], "y": FOUND_OK[1], "inp": True}
@@ -72,7 +80,9 @@ class FakeGame:
         p, d = (x, y), self.dialog
         self.clicks.append((p, d))
         if d is None:
-            if p == MAP_BTN:
+            if p == DECK_NEXT:
+                self.deck_no = self.deck_no % len(self.decks) + 1
+            elif p == MAP_BTN:
                 self.dialog, self.t_open = "select", self.clock.time()
             elif self.region == 2 and p in LAB.values():
                 self.search_map = next(i for i, q in LAB.items() if q == p)
@@ -87,12 +97,14 @@ class FakeGame:
             cost = next(m["ap"] for m in self.maps if m["id"] == self.search_map)
             if p == SEARCH_CLOSE:
                 self.dialog = None
+            elif p == SLIDER0:
+                self.stime = 0 if self.slider_ok else self.stime
             elif p == SEARCH_OK and self.mode != "dead":
                 if self.mode == "error" or self.ap < cost:
                     self.dialog = "error"
                     return
                 self.ap -= cost
-                if self.mode == "timer":
+                if self.mode == "timer" or self.stime:
                     self.rows.append({"quest_id": None, "quest_find": self._iso(180), "name": "搜索中"})
                     self.dialog = None
                 else:
@@ -196,6 +208,36 @@ def test_other_results(make, mode, result, ap):
     assert g.dialog in (None, "search")               # 錯誤視窗已按掉
     assert attempt(r, g) == "剛才搜索的任務還不能開始，不再搜索"   # 不會一直搜索下去
     assert g.searches() == 1
+
+
+def test_sets_search_time_to_zero_first(make):
+    g, r = make(ap=5)
+    g.stime = 3                                       # 遊戲記著上次的搜索時間
+    assert attempt(r, g) is None
+    assert g.clicks == [(LAB[15], None), (SLIDER0, "search"), (SEARCH_OK, "search"), (FOUND_OK, "found")]
+    assert last_search(r)["result"] == "found" and last_search(r)["time"] == 0
+
+
+def test_no_search_when_time_cannot_be_zeroed(make):
+    g, r = make(ap=5)
+    g.stime, g.slider_ok = 3, False
+    assert "調不回 0 分" in attempt(r, g)
+    assert g.searches() == 0 and g.ap == 5 and g.dialog is None and g.clicks[-1] == (SEARCH_CLOSE, "search")
+
+
+def test_select_deck(make):
+    g, r = make()
+    assert r.select_deck(2) is None and g.clicks == []                   # 已經是這一組
+    assert r.select_deck(3) is None and g.deck_no == 3 and g.clicks == [(DECK_NEXT, None)]
+    assert [c["id"] for c in r.bot.party] == [1, 5] and r.logs[-1] == "隊伍：Deck2 → Deck3"
+    assert r.select_deck(2) is None and g.deck_no == 2 and len(g.clicks) == 3      # 3 → 1 → 2（繞一圈）
+
+
+def test_select_deck_refuses_missing_or_empty_decks(make):
+    g, r = make()
+    assert r.select_deck(1) == "Deck1 是空的" and r.select_deck(4) == "沒有 Deck4（共 3 組）"
+    g.current = 341                                   # 任務進行中：不換，照原本的接著打
+    assert r.select_deck(3) is None and g.deck_no == 2 and g.clicks == []
 
 
 def test_closes_dialog_when_it_shows_something_else(make):

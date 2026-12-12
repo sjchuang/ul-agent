@@ -5,7 +5,7 @@
 用假的連線狀態 / 執行狀態打開視窗，送出按下、滑入等事件，確認：
 沒連線時的說明（遊戲沒開 / 開著但沒開放連線 → 去哪裡設定啟動選項、複製按鈕）、
 開始 / 停止 / 只記錄各按鈕什麼時候能按、「檢查更新」三種結果（已是最新、有新版 → 出現升級按鈕並問要不要升級、查不到）、
-「自動搜索」勾選會存進設定檔、「自動設定」Steam 啟動選項的按鈕何時出現與按下後的確認、滑鼠停留的說明會出現與收起、有新版時出現升級按鈕、按鈕沒有另外設定游標。
+「自動搜索」勾選會存進設定檔、排程視窗（填錯會說明、儲存後寫進設定、時間到會帶 launch 開始）、「自動設定」Steam 啟動選項的按鈕何時出現與按下後的確認、滑鼠停留的說明會出現與收起、有新版時出現升級按鈕、按鈕沒有另外設定游標。
 有給檔名的話把視窗截圖存下來（看 Windows 上畫出來的樣子）。
 """
 import os
@@ -39,7 +39,7 @@ def fake_latest(timeout=5.0):
         raise latest["v"]
     return latest["v"]
 A.cli.latest_version = fake_latest
-A.cli.cmd_start = lambda fg, mode="start": calls.append(("start", fg, mode)) or print("start called")
+A.cli.cmd_start = lambda fg, mode="start", *a: calls.append(("start", fg, mode, *a)) or print("start called")
 settings.FILE = Path(tempfile.mkdtemp()) / "settings.json"     # 不動真的設定檔
 A.open_folder = lambda p: opened.append(p)
 A.GAME_POLL_S = 0.2
@@ -49,6 +49,8 @@ root = tk.Tk()
 app = A.App(root)
 app.upgrade = lambda v: calls.append(("upgrade", v))          # 不真的升級
 root.geometry("+40+40")
+hidden_at_start = app.settings_win.state() == "withdrawn"
+app.open_settings()                               # 自動搜索、檢查更新的按鈕在設定視窗裡：打開才按得到
 press = lambda b: b.event_generate("<ButtonPress-1>", x=5, y=5)
 enabled = lambda *bs: tuple(b.state_["enabled"] for b in bs)
 tip = app.btn_runs.tip
@@ -239,9 +241,64 @@ def s_up_done():
         and app.up_frac == 1.0 and not app.btn_up_cancel.winfo_ismapped())
 
 
+def s_sched():
+    from datetime import datetime, timedelta
+    app.settings_win.withdraw()
+    off = app.sched_cfg is None and "排程：未啟用" in app.btn_settings.tip.text and hidden_at_start
+    press(app.btn_settings)
+    app.settings_win.update()
+    shown = app.settings_win.state() == "normal"
+    ui = app.sched_ui
+    ui["on"].set(True)
+    ui["pick"]("times")
+    ui["e_times"].delete(0, "end")
+    ui["e_times"].insert(0, "25:00")
+    ui["save"]()
+    app.settings_win.update()
+    bad = "看不懂的時間" in ui["err"].cget("text") and bool(ui["err"].winfo_ismapped()) and app.sched_cfg is None
+    if shot:
+        _grab(app.settings_win, shot.replace(".png", "-settings.png"))
+    ui["pick"]("every")
+    ui["e_every"].delete(0, "end")
+    ui["e_every"].insert(0, "1.5")
+    ui["e_deck"].insert(0, "3")
+    ui["save"]()
+    saved = settings.load()
+    app.settings_win.update()
+    tip_s = app.btn_settings.tip.text
+    ok = (saved["sched_on"] and saved["sched_mode"] == "every" and saved["sched_every"] == 90 and saved["sched_deck"] == 3
+          and app.sched_cfg == ("every", 90) and not ui["err"].winfo_ismapped()
+          and "每隔 1 小時 30 分，Deck3" in tip_s and "下一次" in tip_s and "下一次" in app.sched_next.cget("text"))
+    res["設定視窗：按設定按鈕才出現；自動搜索、檢查更新都在裡面"] = (
+        shown and app.chk_search.winfo_toplevel() is app.settings_win and app.btn_update.winfo_toplevel() is app.settings_win)
+    res["排程：預設未啟用；填錯時間會說明、不儲存；儲存後寫進設定、顯示下一次的時間"] = off and bad and ok
+    n = len(calls)
+    run["v"], state["v"] = (None, None), "closed"
+    app.busy, app.upgrading = False, None
+    A.cli._running = lambda: None                  # 這台電腦上真的有機器人在跑也不影響這項檢查
+    app._sched_tick()                              # 先讓排程看到「沒有在執行」（剛結束執行會重新起算）
+    app.planner.next = datetime.now() - timedelta(seconds=1)
+    app._sched_tick()
+    import time
+    time.sleep(0.3)                                # cmd_start 在背景執行緒呼叫
+    res["排程：時間到（遊戲沒開也一樣）→ 帶 launch 開始解任務"] = calls[n:] == [("start", False, "start", True, True, 3)]
+    settings.put("sched_on", False)
+    app.sched_cfg = None
+    app.settings_win.withdraw()
+
+
+def _grab(win, path):
+    try:
+        from PIL import ImageGrab
+        x, y = win.winfo_rootx(), win.winfo_rooty()
+        ImageGrab.grab((x, y, x + win.winfo_width(), y + win.winfo_height())).save(path)
+    except Exception as e:  # noqa: BLE001  截不到圖不算失敗
+        print(f"schedule screenshot failed: {e}")
+
+
 def s_end():
     res["按下會收起說明、打開紀錄資料夾"] = tip.win is None and len(opened) == 1
-    buttons = (app.btn_main, app.btn_rec, app.btn_update, app.btn_runs, app.btn_copy, app.btn_upgrade)
+    buttons = (app.btn_main, app.btn_rec, app.btn_update, app.btn_runs, app.btn_copy, app.btn_upgrade, app.btn_settings)
     buttons += (app.chk_search,)
     res["一列按鈕在最小寬度下也放得下"] = app.bar.winfo_reqwidth() <= root.minsize()[0] - 2 * A.PAD
     res["按鈕用系統預設游標"] = all(b.cget("cursor") == "" for b in buttons) and app.log.cget("cursor") in ("", "xterm")
@@ -252,12 +309,12 @@ def s_end():
 
 t = 0
 for step in (s_noport, s_setup, s_closed_missing, s_closed, s_unknown, s_idle, s_running, s_uptodate, s_update_failed,
-             s_update_found, s_tip, s_unstick, s_up_start, s_up_progress, s_up_cancelled, s_up_failed, s_up_done, s_end):
+             s_update_found, s_tip, s_unstick, s_up_start, s_up_progress, s_up_cancelled, s_up_failed, s_up_done, s_sched, s_end):
     t += 1500
     root.after(t, step)
 root.mainloop()
 
 for k, v in res.items():
     print("PASS" if v else "FAIL", k)
-assert len(res) >= 22 and all(res.values()), "視窗介面檢查沒有全過"
+assert len(res) >= 25 and all(res.values()), "視窗介面檢查沒有全過"
 print("gui test ok")

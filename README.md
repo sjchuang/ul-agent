@@ -54,10 +54,13 @@ irm https://raw.githubusercontent.com/sjchuang/ul-agent/main/install.ps1 | iex
 也可以從 [Releases](https://github.com/sjchuang/ul-agent/releases) 手動下載（`.dmg` / `-setup.exe`，未簽章）：
 macOS 第一次開啟被擋時到 系統設定 → 隱私權與安全性 →「仍要打開」；Windows SmartScreen 按「其他資訊」→「仍要執行」。
 
-視窗裡可以開始 / 停止解任務、只記錄、檢查更新，並即時看紀錄（按鈕是圖示，滑鼠停一下會出現說明）；
-清單裡的任務打完後，行動力夠就自動搜索還沒完成的地圖再繼續打（視窗的「自動搜索」可以取消勾選，執行中改也會生效；`ulbot start --no-search` 是只有這次不搜索）；
+視窗裡可以開始 / 停止解任務、只記錄，並即時看紀錄；自動搜索、排程、檢查更新都收在設定（齒輪）裡（按鈕是圖示，滑鼠停一下會出現說明）；
+清單裡的任務打完後，行動力夠就自動搜索還沒完成的地圖再繼續打（設定裡的「自動搜索」可以取消勾選，執行中改也會生效；`ulbot start --no-search` 是只有這次不搜索）；
 沒連上遊戲時會說明原因與要去哪裡設定；打開視窗時若有新版，狀態左邊會出現升級按鈕。紀錄存在
 `~/Library/Application Support/ul-agent/runs/`（macOS）或 `%LOCALAPPDATA%\ul-agent\runs\`（Windows）。
+
+排程：視窗的設定（齒輪）按鈕裡可以設定在每天的固定時間、或每隔幾小時自動解任務——時間到會自己從 Steam 開遊戲、走到任務畫面再開始；
+遊戲是排程開的，解完會關掉。ulbot 視窗要開著才會執行。指令列的 `ulbot start --launch` 是同一件事（只做一次）。
 
 自己打包：
 - macOS：`packaging/macos/build_dmg.sh [arm64|x86_64|all]`（需要 submodule 與 `.venv`；Intel 版用 Rosetta），輸出在 `dist/`。

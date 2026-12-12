@@ -173,7 +173,7 @@ def test_aiming():
 ## 狀態（2026-11-28 稽核後）
 - 24 批、1845 個方法全部翻譯；核心的通知類方法（on_buff / open_trap / 霧 / 變身 / get_feat_ids 等）也已照原版補齊。
 - 全部測試以嚴格比對（testkit.assert_match，Ruby 與 Python 紀錄逐筆相同）執行：1100 通過、1 失敗（25 個檔案）。
-- 唯一失敗：tests/test_b17.py::test_invited_low_card_ties。Deck.draw_low_cards 在 8 張以上的牌 (u_value, b_value) 相同時，
+- 唯一失敗（已標成 xfail）：tests/test_b17.py::test_invited_low_card_ties。Deck.draw_low_cards 在 8 張以上的牌 (u_value, b_value) 相同時，
   本機 Ruby 2.6 的 sort_by 不穩定，挑到的牌 id 與 Python 的穩定排序不同（數值相同）。影響技能 308 / 310。
 - 已修的核心問題：dead_q/live_q 改看 total_hit_point、direction_set_q 恆為 True、W*n 條件（owner.table_count()）、
   joker_q、__getattr__ 對未知名稱一律回傳 None、duel 的 move 紀錄順序、harness 的狀態快照 dup。
