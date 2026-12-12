@@ -47,6 +47,8 @@ ulbot/journal.py
 ulbot/logview.py
 ulbot/paths.py
 ulbot/replay.py
+ulbot/launch.py
+ulbot/schedule.py
 ulbot/settings.py
 ulbot/solver.py
 ulbot/steam.py
