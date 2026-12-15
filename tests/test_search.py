@@ -15,6 +15,7 @@ MAPS = [{"id": 14, "progress": 35, "clear": True, "region": 2, "ap": 3, "goal": 
         {"id": 15, "progress": 20, "clear": False, "region": 2, "ap": 3, "goal": 40, "name": "羅瑪爾人的要塞"}]
 SEARCH_OK, SEARCH_CLOSE, FOUND_OK, ERROR_OK, MAP_BTN, START_BTN = (380, 396), (552, 276), (380, 367), (380, 400), (28, 444), (38, 88)
 DECK_NEXT = (46, 644)                                 # 任務畫面左下「下一組隊伍」的箭頭
+RESUME_OK = (335, 376)
 SLIDER0 = (228, 334)                                  # 搜索時間滑桿的最左端（0 分）
 
 
@@ -68,6 +69,8 @@ class FakeGame:
             st["search"] = {"ok": vis(SEARCH_OK), "close": vis(SEARCH_CLOSE), "map": self.search_map, "time": self.stime,
                             "label": f"{self.stime * 30}分", "zero": {"x": SLIDER0[0], "y": SLIDER0[1]},
                             "cost": next(m["ap"] for m in self.maps if m["id"] == self.search_map)}
+        elif self.dialog == "resume":                 # 「有中斷的任務。繼續這項任務嗎?」
+            st["resume"] = {"x": RESUME_OK[0], "y": RESUME_OK[1], "inp": True}
         elif self.dialog == "found":
             st["found"] = {"x": FOUND_OK[0], "y": FOUND_OK[1], "inp": True}
         elif self.dialog == "error":
@@ -111,6 +114,8 @@ class FakeGame:
                     self.rows.append({"quest_id": 341, "quest_find": self._iso(3 if self.mode == "skew" else -1), "name": "羅瑪爾人的要塞2"})
                     self.dialog = "found"
         elif d in ("found", "error"):
+            self.dialog = None
+        elif d == "resume" and p == RESUME_OK:
             self.dialog = None
         elif d == "land" and p == START_BTN:
             self.ap -= self.quest_ap
@@ -338,3 +343,13 @@ def test_loop_stale_id_after_last_quest(make, real_is_stale):
     assert calls == ([] if real_is_stale else [341])
     assert ("note", {"what": "stale_quest", "quest_id": 10012 if real_is_stale else 341}) in r.events
     assert r.events[-1][1]["reason"] == "任務清單是空的；自動搜索已關閉"
+
+
+def test_interrupted_quest_dialog_is_confirmed(make):
+    """遊戲重開後進任務畫面：「有中斷的任務。繼續這項任務嗎?」按 ok 接著打，不能當成沒清掉的舊 id（2026-12-15 22:12）。"""
+    g, r = make(ap=0)
+    g.current, g.dialog = 460, "resume"
+    assert r.loop() == 1
+    assert g.clicks[0] == (RESUME_OK, "resume")
+    assert ("note", {"what": "resume_quest", "quest_id": 460}) in r.events
+    assert any("有中斷的任務（quest 460）" in m for m in r.logs)

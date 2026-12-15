@@ -73,7 +73,19 @@ _QUEST_JS = r"""(() => {
     return f && c ? {id: Number(f[1]), ...c} : null;
   }).filter(x => x);
   const sp = q.search_params || {};
+  // 「確認：有中斷的任務。繼續這項任務嗎?」（遊戲重開後進任務畫面時跳出；通用的確認視窗，沒有自己的屬性名）：
+  // 找寫著「中斷」的文字，和寫著 ok 的文字底下那顆可以按的按鈕（材質 btn_gene）
+  let resume = null;
+  const top = (q.children ? q.children.list : []).filter(o => vis(o) && o.depth >= 100);
+  const texts = o => o.type === 'Text' ? [String(o.text)] : (o.list || []).filter(vis).flatMap(texts);
+  if (top.some(o => texts(o).some(t => /中斷|中断|interrupt/i.test(t)))) {
+    const t = top.find(o => o.type === 'Text' && /^ok$/i.test(String(o.text).trim()));
+    const b = t && top.find(o => o.type === 'Image' && o.texture && o.texture.key === 'btn_gene'
+                                 && Math.abs(o.x - t.x) < 2 && Math.abs(o.y - t.y) < 2);
+    if (b) resume = {x: Math.round(b.x), y: Math.round(b.y), inp: !!(b.input && b.input.enabled)};
+  }
   return JSON.stringify({
+    resume,
     active: game.scene.isActive('Quest'),
     current: q.quest.current_quest_id,
     ap: q.player_ap ? q.player_ap.ap : null,
@@ -755,6 +767,12 @@ class Runner:
                 if st is None:
                     self.log("!! 不在任務畫面，停止")
                     break
+            if st.get("resume") and st["resume"]["inp"]:    # 遊戲重開後：「有中斷的任務。繼續這項任務嗎?」→ ok，接著打
+                self.bot.g.click(st["resume"]["x"], st["resume"]["y"])
+                self.log(f"有中斷的任務（quest {st['current']}）：確認視窗 → ok，繼續這個任務")
+                self.bot.jr.write("note", what="resume_quest", quest_id=st["current"])
+                time.sleep(2.0)
+                continue
             if st["found"] and st["found"]["inp"]:          # 搜索完成的通知（遊戲資料確認是這個視窗）
                 self.bot.g.click(st["found"]["x"], st["found"]["y"])
                 self.log("搜索完成通知 → OK")

@@ -329,7 +329,12 @@
       `btn_back`（原點 1,0、48×32，中心 736,16）：按它回大廳再按 QUEST。2026-12-14 實機逐一進出確認 Compo / Friend 以外的八個；
       從商店畫面開始 → 「商店畫面 → 返回大廳」→「大廳 → QUEST」→ 任務畫面。
     - 任務的對戰打到一半（`Quest` 不在前景、`MainA` 在跑、`quest.current_quest_id` 有值）：直接交給 Runner 接著打
-      （這個判斷只有假頁面測試，還沒在實機的對戰中試過）。
+      （2026-12-15 實機：對戰中停止再開始 →「任務 460 的對戰進行中：接著打」→ 接續出牌）。
+    - 遊戲重開後進任務畫面會跳出「確認：有中斷的任務。繼續這項任務嗎?」（ok / cancel；通用確認視窗，depth 100，
+      文字和 `btn_gene` 按鈕直接掛在場景上、沒有屬性名）。`_QUEST_JS` 的 `resume` 找寫著「中斷」的文字和 ok 底下的按鈕
+      （335,376），`Runner.loop` 按 ok 接著打。0.1.22 沒認得它：把進行中的任務當成沒清掉的舊 id、點地圖又被視窗擋住，
+      就以「沒有可解的任務」結束（2026-12-15 22:12）。實機確認按 ok 後接續 quest 460。
+      測試：`tests/test_search.py::test_interrupted_quest_dialog_is_confirmed`。
     - 其他不認得的畫面（對人對戰、劇情…）20 秒就放棄、不動它。
   - 實機：關著的遊戲 → 任務畫面約 15 秒（Steam 已開、2 個 Information 視窗）。
 - 隊伍：排程設定的「隊伍 Deck」（`sched_deck`，0 = 遊戲裡目前選的）→ `ulbot start --deck N` → `Runner.select_deck`：
