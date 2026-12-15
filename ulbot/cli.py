@@ -4,8 +4,8 @@
                        還沒完成的地圖（地圖畫面上有進度條的那一張），直到沒有可解的任務、行動力也不夠搜索為止
                        ulbot start --no-search 這次不自動搜索；視窗介面的「自動搜索」勾選項目是同一件事的長期設定
                        （存在 settings.json，執行中改也會生效）
-                       ulbot start --launch 遊戲沒開就先從 Steam 啟動，並從標題 / 大廳自己走到任務畫面再開始；
-                       遊戲是這次開的，解完會把它關掉（視窗介面的排程用的就是這個）
+                       每次開始都先看遊戲停在哪個畫面：沒開就從 Steam 啟動，標題 / 大廳 / 牌組、商店等畫面就自己走到任務畫面
+                       ulbot start --launch 遊戲是這次開的話，解完把它關掉（視窗介面的排程用的就是這個）
                        ulbot start --deck N 先把任務畫面左下的隊伍換成 Deck N 再開始（換不了就不開始）
     ulbot start -f     同上，但在前景執行（直接看到紀錄，Ctrl+C 停止）
     ulbot stop         停止目前的解任務（會解除輸入鎖定）
@@ -22,7 +22,7 @@
 
 每次執行（start / record）都會在 runs/<時間>/ 寫：log.txt（給人看）、game.jsonl（結構化事件，給分析用）。
 
-前提：遊戲以 --remote-debugging-port=9222 啟動，停在任務地圖畫面，並已選好要用的隊伍。
+前提：遊戲的 Steam 啟動選項有 --remote-debugging-port=9222，並已選好要用的隊伍（遊戲沒開、不在任務畫面都會自己處理）。
 只會按它認得的按鈕：任務清單的列（依遊戲資料確認有這個任務）、任務詳情的開始鈕（確認出現後才按）、
 搜索完成的通知（依遊戲資料確認是這個視窗）；搜索時按地圖名稱、搜索視窗的 OK（確認地圖與行動力和預期相同才按）。
 其他視窗一律不碰。
@@ -955,7 +955,8 @@ def cmd_setup_steam(yes: bool = False) -> int:
 
 def cmd_start(foreground: bool, mode: str = "start", search: bool = True, launch: bool = False, deck: int = 0):
     """search=False：這次執行不自動搜索（ulbot start --no-search）。True：照設定（settings 的 search，預設開）。
-    launch=True：遊戲沒開就先啟動，並自己走到任務畫面（launch.open_game，在背景程序裡做）。
+    解任務（mode start）每次開始都先看遊戲在哪個畫面、自己走到任務畫面，遊戲沒開就先啟動（launch.open_game，在背景程序裡做）。
+    launch=True（排程、--launch）：遊戲是這次開的，解完就關掉；False：留著。
     deck=N：開始前把隊伍換成 Deck N（Runner.select_deck）；0 = 用遊戲裡目前選的。"""
     if deck and mode == "start":
         os.environ["ULBOT_DECK"] = str(int(deck))
@@ -972,7 +973,7 @@ def cmd_start(foreground: bool, mode: str = "start", search: bool = True, launch
         print(f"已經在執行中（pid {pid}）。要停止請用 ulbot stop")
         return 1
     state = game_state()
-    if state != "ok" and not (launch and mode == "start" and state in ("closed", "starting")):
+    if state != "ok" and not (mode == "start" and state in ("closed", "starting")):
         print(f"連不上遊戲：{game_hint(state)}")
         return 1
     RUNS.mkdir(parents=True, exist_ok=True)
@@ -1025,15 +1026,14 @@ def _run(out: Path, mode: str = "start") -> int:
                 rec.jr.close()
             _drop_pid()
     runner = None
-    opened = finished = False                  # 遊戲是這次開的（--launch）；解任務正常跑完
+    opened = finished = False                  # 遊戲是這次開的；解任務正常跑完
     try:
-        if os.environ.get("ULBOT_LAUNCH") == "1":
-            from . import launch
-            try:
-                opened = launch.open_game(lambda m: _plain_log(out, m))
-            except launch.LaunchError as e:
-                _plain_log(out, f"!! 沒有開始解任務：{e}")
-                return 1
+        from . import launch                   # 每次開始都自己判斷畫面：沒開就開、標題 / 大廳 / 其他畫面就走到任務畫面
+        try:
+            opened = launch.open_game(lambda m: _plain_log(out, m))
+        except launch.LaunchError as e:
+            _plain_log(out, f"!! 沒有開始解任務：{e}")
+            return 1
         runner = Runner(out, search=os.environ.get("ULBOT_NO_SEARCH") != "1")
         if runner.lock:
             runner.bot.g.lock(True)
@@ -1061,7 +1061,7 @@ def _run(out: Path, mode: str = "start") -> int:
             except Exception:  # noqa: BLE001
                 pass
             runner.bot.g.close()
-        if opened and finished:                # 遊戲是這次開的、也正常跑完了：關掉（自己按停止的話留著）
+        if opened and finished and os.environ.get("ULBOT_LAUNCH") == "1":   # 排程 / --launch：遊戲是這次開的、也正常跑完了就關掉
             from . import steam
             try:
                 steam.close_game(log=lambda _m: _plain_log(out, "遊戲是這次開的：關閉遊戲"))
@@ -1203,7 +1203,7 @@ def main(argv=None):
     s.add_argument("-f", "--foreground", action="store_true", help="在前景執行（Ctrl+C 停止）")
     s.add_argument("--no-search", action="store_true", help="這次執行不要自動搜索新任務（不改設定）")
     s.add_argument("--deck", type=int, default=0, metavar="N", help="開始前把隊伍換成 Deck N（預設用遊戲裡目前選的）")
-    s.add_argument("--launch", action="store_true", help="遊戲沒開就先啟動，並自己走到任務畫面；遊戲是這次開的，解完會關掉")
+    s.add_argument("--launch", action="store_true", help="遊戲是這次開的話，解完把它關掉（排程用；不加也會自己開遊戲、走到任務畫面，只是不關）")
     sub.add_parser("stop", help="停止目前的解任務")
     rs = sub.add_parser("restart", help="停止後用目前的程式重新開始（套用更新）")
     rs.add_argument("-f", "--foreground", action="store_true", help="在前景執行（Ctrl+C 停止）")

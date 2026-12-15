@@ -113,14 +113,20 @@ class FakePage:
                 st["blockers"] = 1
         elif self.scene == "quest":
             st["active"] = ["Quest", "Session"]
-        elif self.scene == "battle":
+        elif self.scene == "battle":                 # 對人對戰：沒有進行中的任務
             st["active"] = ["MainA", "Session"]
+        elif self.scene == "quest_duel":             # 任務的對戰打到一半
+            st["active"], st["duel"] = ["MainA", "Session"], 462
+        elif self.scene == "edit":
+            st["active"], st["back"] = ["Edit", "Session"], {"scene": "Edit", "x": 736, "y": 16}
         return st
 
     def click(self, x, y):
         self.clicks.append((x, y, self.scene))
         if self.scene == "title" and (x, y) == (380, 340):
             self.scene, self.until = "to_lobby", self.clock.t + 4
+        elif self.scene == "edit" and (x, y) == (736, 16):
+            self.scene, self.until = "to_lobby", self.clock.t + 2
         elif self.scene == "lobby" and (x, y) == (380, 529) and self.dialogs:
             self.dialogs -= 1
         elif self.scene == "lobby" and (x, y) == (464, 243) and not self.dialogs and not self.unknown:
@@ -158,6 +164,20 @@ def test_goto_quest_leaves_other_screens_alone():
     with pytest.raises(launch.LaunchError, match="不動它"):
         go(p, c, fresh=False)
     assert p.clicks == [] and c.t < 60
+
+
+def test_goto_quest_backs_out_of_a_lobby_sub_screen():
+    c = Clock()
+    p = FakePage(c, "edit", dialogs=0)
+    log = go(p, c, fresh=False)
+    assert p.scene == "quest" and [k[2] for k in p.clicks] == ["edit", "lobby"]
+    assert log[0] == "牌組畫面 → 返回大廳" and log[-1] == "已在任務畫面"
+
+
+def test_goto_quest_resumes_a_quest_duel():
+    c = Clock()
+    p = FakePage(c, "quest_duel")
+    assert go(p, c, fresh=False) == ["任務 462 的對戰進行中：接著打"] and p.clicks == []
 
 
 def test_goto_quest_gives_up_on_an_unknown_dialog():

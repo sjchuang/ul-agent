@@ -87,6 +87,8 @@ def s_closed_missing():
 def s_closed():
     res["closed：提示開啟遊戲、沒有複製按鈕"] = (app.sub.cget("text").startswith("還沒開啟遊戲") and not app.btn_copy.winfo_ismapped()
                                          and not app.btn_setup.winfo_ismapped())
+    res["closed：可以按開始（會自己開遊戲），只記錄不行"] = (
+        enabled(app.btn_main, app.btn_rec) == (True, False) and "啟動遊戲" in app.sub.cget("text") and "啟動遊戲" in app.btn_main.tip.text)
     state["v"] = "unknown"
 
 
@@ -316,5 +318,5 @@ root.mainloop()
 
 for k, v in res.items():
     print("PASS" if v else "FAIL", k)
-assert len(res) >= 25 and all(res.values()), "視窗介面檢查沒有全過"
+assert len(res) >= 26 and all(res.values()), "視窗介面檢查沒有全過"
 print("gui test ok")

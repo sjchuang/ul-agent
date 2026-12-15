@@ -308,19 +308,29 @@
 
 視窗的設定（齒輪）按鈕 → 設定視窗的「排程」：啟用、「每隔 N 小時」或「每天 HH:MM, …」。時間到就執行 `ulbot start --launch`。
 
+2026-12-14 起**每次**開始解任務（視窗的開始按鈕、`ulbot start`、排程、升級後重新開始）都先跑 `launch.open_game`：
+自己判斷遊戲停在哪個畫面、走到任務畫面；`--launch`（排程）只剩「遊戲是這次開的，解完關掉」的意思。
+視窗的開始按鈕在遊戲沒開（Steam 設定檔已有啟動選項）、啟動中時也可以按；只記錄仍然要先連上遊戲。
+
 - 計時在視窗裡（`app.App._sched_tick` 每秒問 `schedule.Planner.due`）：視窗關著不會執行。設定存 settings.json 的
   `sched_on` / `sched_mode`（every、times）/ `sched_every`（分鐘）/ `sched_times`。
   - 每隔：從上一次執行結束（自己按開始的也算）、或啟用排程 / 打開視窗的時候起算；電腦睡過頭，醒來就跑。
   - 每天：晚了超過 30 分鐘（`schedule.LATE_S`）不補跑，等下一個時間。
   - 到點時機器人還在跑（或正在升級）就跳過那一次。設定按鈕的提示、設定視窗裡都顯示下一次的時間。
-- `ulbot start --launch`（`cli.cmd_start(launch=True)` → 背景程序裡 `launch.open_game`）：
+- 背景程序裡的 `launch.open_game`（`cli._run`）：
   遊戲沒開就 `steam.launch_game`，等連得上（最多 240 秒），再走到任務畫面（`launch.goto_quest`，最多 180 秒）：
   - 標題畫面 = 場景 `Unlight`，按 `title`（整張圖）→ `PreBoot` → `Boot` → `Lobby`。
   - 大廳一進去會連續跳出「Information」視窗（成就獎勵 `check_achievement`、補償 `get_compensation`）：
     找場景裡材質是 `lobby_info_btn`、可以按的物件按下去，直到沒有；視窗的底板是 depth 200 的互動 Zone，
     還有這種東西擋著時不按 QUEST（30 秒都是不認得的視窗就放棄）。
   - 連續 3 次沒有視窗才按 `btn_quest`（左上角原點，160×160）→ 場景 `Quest`。
-  - 遊戲本來就開著：從目前畫面接著走；停在別的畫面（對戰、編輯牌組…）20 秒就放棄、不動它。
+  - 遊戲本來就開著：從目前畫面接著走。
+    - 大廳進得去的畫面（`launch.BACK`：Edit、Compo、Shop、Lot、Item、Library、Option、Match、Raid、Friend）右上角都有同一個
+      `btn_back`（原點 1,0、48×32，中心 736,16）：按它回大廳再按 QUEST。2026-12-14 實機逐一進出確認 Compo / Friend 以外的八個；
+      從商店畫面開始 → 「商店畫面 → 返回大廳」→「大廳 → QUEST」→ 任務畫面。
+    - 任務的對戰打到一半（`Quest` 不在前景、`MainA` 在跑、`quest.current_quest_id` 有值）：直接交給 Runner 接著打
+      （這個判斷只有假頁面測試，還沒在實機的對戰中試過）。
+    - 其他不認得的畫面（對人對戰、劇情…）20 秒就放棄、不動它。
   - 實機：關著的遊戲 → 任務畫面約 15 秒（Steam 已開、2 個 Information 視窗）。
 - 隊伍：排程設定的「隊伍 Deck」（`sched_deck`，0 = 遊戲裡目前選的）→ `ulbot start --deck N` → `Runner.select_deck`：
   任務畫面左下的箭頭 `deck_next`（46,644；`deck_prev` 在 16,644）每按一次 `deck_now` 加 1、到 `deck_max` 繞回 1，

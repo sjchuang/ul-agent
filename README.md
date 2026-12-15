@@ -62,6 +62,8 @@ macOS 第一次開啟被擋時到 系統設定 → 隱私權與安全性 →「�
 排程：視窗的設定（齒輪）按鈕裡可以設定在每天的固定時間、或每隔幾小時自動解任務——時間到會自己從 Steam 開遊戲、走到任務畫面再開始；
 遊戲是排程開的，解完會關掉。ulbot 視窗要開著才會執行。指令列的 `ulbot start --launch` 是同一件事（只做一次）。
 
+自己按開始（或 `ulbot start`）也一樣不用先開遊戲：每次開始都會先看遊戲停在哪個畫面——沒開就從 Steam 啟動，停在標題、大廳或牌組 / 商店等畫面就自己走到任務畫面，任務的對戰打到一半就接著打。自己按開始的，解完不會關遊戲。
+
 自己打包：
 - macOS：`packaging/macos/build_dmg.sh [arm64|x86_64|all]`（需要 submodule 與 `.venv`；Intel 版用 Rosetta），輸出在 `dist/`。
 - Windows：推 `v*` 標籤時 GitHub Actions（`.github/workflows/windows.yml`）會自動打包並附到 release，

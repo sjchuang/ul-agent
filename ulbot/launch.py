@@ -1,11 +1,13 @@
-"""開啟遊戲並走到任務畫面（ulbot start --launch、視窗介面的排程用）。
+"""開啟遊戲並走到任務畫面（每次開始解任務都先做：ulbot start、視窗的開始按鈕、排程）。
 
 流程（2026-12-12 實機確認）：
     Steam 啟動遊戲 → 標題畫面（場景 Unlight，「Click to Start」）按一下 → PreBoot / Boot → 大廳（Lobby）。
     大廳一進去可能連續跳出幾個「Information」視窗（成就獎勵、補償）：按它的 OK（材質 lobby_info_btn）直到沒有。
     再按 QUEST（btn_quest）→ 任務畫面（Quest）。
-遊戲本來就開著時從目前的畫面接著走；不是標題 / 大廳 / 任務畫面（例如你正在對戰、編輯牌組）就不動它。
-只按上面這幾個按鈕，別的視窗不碰（等到逾時就放棄）。
+遊戲本來就開著時從目前的畫面接著走。大廳進得去的畫面（牌組 Edit、合成 Compo、商店 Shop、暗房 Lot、道具 Item、圖鑑 Library、
+選項 Option、對戰大廳 Match、Raid、好友 Friend）右上角都有同一個返回按鈕（btn_back，中心 736,16；2026-12-14 實機逐一確認
+Compo / Friend 以外的八個）：按它回大廳。任務的對戰打到一半（MainA 在跑、任務畫面記著進行中的任務）就直接接著打。其他畫面（例如正在對人對戰、劇情）不動它，等到逾時就放棄。
+只按上面這幾個按鈕，別的視窗不碰。
 """
 from __future__ import annotations
 
@@ -14,17 +16,26 @@ import time
 
 LAUNCH_S = 240          # 從啟動到連得上遊戲，最多等這麼久（Steam 登入、更新都算在內）
 NAV_S = 180             # 連上之後走到任務畫面，最多等這麼久
-OTHER_S = 20            # 遊戲本來就開著、停在別的畫面：等這麼久還是沒變就放棄（不打擾正在玩的人）
+OTHER_S = 20            # 遊戲本來就開著、停在不認得的畫面：等這麼久還是沒變就放棄（不打擾正在玩的人）
+BACK = {"Edit": "牌組", "Compo": "合成", "Shop": "商店", "Lot": "暗房", "Item": "道具", "Library": "圖鑑",
+        "Option": "選項", "Match": "對戰大廳", "Raid": "Raid", "Friend": "好友"}     # 有返回按鈕、可以直接退回大廳的畫面
 BLOCKED_S = 30          # 大廳有不認得的視窗擋著：等這麼久就放棄
 
 _NAV_JS = r"""(() => {
   if (typeof game === 'undefined' || !game.scene) return 'null';
   const act = game.scene.getScenes(true).map(s => s.scene.key);
-  const out = {active: act, title: null, ok: [], quest: null, ready: false, blockers: 0};
+  const out = {active: act, title: null, ok: [], quest: null, ready: false, blockers: 0, back: null, duel: null};
+  const q = game.scene.getScene('Quest');           // 任務的對戰中（任務畫面不在前景，對戰場景 MainA 在跑）
+  if (q && q.quest && q.quest.current_quest_id != null && !act.includes('Quest') && act.includes('MainA')) out.duel = q.quest.current_quest_id;
   const vis = o => !!(o && o.scene && o.visible && o.active);
   const u = game.scene.getScene('Unlight');
   if (act.includes('Unlight') && u && vis(u.title) && u.input.enabled && u.cameras.main.alpha === 1)
     out.title = {x: Math.round(u.title.x), y: Math.round(u.title.y)};
+  for (const k of BACK_KEYS) {
+    const s = act.includes(k) && game.scene.getScene(k), b = s && s.btn_back;
+    if (b && vis(b) && b.input && b.input.enabled && s.input.enabled && s.cameras.main.alpha === 1)
+      out.back = {scene: k, x: Math.round(b.x + (0.5 - b.originX) * b.displayWidth), y: Math.round(b.y + (0.5 - b.originY) * b.displayHeight)};
+  }
   const l = game.scene.getScene('Lobby');
   if (act.includes('Lobby') && l && l.cameras && l.cameras.main) {
     const walk = (o, px, py) => {
@@ -42,7 +53,7 @@ _NAV_JS = r"""(() => {
       out.quest = {x: Math.round(b.x + (0.5 - b.originX) * b.displayWidth), y: Math.round(b.y + (0.5 - b.originY) * b.displayHeight)};
   }
   return JSON.stringify(out);
-})()"""
+})()""".replace("BACK_KEYS", json.dumps(list(BACK)))
 
 
 class LaunchError(Exception):
@@ -96,18 +107,29 @@ def goto_quest(page, log, fresh: bool, clock=time, nav_s: float = NAV_S) -> None
             clock.sleep(1.0)
             continue
         act = st["active"]
-        where = "quest" if "Quest" in act else "title" if st["title"] else "lobby" if "Lobby" in act else "other"
+        where = ("quest" if "Quest" in act else "title" if st["title"] else "lobby" if "Lobby" in act else
+                 "duel" if st.get("duel") is not None else "other")
         if where != said and where != "other":
-            log({"quest": "已在任務畫面", "title": "標題畫面 → Click to Start", "lobby": "大廳"}[where])
+            log({"quest": "已在任務畫面", "title": "標題畫面 → Click to Start", "lobby": "大廳",
+                 "duel": f"任務 {st.get('duel')} 的對戰進行中：接著打"}[where])
             said = where
-        if where == "quest":
+        if where in ("quest", "duel"):
             return
+        if where == "other" and st.get("back"):      # 牌組 / 商店⋯：按返回回大廳
+            b = st["back"]
+            if now - pressed > 5:
+                log(f"{BACK.get(b['scene'], b['scene'])}畫面 → 返回大廳")
+                page.click(b["x"], b["y"])
+                pressed, said = now, "back"
+            other = None
+            clock.sleep(0.5)
+            continue
         if where == "other":
             # 剛按完按鈕的轉場、載入也會走到這裡：只有遊戲本來就開著、而且一直停在別的畫面才放棄
             other = other or now
             if not fresh and said is None and now - other > OTHER_S:
                 raise LaunchError(f"遊戲停在別的畫面（{'、'.join(a for a in act if a not in ('Session', 'Loader', 'MainAAssets', 'Bug')) or '?'}），"
-                                  "不是標題 / 大廳 / 任務畫面：不動它")
+                                  "不知道怎麼從這裡回任務畫面：不動它")
             clock.sleep(0.5)
             continue
         other = None

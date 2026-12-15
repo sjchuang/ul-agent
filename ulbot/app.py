@@ -820,7 +820,7 @@ class App:
         if cli._running():
             self.run_cmd(cli.cmd_stop)
         else:
-            self.run_cmd(cli.cmd_start, False)
+            self.run_cmd(cli.cmd_start, False)       # 遊戲沒開會先開、不在任務畫面會自己走過去；解完不關（排程才關）
 
     def run_cmd(self, fn, *args):
         """在背景執行緒跑 cli 指令（啟動最多要等 10 秒），把它印出的訊息加到紀錄框。"""
@@ -881,6 +881,8 @@ class App:
     @staticmethod
     def _hint(state: str, opt: str, auto: bool) -> str:
         if not auto:
+            if state == "closed":
+                return "還沒開啟遊戲：按 ▶ 會從 Steam 啟動遊戲、走到任務畫面，再開始解任務。"
             return cli.game_hint(state)
         if state == "closed":
             return (f"還沒開啟遊戲，Steam 啟動選項也還沒有\n{cli.PORT_OPTION}：\n"
@@ -965,8 +967,10 @@ class App:
             if pid:
                 self.btn_main.set(icon="stop", kind="danger", enabled=idle, tip="停止")
             else:
-                self.btn_main.set(icon="play", kind="primary", enabled=idle and ok,
-                                  tip="開始解任務（先停在任務地圖、選好隊伍）" if ok else "開始解任務（要先連上遊戲）")
+                can = ok or state == "starting" or (state == "closed" and opt != "missing")   # 遊戲沒開：開始時自己開
+                self.btn_main.set(icon="play", kind="primary", enabled=idle and can,
+                                  tip="開始解任務（不在任務畫面會自己走過去；用遊戲裡目前選的隊伍）" if ok else
+                                  "開始解任務（會先啟動遊戲、走到任務畫面）" if can else "開始解任務（要先連上遊戲）")
             self.btn_rec.set(enabled=idle and not pid and ok)
             self.btn_runs.set(tip="打開紀錄資料夾" + (f"\n{'這次' if pid else '上一次'}的紀錄：{out.name}" if out else ""))
         self._show_log(out)
