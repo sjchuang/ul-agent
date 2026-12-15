@@ -322,6 +322,126 @@ class Check(tk.Canvas):
                          fill=TEXT if self.value or self.hover else MUTED)
 
 
+class Radio(Check):
+    """單選圓鈕（排程的「每隔 / 每天」）：按下只會選上，不會取消。"""
+
+    def _press(self, _e):
+        self.tip.hide(quiet_s=1.5)
+        self.set(True)
+        self.command(True)
+
+    def _draw(self):
+        self.delete("all")
+        b = self.BOX
+        x0, y0 = self.PAD, (self.h - b) / 2
+        ring = ACCENT_HI if self.value and self.hover else ACCENT if self.value else MUTED if self.hover else FAINT
+        self.create_oval(x0 + 1, y0 + 1, x0 + b - 1, y0 + b - 1, outline=ring, width=2,
+                         fill="#1C1C25" if self.hover and not self.value else BG)
+        if self.value:
+            self.create_oval(x0 + 5, y0 + 5, x0 + b - 5, y0 + b - 5, fill=ring, outline=ring)
+        self.create_text(x0 + b + self.GAP, self.h / 2, text=self.text, font=self.font, anchor="w",
+                         fill=TEXT if self.value or self.hover else MUTED)
+
+
+class Switch(tk.Canvas):
+    """開關（自動搜索、啟用排程）。和 Check 一樣：value、set()、按下就切換並呼叫 command(value)。"""
+
+    W, H = 40, 22
+
+    def __init__(self, master, command, value: bool = False, tip: str = "", tip_font=None):
+        super().__init__(master, width=self.W, height=self.H, bg=master["bg"], highlightthickness=0, bd=0)
+        self.command, self.value, self.hover = command, bool(value), False
+        self.tip = Tooltip(self, tip, tip_font)
+        self.bind("<Enter>", lambda e: self._hover(True), add="+")
+        self.bind("<Leave>", lambda e: self._hover(False), add="+")
+        self.bind("<ButtonPress-1>", self._press)
+        self._draw()
+
+    def set(self, value: bool):
+        if bool(value) != self.value:
+            self.value = bool(value)
+            self._draw()
+
+    def _hover(self, on: bool):
+        self.hover = on
+        self._draw()
+
+    def _press(self, _e):
+        self.tip.hide(quiet_s=1.5)
+        self.value = not self.value
+        self._draw()
+        self.command(self.value)
+
+    def _draw(self):
+        self.delete("all")
+        w, h = self.W - 1, self.H - 1
+        r = h / 2
+        fill = (ACCENT_HI if self.hover else ACCENT) if self.value else ("#353543" if self.hover else "#2A2A36")
+        self.create_line(r, r, w - r, r, fill=fill, width=h, capstyle="round")
+        cx = w - r if self.value else r
+        self.create_oval(cx - r + 3, 3, cx + r - 3, h - 3, fill="#FFFFFF" if self.value else MUTED, outline="")
+
+
+class NavItem(tk.Canvas):
+    """設定視窗左邊的分頁：圖示加名稱，選到的那一頁有底色。"""
+
+    def __init__(self, master, text: str, icon: str, command, font, width: int):
+        super().__init__(master, width=width, height=32, bg=master["bg"], highlightthickness=0, bd=0)
+        self.text, self.icon, self.command, self.font, self.w = text, icon, command, font, width
+        self.selected = self.hover = False
+        self.bind("<Enter>", lambda e: self._hover(True), add="+")
+        self.bind("<Leave>", lambda e: self._hover(False), add="+")
+        self.bind("<ButtonPress-1>", lambda e: self.command())
+        self._draw()
+
+    def select(self, on: bool):
+        self.selected = on
+        self._draw()
+
+    def _hover(self, on: bool):
+        self.hover = on
+        self._draw()
+
+    def _draw(self):
+        self.delete("all")
+        w, h, r = self.w - 1, 31, 8
+        if self.selected or self.hover:
+            bg = "#252033" if self.selected else "#1A1A22"
+            pts = [r, 0, w - r, 0, w, 0, w, r, w, h - r, w, h, w - r, h, r, h, 0, h, 0, h - r, 0, r, 0, 0]
+            self.create_polygon(pts, smooth=True, fill=bg, outline=bg)
+        fg = TEXT if self.selected else MUTED if not self.hover else TEXT
+        icons.draw(self, self.icon, 20, 16, 16, ACCENT_SOFT if self.selected else fg)
+        self.create_text(36, 16, text=self.text, font=self.font, anchor="w", fill=fg)
+
+
+class Stepper(tk.Frame):
+    """‹ Deck2 › ：0 = 用遊戲裡目前選的，1–9 = Deck 編號。改了就呼叫 command(value)。"""
+
+    def __init__(self, master, command, font, value: int = 0, top: int = 9):
+        super().__init__(master, bg=master["bg"])
+        self.command, self.value, self.top = command, int(value), top
+        self.b_dn = Button(self, lambda: self._step(-1), "ghost", 26, 26, icon="left", icon_size=12)
+        self.b_dn.pack(side="left")
+        self.lbl = tk.Label(self, text="", font=font, fg=TEXT, bg=master["bg"], width=8)
+        self.lbl.pack(side="left")
+        self.b_up = Button(self, lambda: self._step(1), "ghost", 26, 26, icon="right", icon_size=12)
+        self.b_up.pack(side="left")
+        self._show()
+
+    def set(self, value: int):
+        self.value = max(0, min(self.top, int(value)))
+        self._show()
+
+    def _step(self, d: int):
+        self.set(self.value + d)
+        self.command(self.value)
+
+    def _show(self):
+        self.lbl.config(text=f"Deck{self.value}" if self.value else "目前選的", fg=TEXT if self.value else MUTED)
+        self.b_dn.set(enabled=self.value > 0)
+        self.b_up.set(enabled=self.value < self.top)
+
+
 class _Progress(io.StringIO):
     """收集指令印出的訊息，同時把最新的一行交給 cb（顯示目前進行到哪一步）。"""
 
@@ -361,7 +481,7 @@ class App:
         self.f_body, self.f_small, self.f_status = F(12), F(11), F(12, "bold")
         tf = self.f_small
 
-        # ── 一列：開始 / 只記錄 / 設定（自動搜索、排程、軟體更新都在設定視窗裡）；右邊是狀態（含遊戲連線）與紀錄資料夾 ──
+        # ── 一列：開始 / 只記錄 / 設定（自動搜索、排程、紀錄資料夾、軟體更新都在設定視窗裡）；右邊是狀態（含遊戲連線） ──
         bar = tk.Frame(root, bg=BG)
         bar.pack(fill="x", padx=PAD, pady=(PAD, 10))
         self.btn_main = Button(bar, self.toggle, "primary", 52, BTN, icon="play", icon_size=17, tip="開始解任務", tip_font=tf)
@@ -373,11 +493,8 @@ class App:
         self.btn_settings.pack(side="left", padx=(6, 0))
         self.planner = schedule.Planner()
         self.sched_cfg = schedule.config(settings.load())
-        self.btn_runs = Button(bar, self.open_runs, width=BTN, height=BTN, icon="folder", icon_size=16,
-                               tip="打開紀錄資料夾", tip_font=tf)
-        self.btn_runs.pack(side="right")
         self.status = tk.Label(bar, text="", font=self.f_status, fg=TEXT, bg=BG)
-        self.status.pack(side="right", padx=(0, 10))
+        self.status.pack(side="right")
         self.status_tip = Tooltip(self.status, "", tf)
         self.bar = bar
         self.btn_upgrade: Button | None = None          # 有新版時才出現在狀態左邊
@@ -504,6 +621,7 @@ class App:
             msg += "\n背景執行中的機器人在換版本時會停止，裝好後自動重新開始。"
         if not messagebox.askokcancel("ulbot", msg):
             return
+        self.settings_win.withdraw()                  # 升級進度顯示在主視窗：設定視窗（開著的話）收起來
         self.upgrading = latest
         self._up_cancel.clear()
         for b in (self.btn_upgrade, self.btn_update):
@@ -664,7 +782,7 @@ class App:
             self.run_cmd(cli.cmd_start, False, "start", True, True, settings.get("sched_deck"))
         text = self._sched_text()
         self.sched_next.config(text=text.replace("\n", "　"), fg=MUTED if self.sched_cfg is None else ACCENT_SOFT)
-        self.btn_settings.set(tip="設定：自動搜索、排程、軟體更新\n" + text)
+        self.btn_settings.set(tip="設定：自動搜索、排程、紀錄、軟體更新\n" + text)
 
     def _sched_text(self) -> str:
         """排程目前的狀態（設定按鈕的提示、設定視窗裡都顯示這一段）。"""
@@ -680,12 +798,13 @@ class App:
 
     # ── 設定視窗 ──────────────────────────────────────────
     def _build_settings(self):
-        """設定視窗：自動搜索、排程、軟體更新。開視窗時就建好、先藏著（按設定按鈕才顯示，關閉只是藏起來），
-        所以裡面的按鈕一直都在。自動搜索一勾就生效；排程按「儲存」才寫進設定。"""
+        """設定視窗：左邊分頁（一般 / 排程 / 紀錄 / 關於），右邊是那一頁的內容。開視窗時就建好、先藏著
+        （按設定按鈕才顯示，關閉只是藏起來），所以裡面的按鈕一直都在。每一項改了就存，沒有「儲存」按鈕；
+        排程的欄位填錯時框變紅、下面寫原因，排程維持上一次正確的設定。"""
         w = self.settings_win = tk.Toplevel(self.root)
         w.withdraw()
         w.title("設定")
-        w.configure(bg=BG, padx=PAD + 2, pady=PAD)
+        w.configure(bg=BG)
         w.resizable(False, False)
         w.transient(self.root)
         w.protocol("WM_DELETE_WINDOW", w.withdraw)
@@ -693,111 +812,187 @@ class App:
             with contextlib.suppress(tk.TclError):
                 w.tk.call("::tk::unsupported::MacWindowStyle", "appearance", w, "darkaqua")
         tf = self.f_small
-        note = lambda parent, text: tk.Label(parent, text=text, font=self.f_small, fg=MUTED, bg=BG, justify="left", anchor="w")
+        SIDE = "#111117"
+        side = tk.Frame(w, bg=SIDE, padx=8, pady=10)
+        side.pack(side="left", fill="y")
+        tk.Frame(w, bg=LINE, width=1).pack(side="left", fill="y")
+        body = tk.Frame(w, bg=BG, padx=PAD + 4, pady=PAD)
+        body.pack(side="left", fill="both", expand=True)
+        self.pages: dict[str, tk.Frame] = {}
+        self.nav: dict[str, NavItem] = {}
+        nav_w = 16 + 16 + 12 + max(self.f_body.measure(t) for t in ("一般", "排程", "紀錄", "關於")) + 28
+        for name, icon in (("一般", "settings"), ("排程", "clock"), ("紀錄", "folder"), ("關於", "update")):
+            self.pages[name] = tk.Frame(body, bg=BG)
+            self.nav[name] = NavItem(side, name, icon, lambda n=name: self.show_page(n), self.f_body, nav_w)
+            self.nav[name].pack(pady=(0, 2))
 
-        def section(title: str, first: bool = False):
-            if not first:
-                tk.Frame(w, bg=LINE, height=1).pack(fill="x", pady=(14, 12))
-            tk.Label(w, text=title, font=self.f_status, fg=TEXT, bg=BG, anchor="w").pack(anchor="w", pady=(0, 4))
+        muted = lambda parent, text, **kw: tk.Label(parent, text=text, font=self.f_small, fg=MUTED, bg=BG,
+                                                    justify="left", anchor="w", wraplength=330, **kw)
 
-        # 自動搜索
-        section("任務", first=True)
-        self.chk_search = Check(w, "自動搜索", self.set_search, settings.get("search"), font=self.f_body, height=30, tip_font=tf)
-        self.chk_search.pack(anchor="w")
-        note(w, "清單沒有可以開的任務時，行動力夠就搜索還沒完成的地圖再繼續打。執行中改也會生效。").pack(anchor="w", padx=(28, 0))
+        def info(parent, text):                      # ⓘ：細節放在滑鼠提示裡，平常不佔版面
+            lb = tk.Label(parent, text="ⓘ", font=self.f_small, fg=FAINT, bg=BG)
+            Tooltip(lb, text, tf)
+            return lb
+
+        def heading(page, title):
+            row = tk.Frame(page, bg=BG)
+            row.pack(fill="x", pady=(0, 10))
+            tk.Label(row, text=title, font=self.f_status, fg=TEXT, bg=BG).pack(side="left")
+            return row
+
+        # 一般
+        pg = self.pages["一般"]
+        heading(pg, "一般")
+        row = tk.Frame(pg, bg=BG)
+        row.pack(fill="x")
+        tk.Label(row, text="自動搜索", font=self.f_body, fg=TEXT, bg=BG).pack(side="left")
+        self.chk_search = Switch(row, self.set_search, settings.get("search"), tip_font=tf)
+        self.chk_search.pack(side="right")
+        muted(pg, "清單沒有可以開的任務時，行動力夠就搜索還沒完成的地圖再繼續打。執行中改也會生效。").pack(fill="x", pady=(4, 0))
 
         # 排程
-        section("排程")
-        cur = settings.load()
-        on = Check(w, "啟用排程", lambda v: None, cur["sched_on"], font=self.f_body, height=30)
-        on.pack(anchor="w")
+        pg = self.pages["排程"]
+        hd = heading(pg, "排程")
+        on = Switch(hd, lambda v: save(), False)
+        on.pack(side="right")
+        grid = tk.Frame(pg, bg=BG)
+        grid.pack(fill="x")
+        lab = lambda text, r: tk.Label(grid, text=text, font=self.f_body, fg=MUTED, bg=BG).grid(row=r, column=0, sticky="nw",
+                                                                                              padx=(0, 14), pady=(4, 0))
+        lab("頻率", 0)
+        r1 = tk.Frame(grid, bg=BG)
+        r1.grid(row=0, column=1, sticky="w")
+        every = Radio(r1, "每隔", lambda v: (pick("every"), save()), True, font=self.f_body, height=30)
+        every.pack(side="left")
+        e_every = self._entry(r1, "", 4)
+        e_every.pack(side="left", padx=(4, 6))
+        tk.Label(r1, text="小時", font=self.f_body, fg=MUTED, bg=BG).pack(side="left")
+        info(r1, "從上一次執行結束起算；可以填小數，例如 1.5").pack(side="left", padx=(6, 0))
+        r2 = tk.Frame(grid, bg=BG)
+        r2.grid(row=1, column=1, sticky="w")
+        times = Radio(r2, "每天", lambda v: (pick("times"), save()), False, font=self.f_body, height=30)
+        times.pack(side="left")
+        e_times = self._entry(r2, "", 15)
+        e_times.pack(side="left", padx=(4, 6))
+        info(r2, "24 小時制，用逗號分開，例如 08:00, 20:30。\n晚了超過 30 分鐘（例如電腦在睡覺）就不補跑，等下一個時間。").pack(side="left")
+        lab("隊伍", 2)
+        r3 = tk.Frame(grid, bg=BG)
+        r3.grid(row=2, column=1, sticky="w", pady=(8, 0))
+        deck = Stepper(r3, lambda v: save(), self.f_body)
+        deck.pack(side="left")
+        info(r3, "任務畫面左下的隊伍編號。「目前選的」= 用遊戲裡選好的那一組。\n沒有這一組或是空的就不開始，紀錄裡會寫原因。").pack(side="left", padx=(6, 0))
+        err = tk.Label(pg, text="", font=self.f_small, fg=BAD, bg=BG, anchor="w", justify="left", wraplength=330)
+        foot = tk.Frame(pg, bg=BG)
+        foot.pack(fill="x", pady=(14, 0))
+        self.sched_next = tk.Label(foot, text="", font=self.f_small, fg=MUTED, bg=BG, anchor="w", justify="left")
+        self.sched_next.pack(fill="x")
+        muted(foot, "時間到會自己開遊戲、走到任務畫面；排程開的遊戲，解完會關掉。ulbot 視窗要開著（可以縮小）。").pack(fill="x", pady=(4, 0))
 
         def pick(mode):                              # 兩個選項只能選一個
             every.set(mode == "every")
             times.set(mode == "times")
-        r1 = tk.Frame(w, bg=BG)
-        r1.pack(anchor="w", pady=(4, 0))
-        every = Check(r1, "每隔", lambda v: pick("every"), True, font=self.f_body, height=30)
-        every.pack(side="left")
-        e_every = self._entry(r1, "", 5)
-        e_every.pack(side="left", padx=(6, 6))
-        tk.Label(r1, text="小時（從上一次執行結束起算）", font=self.f_body, fg=MUTED, bg=BG).pack(side="left")
-        r2 = tk.Frame(w, bg=BG)
-        r2.pack(anchor="w", pady=(4, 0))
-        times = Check(r2, "每天", lambda v: pick("times"), False, font=self.f_body, height=30)
-        times.pack(side="left")
-        e_times = self._entry(r2, "", 22)
-        e_times.pack(side="left", padx=(6, 6))
-        tk.Label(r2, text="24 小時制，用逗號分開", font=self.f_body, fg=MUTED, bg=BG).pack(side="left")
-        r3 = tk.Frame(w, bg=BG)
-        r3.pack(anchor="w", pady=(8, 0))
-        tk.Label(r3, text="隊伍 Deck", font=self.f_body, fg=TEXT, bg=BG).pack(side="left", padx=(2, 0))
-        e_deck = self._entry(r3, "", 3)
-        e_deck.pack(side="left", padx=(6, 6))
-        tk.Label(r3, text="任務畫面左下的編號；留空 = 用遊戲裡目前選的", font=self.f_body, fg=MUTED, bg=BG).pack(side="left")
-        note(w, "時間到了會自己從 Steam 開遊戲、走到任務畫面並開始解任務。\n"
-                "遊戲是排程開的，解完會關掉；本來就開著的話保持開著。\n"
-                "ulbot 視窗要開著（可以縮小）；到點時機器人還在跑就跳過那一次。").pack(anchor="w", pady=(10, 0))
-        foot = tk.Frame(w, bg=BG)
-        foot.pack(fill="x", pady=(10, 0))
-        self.sched_next = tk.Label(foot, text="", font=self.f_small, fg=MUTED, bg=BG, anchor="w", justify="left")
-        self.sched_next.pack(side="left", fill="x", expand=True)
-        btn_save = Button(foot, lambda: save(), "primary", 12 + self.f_body.measure("儲存") + 12, 30, text="儲存", font=self.f_body)
-        btn_save.pack(side="right")
-        err = tk.Label(w, text="", font=self.f_small, fg=BAD, bg=BG, anchor="w", justify="left")
+        for e, mode in ((e_every, "every"), (e_times, "times")):
+            e.bind("<FocusIn>", lambda _e, m=mode: (pick(m), save()), add="+")    # 點進哪一格就是用哪一種
+            e.bind("<KeyRelease>", lambda _e: save(), add="+")
+
+        def mark(bad: set):
+            for key, e in (("every", e_every), ("times", e_times)):
+                e.config(highlightbackground=BAD if key in bad else LINE, highlightcolor=BAD if key in bad else ACCENT)
 
         def fill():                                  # 把設定檔目前的值填進欄位（每次打開視窗都重填）
             c = settings.load()
             self.chk_search.set(c["search"])
             on.set(c["sched_on"])
             pick(c["sched_mode"] if c["sched_mode"] == "times" else "every")
-            for e, v in ((e_every, f"{c['sched_every'] / 60:g}"), (e_times, c["sched_times"]), (e_deck, str(c["sched_deck"] or ""))):
+            for e, v in ((e_every, f"{c['sched_every'] / 60:g}"), (e_times, c["sched_times"])):
                 e.delete(0, "end")
                 e.insert(0, v)
+            deck.set(c["sched_deck"] or 0)
+            mark(set())
             err.pack_forget()
 
         def save():
+            """每改一項就存。欄位填錯：框變紅、寫原因，排程維持上一次正確的設定。"""
             c = settings.load()
             mode = "times" if times.value else "every"
+            bad, why = set(), ""
             try:
                 tm = schedule.format_times(schedule.parse_times(e_times.get())) if mode == "times" else c["sched_times"]
-                try:
-                    mins = round(float(e_every.get().strip()) * 60) if mode == "every" else c["sched_every"]
-                except ValueError:
-                    raise ValueError("「每隔」請填小時數，例如 3 或 1.5") from None
-                if mins < schedule.MIN_EVERY:
-                    raise ValueError(f"「每隔」至少要 {schedule.MIN_EVERY} 分鐘")
-                d = e_deck.get().strip()
-                if d and not (d.isdigit() and 1 <= int(d) <= 9):
-                    raise ValueError("「隊伍」請填 Deck 的編號，例如 2；留空 = 用遊戲裡目前選的")
             except ValueError as e:
-                err.config(text=str(e))
-                err.pack(anchor="w", pady=(6, 0), after=foot)
+                tm, bad, why = c["sched_times"], {"times"}, str(e)
+            mins = c["sched_every"]
+            if mode == "every":
+                try:
+                    mins = round(float(e_every.get().strip()) * 60)
+                    if mins < schedule.MIN_EVERY:
+                        bad, why = {"every"}, f"「每隔」至少要 {schedule.MIN_EVERY} 分鐘"
+                except ValueError:
+                    bad, why = {"every"}, "「每隔」請填小時數，例如 3 或 1.5"
+            mark(bad)
+            if bad:
+                err.config(text=why)
+                err.pack(fill="x", pady=(8, 0), after=grid)
                 return
             new = {"sched_on": on.value, "sched_mode": mode, "sched_every": int(mins), "sched_times": tm,
-                   "sched_deck": int(d) if d else 0}
+                   "sched_deck": deck.value}
             if not all(settings.put(k, v) for k, v in new.items()):
                 err.config(text=f"設定存不了（{settings.FILE}）")
-                err.pack(anchor="w", pady=(6, 0), after=foot)
+                err.pack(fill="x", pady=(8, 0), after=grid)
                 return
+            err.pack_forget()
             self.sched_cfg = schedule.config(settings.load())
-            fill()
             self._sched_tick()
-            btn_save.flash("check")
 
-        # 軟體更新
-        section("軟體更新")
-        r4 = tk.Frame(w, bg=BG)
-        r4.pack(fill="x")
-        self.btn_update = Button(r4, self.check_update_now, "ghost", 14 + 16 + Button.GAP + self.f_body.measure("檢查更新") + 14, 30,
-                                 icon="update", icon_size=15, text="檢查更新", font=self.f_body)
-        self.btn_update.pack(side="left")
-        self.update_msg = tk.Label(r4, text=f"目前版本 {cli.version_info()['version']}", font=self.f_small, fg=MUTED, bg=BG,
+        # 紀錄
+        pg = self.pages["紀錄"]
+        heading(pg, "紀錄")
+        muted(pg, "每次執行的 log.txt、game.jsonl 和截圖都在這裡；截圖保留 7 天，文字紀錄一直保留。").pack(fill="x")
+        txt = "打開紀錄資料夾"
+        self.btn_runs = Button(pg, self.open_runs, "ghost", 14 + 16 + Button.GAP + self.f_body.measure(txt) + 14, 30,
+                               icon="folder", icon_size=15, text=txt, font=self.f_body)
+        self.btn_runs.pack(anchor="w", pady=(12, 6))
+        self.runs_last = tk.Label(pg, text="", font=self.f_small, fg=MUTED, bg=BG, anchor="w")
+        self.runs_last.pack(fill="x")
+        tk.Label(pg, text=str(RUNS), font=MONO, fg=FAINT, bg=BG, anchor="w", justify="left",
+                 wraplength=330).pack(fill="x", pady=(2, 0))
+
+        # 關於
+        pg = self.pages["關於"]
+        heading(pg, "關於")
+        ver, _, detail = cli.version_str().partition("（")          # 「ulbot 0.1.23（提交，時間）」：版本一行、細節一行
+        tk.Label(pg, text=ver, font=self.f_body, fg=TEXT, bg=BG, anchor="w").pack(fill="x")
+        if detail:
+            muted(pg, detail.rstrip("）")).pack(fill="x", pady=(2, 0))
+        txt = "檢查更新"
+        self.btn_update = Button(pg, self.check_update_now, "ghost", 14 + 16 + Button.GAP + self.f_body.measure(txt) + 14, 30,
+                                 icon="update", icon_size=15, text=txt, font=self.f_body)
+        self.btn_update.pack(anchor="w", pady=(12, 6))
+        self.update_msg = tk.Label(pg, text="查 GitHub 上有沒有新版；有的話會問要不要升級。", font=self.f_small, fg=MUTED, bg=BG,
                                    anchor="w", justify="left")
-        self.update_msg.pack(side="left", padx=(10, 0))
-        self.sched_ui = {"on": on, "every": every, "times": times, "e_every": e_every, "e_times": e_times, "e_deck": e_deck, "err": err,
+        self.update_msg.pack(fill="x")
+
+        # 每一頁一樣大（換頁時視窗不跳動）：量最大的那一頁
+        mw = mh = 0
+        for page in self.pages.values():
+            page.pack(fill="both", expand=True)
+            body.update_idletasks()
+            mw, mh = max(mw, page.winfo_reqwidth()), max(mh, page.winfo_reqheight())
+            page.pack_forget()
+        body.config(width=max(mw, 340) + 2 * (PAD + 4), height=mh + 2 * PAD + 30)
+        body.pack_propagate(False)
+        self.sched_ui = {"on": on, "every": every, "times": times, "e_every": e_every, "e_times": e_times, "deck": deck, "err": err,
                          "pick": pick, "save": save, "fill": fill}     # 給介面檢查（packaging/windows/test_gui.py）用
         fill()
+        self.show_page("一般")
+
+    def show_page(self, name: str):
+        for n, page in self.pages.items():
+            if n == name:
+                page.pack(fill="both", expand=True)
+            else:
+                page.pack_forget()
+            self.nav[n].select(n == name)
+        self.page = name
 
     def open_settings(self):
         w = self.settings_win
@@ -860,7 +1055,7 @@ class App:
         except Exception as e:  # noqa: BLE001  打不開也要讓人看到原因，不要靜靜失敗
             self._append(f"\n無法打開紀錄資料夾（{RUNS}）：{e}\n", "bad")
             return
-        self.btn_runs.flash("check")
+        self.btn_runs.flash("check", "打開紀錄資料夾")
 
     def set_search(self, on: bool):
         """勾選 / 取消「自動搜索」：存進設定，背景的機器人下次要搜索前會讀到。"""
@@ -972,7 +1167,7 @@ class App:
                                   tip="開始解任務（不在任務畫面會自己走過去；用遊戲裡目前選的隊伍）" if ok else
                                   "開始解任務（會先啟動遊戲、走到任務畫面）" if can else "開始解任務（要先連上遊戲）")
             self.btn_rec.set(enabled=idle and not pid and ok)
-            self.btn_runs.set(tip="打開紀錄資料夾" + (f"\n{'這次' if pid else '上一次'}的紀錄：{out.name}" if out else ""))
+            self.runs_last.config(text=f"{'這次' if pid else '上一次'}的紀錄：{out.name}" if out else "還沒有紀錄")
         self._show_log(out)
 
     def _show_log(self, out: Path | None):

@@ -51,9 +51,18 @@ app.upgrade = lambda v: calls.append(("upgrade", v))          # 不真的升級
 root.geometry("+40+40")
 hidden_at_start = app.settings_win.state() == "withdrawn"
 app.open_settings()                               # 自動搜索、檢查更新的按鈕在設定視窗裡：打開才按得到
-press = lambda b: b.event_generate("<ButtonPress-1>", x=5, y=5)
+def press(b):
+    """按下按鈕；設定視窗裡的按鈕先切到它所在的那一頁（沒顯示的分頁收不到點擊）。"""
+    w = b
+    while w is not None:
+        for name, page in app.pages.items():
+            if w is page:
+                app.show_page(name)
+                app.settings_win.update_idletasks()
+        w = w.master
+    b.event_generate("<ButtonPress-1>", x=5, y=5)
 enabled = lambda *bs: tuple(b.state_["enabled"] for b in bs)
-tip = app.btn_runs.tip
+tip = app.btn_settings.tip
 
 
 def s_noport():
@@ -137,7 +146,7 @@ def s_update_found():
     A.FROZEN = False
     res["檢查更新：有新版 → 出現升級按鈕並問要不要升級"] = (
         app.btn_upgrade is not None and calls == [("upgrade", "9.9.9")])
-    app.btn_runs.event_generate("<Enter>")
+    app.btn_settings.event_generate("<Enter>")
 
 
 def s_tip():
@@ -205,7 +214,9 @@ app._quit = lambda: upg["quit"].append(1)          # 不真的關掉視窗
 
 
 def s_up_start():
+    app.open_settings()                             # 從設定視窗的「檢查更新」開始升級：設定視窗要收起來
     A.App.upgrade(app, "9.9.9")                     # 上面把 app.upgrade 換掉了：呼叫真的
+    res["升級：開始時收起設定視窗（進度顯示在主視窗）"] = app.settings_win.state() == "withdrawn"
 
 
 def s_up_progress():
@@ -255,6 +266,7 @@ def s_sched():
     ui["pick"]("times")
     ui["e_times"].delete(0, "end")
     ui["e_times"].insert(0, "25:00")
+    app.show_page("排程")
     ui["save"]()
     app.settings_win.update()
     bad = "看不懂的時間" in ui["err"].cget("text") and bool(ui["err"].winfo_ismapped()) and app.sched_cfg is None
@@ -263,7 +275,7 @@ def s_sched():
     ui["pick"]("every")
     ui["e_every"].delete(0, "end")
     ui["e_every"].insert(0, "1.5")
-    ui["e_deck"].insert(0, "3")
+    ui["deck"].set(3)
     ui["save"]()
     saved = settings.load()
     app.settings_win.update()
@@ -271,8 +283,9 @@ def s_sched():
     ok = (saved["sched_on"] and saved["sched_mode"] == "every" and saved["sched_every"] == 90 and saved["sched_deck"] == 3
           and app.sched_cfg == ("every", 90) and not ui["err"].winfo_ismapped()
           and "每隔 1 小時 30 分，Deck3" in tip_s and "下一次" in tip_s and "下一次" in app.sched_next.cget("text"))
-    res["設定視窗：按設定按鈕才出現；自動搜索、檢查更新都在裡面"] = (
-        shown and app.chk_search.winfo_toplevel() is app.settings_win and app.btn_update.winfo_toplevel() is app.settings_win)
+    res["設定視窗：按設定按鈕才出現；自動搜索、紀錄資料夾、檢查更新都在裡面"] = (
+        shown and all(b.winfo_toplevel() is app.settings_win for b in (app.chk_search, app.btn_update, app.btn_runs))
+        and app.btn_runs.winfo_toplevel() is not root)
     res["排程：預設未啟用；填錯時間會說明、不儲存；儲存後寫進設定、顯示下一次的時間"] = off and bad and ok
     n = len(calls)
     run["v"], state["v"] = (None, None), "closed"
@@ -318,5 +331,5 @@ root.mainloop()
 
 for k, v in res.items():
     print("PASS" if v else "FAIL", k)
-assert len(res) >= 26 and all(res.values()), "視窗介面檢查沒有全過"
+assert len(res) >= 27 and all(res.values()), "視窗介面檢查沒有全過"
 print("gui test ok")
