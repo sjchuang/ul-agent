@@ -886,7 +886,7 @@ class App:
         foot.pack(fill="x", pady=(14, 0))
         self.sched_next = tk.Label(foot, text="", font=self.f_small, fg=MUTED, bg=BG, anchor="w", justify="left")
         self.sched_next.pack(fill="x")
-        muted(foot, "時間到會自己開遊戲、走到任務畫面；排程開的遊戲，解完會關掉。ulbot 視窗要開著（可以縮小）。").pack(fill="x", pady=(4, 0))
+        muted(foot, "時間到會自己開遊戲、走到任務畫面；排程開的遊戲，解完會回大廳收下獎勵再關掉。ulbot 視窗要開著（可以縮小）。").pack(fill="x", pady=(4, 0))
 
         def pick(mode):                              # 兩個選項只能選一個
             every.set(mode == "every")

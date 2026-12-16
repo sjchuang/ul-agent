@@ -8,6 +8,9 @@
 選項 Option、對戰大廳 Match、Raid、好友 Friend）右上角都有同一個返回按鈕（btn_back，中心 736,16；2026-12-14 實機逐一確認
 Compo / Friend 以外的八個）：按它回大廳。任務的對戰打到一半（MainA 在跑、任務畫面記著進行中的任務）就直接接著打。其他畫面（例如正在對人對戰、劇情）不動它，等到逾時就放棄。
 只按上面這幾個按鈕，別的視窗不碰。
+
+排程開的遊戲解完要關掉之前（collect_gifts）：任務畫面的返回按鈕（同一個 btn_back）回大廳，大廳一進去會檢查成就獎勵和補償，
+有的話一樣跳 Information 視窗（補償道具按了 OK 才真的領到）：逐一按 OK，連續 3 秒沒有新視窗才關遊戲。
 """
 from __future__ import annotations
 
@@ -17,9 +20,11 @@ import time
 LAUNCH_S = 240          # 從啟動到連得上遊戲，最多等這麼久（Steam 登入、更新都算在內）
 NAV_S = 180             # 連上之後走到任務畫面，最多等這麼久
 OTHER_S = 20            # 遊戲本來就開著、停在不認得的畫面：等這麼久還是沒變就放棄（不打擾正在玩的人）
-BACK = {"Edit": "牌組", "Compo": "合成", "Shop": "商店", "Lot": "暗房", "Item": "道具", "Library": "圖鑑",
+BACK = {"Quest": "任務", "Edit": "牌組", "Compo": "合成", "Shop": "商店", "Lot": "暗房", "Item": "道具", "Library": "圖鑑",
         "Option": "選項", "Match": "對戰大廳", "Raid": "Raid", "Friend": "好友"}     # 有返回按鈕、可以直接退回大廳的畫面
 BLOCKED_S = 30          # 大廳有不認得的視窗擋著：等這麼久就放棄
+LOBBY_S = 90            # 解完任務回大廳收獎勵：最多花這麼久
+QUIET = 6               # 大廳連續這麼多次（每次 0.5 秒）都沒有視窗，才算獎勵都收完了（視窗是一個接一個跳出來的）
 
 _NAV_JS = r"""(() => {
   if (typeof game === 'undefined' || !game.scene) return 'null';
@@ -63,8 +68,8 @@ class LaunchError(Exception):
 class Page:
     """和遊戲的連線：讀狀態（iframe）與點擊（頁面）。遊戲還在載入時連不上，state 回傳 None。"""
 
-    def __init__(self):
-        self.gs = self.g = None
+    def __init__(self, g=None):
+        self.gs, self.g, self.own = None, g, g is None      # g：借用機器人鎖定中的連線（點擊照樣過得去），用完不關
 
     def state(self) -> dict | None:
         from .ui import cdp
@@ -88,7 +93,7 @@ class Page:
             self.g = None
 
     def close(self) -> None:
-        for c in (self.g, self.gs):
+        for c in (self.g if self.own else None, self.gs):
             try:
                 if c is not None:
                     (c.close if hasattr(c, "close") else c.ws.close)()
@@ -161,6 +166,54 @@ def goto_quest(page, log, fresh: bool, clock=time, nav_s: float = NAV_S) -> None
             pressed = now
         clock.sleep(0.5)
     raise LaunchError(f"{int(nav_s)} 秒內沒有走到任務畫面")
+
+
+def collect_gifts(page, log, clock=time, nav_s: float = LOBBY_S) -> int | None:
+    """解完任務、關遊戲前回大廳：進大廳時跳出的成就獎勵、補償道具視窗（Information，按鈕 lobby_info_btn）逐一按 OK 收下。
+    回傳按了幾個；走不到大廳或有不認得的視窗擋著回傳 None（不硬按）。"""
+    t0 = clock.time()
+    n, steady, blocked, pressed, said = 0, 0, None, 0.0, None
+    while clock.time() - t0 < nav_s:
+        st = page.state()
+        now = clock.time()
+        if st is None:
+            clock.sleep(1.0)
+            continue
+        if "Lobby" not in st["active"]:
+            steady, blocked = 0, None
+            if st.get("back") and now - pressed > 5:     # 任務畫面（或其他子畫面）→ 返回大廳
+                log(f"回大廳收獎勵：{BACK.get(st['back']['scene'], st['back']['scene'])}畫面 → 返回大廳")
+                page.click(st["back"]["x"], st["back"]["y"])
+                pressed = now
+            clock.sleep(0.5)
+            continue
+        if said is None:
+            log("大廳：看有沒有獎勵視窗")
+            said = True
+        if st["ok"]:
+            n += 1
+            log(f"大廳：獎勵 / Information 視窗 → OK（第 {n} 個）")
+            page.click(st["ok"][0]["x"], st["ok"][0]["y"])
+            steady, blocked = 0, None
+            clock.sleep(0.8)
+            continue
+        if st["blockers"] or not st["ready"]:
+            steady = 0
+            if st["blockers"]:
+                blocked = blocked or now
+                if now - blocked > BLOCKED_S:
+                    log("!! 大廳有不認得的視窗擋著（例如要自己選卡片的獎勵），沒有去按它")
+                    return None
+            clock.sleep(0.5)
+            continue
+        blocked = None
+        steady += 1
+        if steady >= QUIET:
+            log(f"大廳：收下 {n} 個獎勵視窗" if n else "大廳：沒有新的獎勵")
+            return n
+        clock.sleep(0.5)
+    log(f"!! {int(nav_s)} 秒內沒有回到大廳收完獎勵")
+    return None
 
 
 def open_game(log, clock=time, launch_s: float = LAUNCH_S) -> bool:

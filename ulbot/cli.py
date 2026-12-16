@@ -1072,6 +1072,14 @@ def _run(out: Path, mode: str = "start") -> int:
     except KeyboardInterrupt:
         return 0
     finally:
+        closing = opened and finished and os.environ.get("ULBOT_LAUNCH") == "1"   # 排程 / --launch：遊戲是這次開的、也正常跑完了就關掉
+        if runner is not None and closing:     # 關之前回大廳，把成就獎勵、補償視窗按 OK 收下（還鎖著輸入）
+            from . import launch
+            try:
+                got = launch.collect_gifts(launch.Page(runner.bot.g), runner.log)
+                runner.bot.jr.write("note", what="lobby_gifts", n=got)
+            except Exception as e:  # noqa: BLE001  收不到也照樣關遊戲
+                runner.log(f"!! 回大廳收獎勵失敗：{e}")
         if runner is not None:
             try:
                 runner.log("停止")
@@ -1079,7 +1087,7 @@ def _run(out: Path, mode: str = "start") -> int:
             except Exception:  # noqa: BLE001
                 pass
             runner.bot.g.close()
-        if opened and finished and os.environ.get("ULBOT_LAUNCH") == "1":   # 排程 / --launch：遊戲是這次開的、也正常跑完了就關掉
+        if closing:
             from . import steam
             try:
                 steam.close_game(log=lambda _m: _plain_log(out, "遊戲是這次開的：關閉遊戲"))
@@ -1221,7 +1229,7 @@ def main(argv=None):
     s.add_argument("-f", "--foreground", action="store_true", help="在前景執行（Ctrl+C 停止）")
     s.add_argument("--no-search", action="store_true", help="這次執行不要自動搜索新任務（不改設定）")
     s.add_argument("--deck", type=int, default=0, metavar="N", help="開始前把隊伍換成 Deck N（預設用遊戲裡目前選的）")
-    s.add_argument("--launch", action="store_true", help="遊戲是這次開的話，解完把它關掉（排程用；不加也會自己開遊戲、走到任務畫面，只是不關）")
+    s.add_argument("--launch", action="store_true", help="遊戲是這次開的話，解完回大廳收下獎勵視窗再把它關掉（排程用；不加也會自己開遊戲、走到任務畫面，只是不關）")
     sub.add_parser("stop", help="停止目前的解任務")
     rs = sub.add_parser("restart", help="停止後用目前的程式重新開始（套用更新）")
     rs.add_argument("-f", "--foreground", action="store_true", help="在前景執行（Ctrl+C 停止）")

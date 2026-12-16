@@ -348,7 +348,14 @@
   任務畫面左下的箭頭 `deck_next`（46,644；`deck_prev` 在 16,644）每按一次 `deck_now` 加 1、到 `deck_max` 繞回 1，
   按到 `deck_now == N` 為止並讀回確認，再用新隊伍的角色卡更新 `bot.party`。沒有這一組、這一組是空的、
   箭頭按了沒反應 → 不開始解任務（log 寫原因）。有任務進行中時隊伍不能換（箭頭是隱藏的）：照原本的接著打。
-- 遊戲是這次開的、而且解任務正常跑完 → `steam.close_game`；自己按停止、或遊戲本來就開著 → 留著。
+- 遊戲是這次開的、而且解任務正常跑完 → 先回大廳收獎勵（`launch.collect_gifts`，2026-12-16）→ `steam.close_game`；
+  自己按停止、或遊戲本來就開著 → 留著。
+  - 收獎勵：任務畫面右上角也是 `btn_back`（736,16；`launch.BACK` 加了 `Quest`）→ 大廳。大廳 `init` 會重新抓
+    `achievement_update`（成就獎勵）和 `comp_check`（補償），`create` 時逐一跳出 Information 視窗（補償道具要按了 OK 才會
+    `comp_get` 真的領到）：和開遊戲時一樣按 `lobby_info_btn`，連續 6 次（3 秒）都沒有視窗才算收完，最多 90 秒。
+    要自己選卡片的成就獎勵（下拉選單、OK 選了才出現）不認得：擋 30 秒就放棄，照樣關遊戲。
+  - 點擊借用 Runner 還鎖著輸入的連線（`launch.Page(runner.bot.g)`），收完才解除鎖定、關遊戲。log：
+    「回大廳收獎勵：任務畫面 → 返回大廳」「大廳：獎勵 / Information 視窗 → OK（第 N 個）」「大廳：收下 N 個獎勵視窗」或「大廳：沒有新的獎勵」。
   開不了 / 走不到任務畫面：log.txt 寫「!! 沒有開始解任務：原因」，遊戲留著。
 - Steam 啟動選項沒設好（遊戲開了但連不上）會在 30 秒後以同樣的說明結束，不會自動改設定。
 - 測試：`tests/test_schedule.py`（假時鐘、假遊戲）、`packaging/windows/test_gui.py` 的排程步驟。Windows 沒有實機測過。

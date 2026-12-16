@@ -91,9 +91,10 @@ class Clock:
 class FakePage:
     """scene：boot（載入中）→ title → loading → lobby（有 dialogs 個 Information 視窗）→ loading → quest。"""
 
-    def __init__(self, clock, scene="boot", dialogs=2, unknown=False):
+    def __init__(self, clock, scene="boot", dialogs=2, unknown=False, late=0):
         self.clock, self.scene, self.dialogs, self.unknown = clock, scene, dialogs, unknown
         self.clicks, self.until = [], 0.0
+        self.late, self.entered = late, None         # late：進大廳 1 秒後才跳出來的視窗
 
     def state(self):
         if self.scene == "boot":
@@ -102,6 +103,10 @@ class FakePage:
             self.scene = "title"
         if self.scene in ("to_lobby", "to_quest") and self.clock.t >= self.until:
             self.scene = self.scene[3:]
+        if self.scene == "lobby":
+            self.entered = self.clock.t if self.entered is None else self.entered
+            if self.late and self.clock.t - self.entered >= 1.0:
+                self.dialogs, self.late = self.dialogs + self.late, 0
         st = {"active": ["Session"], "title": None, "ok": [], "quest": None, "ready": False, "blockers": 0}
         if self.scene == "title":
             st["active"], st["title"] = ["Unlight", "Session"], {"x": 380, "y": 340}
@@ -112,7 +117,7 @@ class FakePage:
             elif self.unknown:
                 st["blockers"] = 1
         elif self.scene == "quest":
-            st["active"] = ["Quest", "Session"]
+            st["active"], st["back"] = ["Quest", "Session"], {"scene": "Quest", "x": 736, "y": 16}
         elif self.scene == "battle":                 # 對人對戰：沒有進行中的任務
             st["active"] = ["MainA", "Session"]
         elif self.scene == "quest_duel":             # 任務的對戰打到一半
@@ -125,7 +130,7 @@ class FakePage:
         self.clicks.append((x, y, self.scene))
         if self.scene == "title" and (x, y) == (380, 340):
             self.scene, self.until = "to_lobby", self.clock.t + 4
-        elif self.scene == "edit" and (x, y) == (736, 16):
+        elif self.scene in ("edit", "quest") and (x, y) == (736, 16):
             self.scene, self.until = "to_lobby", self.clock.t + 2
         elif self.scene == "lobby" and (x, y) == (380, 529) and self.dialogs:
             self.dialogs -= 1
@@ -186,3 +191,88 @@ def test_goto_quest_gives_up_on_an_unknown_dialog():
     with pytest.raises(launch.LaunchError, match="不認得的視窗"):
         go(p, c)
     assert p.clicks == [(380, 529, "lobby")]                                              # 認得的那個有按，QUEST 沒按
+
+
+# ---------------- launch.collect_gifts（排程開的遊戲關掉之前）
+def gifts(page, clock):
+    log = []
+    return launch.collect_gifts(page, log.append, clock=clock), log
+
+
+def test_collect_gifts_goes_back_to_the_lobby_and_presses_every_ok():
+    c = Clock()
+    p = FakePage(c, "quest", dialogs=1, late=2)
+    n, log = gifts(p, c)
+    assert n == 3 and p.scene == "lobby" and p.dialogs == 0
+    assert [k[2] for k in p.clicks] == ["quest", "lobby", "lobby", "lobby"]               # 返回、三個視窗（兩個晚一秒才跳出來）
+    assert log[0] == "回大廳收獎勵：任務畫面 → 返回大廳" and log[-1] == "大廳：收下 3 個獎勵視窗"
+
+
+def test_collect_gifts_with_nothing_to_collect():
+    c = Clock()
+    p = FakePage(c, "lobby", dialogs=0)
+    assert gifts(p, c) == (0, ["大廳：看有沒有獎勵視窗", "大廳：沒有新的獎勵"]) and p.clicks == []
+
+
+def test_collect_gifts_leaves_an_unknown_dialog_alone():
+    c = Clock()
+    p = FakePage(c, "quest", dialogs=0, unknown=True)
+    n, log = gifts(p, c)
+    assert n is None and p.clicks == [(736, 16, "quest")] and "不認得的視窗" in log[-1]
+    c = Clock()
+    p = FakePage(c, "battle")                                                             # 回不了大廳：時間到就放棄
+    n, log = gifts(p, c)
+    assert n is None and p.clicks == [] and "沒有回到大廳" in log[-1]
+
+
+class _G:
+    def __init__(self, seq):
+        self.seq = seq
+
+    def lock(self, on):
+        pass
+
+    def close(self):
+        self.seq.append("unlock")
+
+
+class _Runner:
+    lock, seq = True, None
+
+    def __init__(self, out, search=True):
+        self.done = 1
+        self.bot = type("B", (), {})()
+        self.bot.g, self.bot.party = _G(self.seq), []
+        self.bot.jr = type("J", (), {"write": lambda _s, *a, **k: None})()
+
+    def log(self, m):
+        self.seq.append(m)
+
+    def quest_state(self):
+        return {}
+
+    def run(self):
+        self.seq.append("run")
+
+
+@pytest.mark.parametrize("env,opened,want", [
+    ("1", True, ["run", "gifts", "unlock", "close"]),          # 排程開的：解完 → 回大廳收獎勵（還鎖著）→ 關遊戲
+    ("1", False, ["run", "unlock"]),                           # 遊戲本來就開著：不動
+    (None, True, ["run", "unlock"]),                           # 自己按開始：不關、也不回大廳
+])
+def test_run_collects_gifts_before_closing_a_game_it_opened(tmp_path, monkeypatch, env, opened, want):
+    from ulbot import cli, steam
+    seq = []
+    monkeypatch.setattr(cli, "PIDFILE", tmp_path / "ulbot.pid")
+    monkeypatch.setattr(cli, "_prune_note", lambda log: None)
+    monkeypatch.setattr(cli, "Runner", type("R", (_Runner,), {"seq": seq}))
+    monkeypatch.setattr(launch, "open_game", lambda log: opened)
+    monkeypatch.setattr(launch, "collect_gifts", lambda page, log: seq.append("gifts") or 0)
+    monkeypatch.setattr(steam, "close_game", lambda log: seq.append("close"))
+    monkeypatch.delenv("ULBOT_DECK", raising=False)
+    if env:
+        monkeypatch.setenv("ULBOT_LAUNCH", env)
+    else:
+        monkeypatch.delenv("ULBOT_LAUNCH", raising=False)
+    assert cli._run(tmp_path / "out") == 0
+    assert [s for s in seq if s in ("run", "gifts", "unlock", "close")] == want
