@@ -117,6 +117,13 @@ def s_idle():
     press(app.chk_search)
     res["自動搜索：預設勾選，按一下取消並存進設定，再按一下恢復"] = (
         was is True and off == (False, False) and (app.chk_search.value, settings.get("search")) == (True, True))
+    first = (app.route_ui["resources"].value, app.route_ui["fewest"].value)
+    press(app.route_ui["fewest"])
+    fewest = (app.route_ui["resources"].value, app.route_ui["fewest"].value, settings.get("route"))
+    press(app.route_ui["resources"])
+    res["任務選路：預設最多資源，選最少打鬥存進設定，再選回來"] = (
+        first == (True, False) and fewest == (False, True, "fewest")
+        and (app.route_ui["resources"].value, app.route_ui["fewest"].value, settings.get("route")) == (True, False, "resources"))
     run["v"] = (4242, Path(A.RUNS) / "20261205-135024")
 
 
@@ -331,5 +338,5 @@ root.mainloop()
 
 for k, v in res.items():
     print("PASS" if v else "FAIL", k)
-assert len(res) >= 27 and all(res.values()), "視窗介面檢查沒有全過"
+assert len(res) >= 28 and all(res.values()), "視窗介面檢查沒有全過"
 print("gui test ok")

@@ -53,7 +53,7 @@ class Bot:
             return _click(x, y, *a, **k)
         self.g.click = click
         self.k = 0
-        self.prefer_rewards = True
+        self.route = None             # 選路方式（None = 每次選路時讀設定 route；測試可以直接指定）
         self._id_cache = {}
         self._foe_cache = {}
         self._res_cache = {}
@@ -657,6 +657,17 @@ class Bot:
             return None
         return sum(hps) / sum(maxes)
 
+    def route_mode(self) -> str:
+        """選路方式：resources（最多資源）或 fewest（最少打鬥）。設定讀不到就用最多資源。"""
+        from . import questdata as QD
+        if self.route:
+            return QD.route_mode(self.route)
+        try:
+            from .. import settings
+            return QD.route_mode(settings.get("route"))
+        except Exception:  # noqa: BLE001
+            return "resources"
+
     def walk_map_data(self) -> bool:
         """用遊戲資料選路（任務格子、相連關係、目前位置都直接讀）。成功走了一步回傳 True；資料不足回傳 False。"""
         from . import questdata as QD
@@ -669,14 +680,16 @@ class Bot:
         if not qi or not qi.get("quest_id"):
             return False
         ratio = self.team_hp_ratio(qi)
-        p = QD.plan(qi["quest_id"], qi["land"], qi["cleared"], self.prefer_rewards, hp_ratio=ratio)
+        mode = self.route_mode()
+        p = QD.plan(qi["quest_id"], qi["land"], qi["cleared"], mode, hp_ratio=ratio)
         desc = {k: QD.describe(v) or "空" for k, v in sorted(p["nodes"].items())}
         self.log(f"map(data): quest={qi['quest_id']} land={qi['land']} cleared={qi['cleared']} pos={p['pos']} "
-                 f"nodes={desc} path={p['path']} next={p['next']}")
+                 f"nodes={desc} path={p['path']} next={p['next']} 選路={QD.ROUTE_MODES[mode]}")
         self.jr.write("map", quest=qi["quest_id"], land=qi["land"], pos=p["pos"], path=p["path"], next=p["next"],
-                      hp_ratio=ratio, monster_cost=p.get("monster_cost"))
-        if ratio is not None and ratio < 0.5:
-            self.log(f"  隊伍 HP {ratio:.0%}：選路改成少打架優先（每場戰鬥成本 {p.get('monster_cost')}）")
+                      hp_ratio=ratio, monster_cost=p.get("monster_cost"), route=mode)
+        if mode == "resources" and ratio is not None and ratio < 0.5:
+            self.log(f"  隊伍 HP {ratio:.0%}：戰鬥成本提高到 {p.get('monster_cost')}（"
+                     + ("沒獎勵的戰鬥能避就避）" if ratio >= 0.3 else "寧可少拿一格獎勵也不打）"))
         if not p["next"]:
             return False
         self.g.click(*p["next"])
@@ -697,7 +710,8 @@ class Bot:
         nodes = Q.find_nodes(im)
         if any(r == 0 for r, _ in nodes):
             Q.save_avatar_template(im)                 # 還沒出發：小人在 START，存下這個牌組隊長的造型
-        p = Q.plan(im, self.prefer_rewards, self.pos)
+        prefer = self.route_mode() != "fewest"
+        p = Q.plan(im, prefer, self.pos)
         self.save("map", im)
         desc = {k: v["kind"][0] + ("+" if v["reward"] else "") for k, v in sorted(nodes.items())}
         self.log(f"map: avatar={p['avatar']} nodes={desc} path={p['path']} next={p['next']}")
@@ -705,7 +719,7 @@ class Bot:
             targets = [(p["path"][0], p["next"])]
         else:
             # 不知道小人在哪（中途接手）：點不相鄰的節點不會有反應，所以由深到淺逐一試點
-            order = sorted(nodes.items(), key=lambda kv: (-kv[0][0], Q.node_cost(kv[1], self.prefer_rewards)))
+            order = sorted(nodes.items(), key=lambda kv: (-kv[0][0], Q.node_cost(kv[1], prefer)))
             targets = [(k, (v["x"], v["y"] + 4)) for k, v in order]
             self.log(f"map: probing {[k for k, _ in targets]}")
         for cell, pos in targets:

@@ -849,6 +849,20 @@ class App:
         self.chk_search = Switch(row, self.set_search, settings.get("search"), tip_font=tf)
         self.chk_search.pack(side="right")
         muted(pg, "清單沒有可以開的任務時，行動力夠就搜索還沒完成的地圖再繼續打。執行中改也會生效。").pack(fill="x", pady=(4, 0))
+        row = tk.Frame(pg, bg=BG)
+        row.pack(fill="x", pady=(16, 0))
+        tk.Label(row, text="任務選路", font=self.f_body, fg=TEXT, bg=BG).pack(side="left")
+        info(row, "最多資源：走能拿到最多寶箱、寶石、EXP 的路線（數量一樣時依 EXP > 藍 > 紅 > 綠 > 寶石；"
+                  "隊伍 HP 低於一半時沒獎勵的戰鬥能避就避，低於 30% 寧可少拿也不打）。\n"
+                  "最少打鬥：戰鬥越少越好，一樣少時拿最多獎勵。\n"
+                  "紅寶箱多是角色卡、綠寶箱是武器 / 事件卡、藍寶箱是頭像道具。").pack(side="left", padx=(6, 0))
+        r2 = tk.Frame(pg, bg=BG)
+        r2.pack(fill="x")
+        self.route_ui = {}
+        for key, text in (("resources", "最多資源（寶箱、卡牌）"), ("fewest", "最少打鬥")):
+            self.route_ui[key] = Radio(r2, text, lambda v, k=key: self.set_route(k), False, font=self.f_body, height=30)
+            self.route_ui[key].pack(side="left", padx=(0, 14))
+        muted(pg, "下一步選路時就會用新的設定。").pack(fill="x", pady=(2, 0))
 
         # 排程
         pg = self.pages["排程"]
@@ -902,6 +916,7 @@ class App:
         def fill():                                  # 把設定檔目前的值填進欄位（每次打開視窗都重填）
             c = settings.load()
             self.chk_search.set(c["search"])
+            self._show_route(c["route"])
             on.set(c["sched_on"])
             pick(c["sched_mode"] if c["sched_mode"] == "times" else "every")
             for e, v in ((e_every, f"{c['sched_every'] / 60:g}"), (e_times, c["sched_times"])):
@@ -1061,6 +1076,19 @@ class App:
         """勾選 / 取消「自動搜索」：存進設定，背景的機器人下次要搜索前會讀到。"""
         if not settings.put("search", on):
             self.chk_search.set(not on)
+            self._append(f"\n無法儲存設定（{settings.FILE}）\n", "bad")
+
+    def _show_route(self, mode: str):
+        mode = mode if mode in self.route_ui else "resources"
+        for k, r in self.route_ui.items():
+            r.set(k == mode)
+
+    def set_route(self, mode: str):
+        """選「最多資源 / 最少打鬥」：存進設定，背景的機器人下一步選路時會讀到。"""
+        old = settings.get("route")
+        self._show_route(mode)
+        if not settings.put("route", mode):
+            self._show_route(old)
             self._append(f"\n無法儲存設定（{settings.FILE}）\n", "bad")
 
     @staticmethod
