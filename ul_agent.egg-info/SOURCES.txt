@@ -25,6 +25,7 @@ tests/test_b21.py
 tests/test_b22.py
 tests/test_b23.py
 tests/test_core_stubs.py
+tests/test_play.py
 tests/test_reconnect.py
 tests/test_sim.py
 tests/test_upgrade.py
@@ -36,6 +37,8 @@ ul_agent.egg-info/requires.txt
 ul_agent.egg-info/top_level.txt
 ulbot/__init__.py
 ulbot/app.py
+ulbot/autostart.py
+ulbot/awake.py
 ulbot/bench.py
 ulbot/cli.py
 ulbot/cpu.py
