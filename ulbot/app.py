@@ -27,7 +27,7 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import messagebox
 
-from . import cli, icons, schedule, settings, steam
+from . import autostart, cli, icons, schedule, settings, steam
 from . import upgrade as updater
 from .paths import FROZEN, RUNS, WINDOWS, open_folder, self_cmd
 
@@ -491,6 +491,7 @@ class App:
         self.btn_rec.pack(side="left", padx=(6, 0))
         self.btn_settings = Button(bar, self.open_settings, width=BTN, height=BTN, icon="settings", icon_size=16, tip_font=tf)
         self.btn_settings.pack(side="left", padx=(6, 0))
+        autostart.refresh()                             # app 搬過位置的話，更新登入項目裡的路徑
         self.planner = schedule.Planner()
         self.sched_cfg = schedule.config(settings.load())
         self.status = tk.Label(bar, text="", font=self.f_status, fg=TEXT, bg=BG)
@@ -777,7 +778,7 @@ class App:
     def _sched_tick(self):
         """每秒看一次排程：時間到了、機器人沒在跑，就開遊戲開始解任務（cli.cmd_start 的 launch）。"""
         running = bool(cli._running()) or self.busy or bool(self.upgrading)
-        if self.planner.due(self.sched_cfg, datetime.now(), running):
+        if self.planner.due(self.sched_cfg, datetime.now(), running, cli.take_retry):
             self._append(f"\n{datetime.now():%H:%M} 排程（{schedule.describe(self.sched_cfg)}）：開始解任務\n", "msg")
             self.run_cmd(cli.cmd_start, False, "start", True, True, settings.get("sched_deck"))
         text = self._sched_text()
@@ -896,6 +897,14 @@ class App:
         deck.pack(side="left")
         info(r3, "任務畫面左下的隊伍編號。「目前選的」= 用遊戲裡選好的那一組。\n沒有這一組或是空的就不開始，紀錄裡會寫原因。").pack(side="left", padx=(6, 0))
         err = tk.Label(pg, text="", font=self.f_small, fg=BAD, bg=BG, anchor="w", justify="left", wraplength=330)
+        row = tk.Frame(pg, bg=BG)
+        row.pack(fill="x", pady=(14, 0))
+        tk.Label(row, text="登入時自動開啟 ulbot", font=self.f_body, fg=TEXT, bg=BG).pack(side="left")
+        info(row, "登入電腦（重開機後）自動打開 ulbot 視窗，排程才會繼續執行。\n「每隔」的排程從視窗打開時重新起算。").pack(side="left", padx=(6, 0))
+        self.chk_login = Switch(row, self.set_autostart, False, tip_font=tf)
+        self.chk_login.pack(side="right")
+        self.login_err = tk.Label(pg, text="", font=self.f_small, fg=BAD, bg=BG, anchor="w", justify="left", wraplength=330)
+        self.login_row = row
         foot = tk.Frame(pg, bg=BG)
         foot.pack(fill="x", pady=(14, 0))
         self.sched_next = tk.Label(foot, text="", font=self.f_small, fg=MUTED, bg=BG, anchor="w", justify="left")
@@ -917,6 +926,8 @@ class App:
             c = settings.load()
             self.chk_search.set(c["search"])
             self._show_route(c["route"])
+            self.chk_login.set(autostart.enabled())
+            self.login_err.pack_forget()
             on.set(c["sched_on"])
             pick(c["sched_mode"] if c["sched_mode"] == "times" else "every")
             for e, v in ((e_every, f"{c['sched_every'] / 60:g}"), (e_times, c["sched_times"])):
@@ -1008,6 +1019,16 @@ class App:
                 page.pack_forget()
             self.nav[n].select(n == name)
         self.page = name
+
+    def set_autostart(self, on: bool):
+        """登入時自動開啟：直接改系統的登入項目（autostart.py），改不了就說明原因、開關撥回去。"""
+        self.login_err.pack_forget()
+        try:
+            autostart.set(on)
+        except (OSError, RuntimeError) as e:
+            self.login_err.config(text=f"設定不了：{e}")
+            self.login_err.pack(fill="x", pady=(4, 0), after=self.login_row)
+        self.chk_login.set(autostart.enabled())
 
     def open_settings(self):
         w = self.settings_win

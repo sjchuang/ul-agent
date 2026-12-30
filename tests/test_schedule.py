@@ -238,6 +238,7 @@ class _G:
 
 class _Runner:
     lock, seq = True, None
+    broken, restarts = False, 0
 
     def __init__(self, out, search=True):
         self.done = 1
@@ -264,6 +265,7 @@ def test_run_collects_gifts_before_closing_a_game_it_opened(tmp_path, monkeypatc
     from ulbot import cli, steam
     seq = []
     monkeypatch.setattr(cli, "PIDFILE", tmp_path / "ulbot.pid")
+    monkeypatch.setattr(cli, "RETRYFILE", tmp_path / "ulbot.retry")
     monkeypatch.setattr(cli, "_prune_note", lambda log: None)
     monkeypatch.setattr(cli, "Runner", type("R", (_Runner,), {"seq": seq}))
     monkeypatch.setattr(launch, "open_game", lambda log: opened)
@@ -276,3 +278,74 @@ def test_run_collects_gifts_before_closing_a_game_it_opened(tmp_path, monkeypatc
         monkeypatch.delenv("ULBOT_LAUNCH", raising=False)
     assert cli._run(tmp_path / "out") == 0
     assert [s for s in seq if s in ("run", "gifts", "unlock", "close")] == want
+
+
+@pytest.mark.parametrize("broken,want", [(False, ["run", "gifts", "unlock", "close"]), (True, ["run", "unlock", "close"])])
+def test_run_closes_a_game_it_had_to_restart(tmp_path, monkeypatch, broken, want):
+    """本來就開著、但中途因為斷線重開過的遊戲：算我們開的，解完關掉。救不回來的不收獎勵，留記號請視窗補試。"""
+    from ulbot import cli, steam
+    seq = []
+    for name in ("PIDFILE", "RETRYFILE"):
+        monkeypatch.setattr(cli, name, tmp_path / name)
+    monkeypatch.setattr(cli, "_prune_note", lambda log: None)
+    monkeypatch.setattr(cli, "Runner", type("R", (_Runner,), {"seq": seq, "restarts": 1, "broken": broken}))
+    monkeypatch.setattr(launch, "open_game", lambda log: False)
+    monkeypatch.setattr(launch, "collect_gifts", lambda page, log: seq.append("gifts") or 0)
+    monkeypatch.setattr(steam, "close_game", lambda log: seq.append("close"))
+    monkeypatch.delenv("ULBOT_DECK", raising=False)
+    monkeypatch.setenv("ULBOT_LAUNCH", "1")
+    assert cli._run(tmp_path / "out") == 0
+    assert [s for s in seq if s in ("run", "gifts", "unlock", "close")] == want
+    assert cli.take_retry() is broken
+
+
+def test_failed_run_is_retried_soon_but_not_forever():
+    p, cfg, now = S.Planner(), ("every", 360), datetime(2026, 12, 24, 10, 0)
+    p.due(cfg, now, False)
+    for i in range(S.RETRIES):
+        p.due(cfg, now, True)
+        assert not p.due(cfg, now, False, lambda: True)
+        assert p.next == now + timedelta(minutes=S.RETRY_MIN)
+        now = p.next
+        assert p.due(cfg, now, False)
+    p.due(cfg, now, True)
+    p.due(cfg, now, False, lambda: True)
+    assert p.next == now + timedelta(minutes=360)           # 連續補試都不行：回到平常的間隔
+    p.due(cfg, now, True)
+    p.due(cfg, now, False, lambda: False)
+    assert p.tries == 0
+
+
+def test_retry_mark_is_read_once(tmp_path, monkeypatch):
+    from ulbot import cli
+    monkeypatch.setattr(cli, "RETRYFILE", tmp_path / "ulbot.retry")
+    assert not cli.take_retry()
+    cli._ask_retry()
+    assert cli.take_retry() and not cli.take_retry()
+
+
+def test_autostart_macos(tmp_path, monkeypatch):
+    import pytest
+    from pathlib import Path
+    from ulbot import autostart as AS
+    monkeypatch.setattr(AS, "WINDOWS", False)
+    monkeypatch.setattr(AS, "PLIST", tmp_path / "LaunchAgents" / "x.plist")
+    app = [Path("/Applications/ulbot.app")]
+    monkeypatch.setattr(AS, "_app", lambda: app[0])
+    monkeypatch.setattr(AS, "FROZEN", False)
+    with pytest.raises(RuntimeError):
+        AS.set(True)
+    monkeypatch.setattr(AS, "FROZEN", True)
+    AS.refresh()
+    assert not AS.enabled()                                  # 沒開的不會被 refresh 打開
+    AS.set(True)
+    assert AS.enabled() and AS._current()["ProgramArguments"][-1] == "/Applications/ulbot.app"
+    app[0] = Path("/Users/x/Applications/ulbot.app")
+    AS.refresh()
+    assert AS._current()["ProgramArguments"][-1] == str(app[0])
+    AS.set(False)
+    AS.set(False)
+    assert not AS.enabled()
+    app[0] = Path("/private/var/folders/x/AppTranslocation/y/d/ulbot.app")
+    with pytest.raises(RuntimeError):
+        AS.set(True)

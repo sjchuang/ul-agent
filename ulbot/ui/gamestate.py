@@ -7,6 +7,7 @@
 - 角色：card_id（不必再用字型比對名稱）、hp / hp_max、state（[{type, turn}]）、是否在場（main）。
 - 手牌：兩面的種類與數值、目前哪一面朝上（card_rotated=True → 第二面朝上）、事件卡的編號。
 - 對手：桌上已翻開的牌、蓋著的牌數。
+- page：手牌的頁（每頁 9 張，翻頁時整排牌左右移 540）：目前頁、總頁數、上一頁 / 下一頁按鈕（沒顯示就是 None）。
 """
 from __future__ import annotations
 
@@ -50,6 +51,7 @@ const ch=(c,i,pre)=>c&&c.card_id!=null?{x:(m[pre+(i+1)]||{}).x,id:c.card_id,hp:c
   state:(c.state||[]).map(s=>({type:s.type,turn:s.turn})),
   weapon:c.weapon?{atk:(c.weapon.atk||[]).map(w=>[w.distance,w.value]),def:(c.weapon.def||[]).map(w=>[w.distance,w.value])}:null}:null;
 const act=k=>game.scene.isActive(k);
+const arrow=o=>o&&o.visible?{x:Math.round(o.x+(0.5-o.originX)*o.displayWidth),y:Math.round(o.y+(0.5-o.originY)*o.displayHeight)}:null;
 const traps=(()=>{const out=[];const live=o=>o&&o.scene;const bk=game.scene.getScene('BackA')||{};  /* 陷阱畫在 BackA 場景 */
   const img=(o,on,kind,sign)=>{if(!live(o))return;const f=o.frame?String(o.frame.name):'';const t=Number(f.split('_').pop());
     out.push({on,kind,dist:Math.round(sign>0?(o.x-472)/104:(288-o.x)/104)+1,turn:isNaN(t)?null:t,effects:[]})};
@@ -59,7 +61,7 @@ const traps=(()=>{const out=[];const live=o=>o&&o.scene;const bk=game.scene.getS
     for(const r of (o.trap_effect||[])){const c=r.fillColor;if(r.width>=9)ef.push({id:({0xff0000:1,0x00ff33:2,0x00ccff:3})[c]||0,ext:0});else if(ef.length)ef[ef.length-1].ext=1}
     out.push({on,kind:395,dist:Math.round(sign>0?(o.x-472)/104:(288-o.x)/104)+1,turn:Number(o.trap_turn&&o.trap_turn.text),effects:ef})};
   bomb(bk.cc070_sk01_player,'foe',1);bomb(bk.cc070_sk01_opponent,'me',-1);return out})();
-return JSON.stringify({traps,turn:(m.turn_text&&Number(m.turn_text.text))||m.turn,dist:(()=>{const b=game.scene.getScene('BackA');const t=b&&b.distance_text&&b.distance_text.frame?String(b.distance_text.frame.name):'';return ({short:1,middle:2,long:3})[t]||(typeof m.distance==='number'?m.distance+1:null)})(),initiative:m.initiative===undefined?null:m.initiative,
+return JSON.stringify({traps,page:{now:m.card_page_now,max:m.card_page_max,sliding:!!m.card_page_sliding,prev:arrow(m.card_page_prev),next:arrow(m.card_page_next)},turn:(m.turn_text&&Number(m.turn_text.text))||m.turn,dist:(()=>{const b=game.scene.getScene('BackA');const t=b&&b.distance_text&&b.distance_text.frame?String(b.distance_text.frame.name):'';return ({short:1,middle:2,long:3})[t]||(typeof m.distance==='number'?m.distance+1:null)})(),initiative:m.initiative===undefined?null:m.initiative,
   phase:act('MovePhaseA')?'move':act('AttackPhaseA')?'attack':act('DefensePhaseA')?'defense':act('ChangePhaseA')?'change':act('DrawPhaseA')?'draw':null,
   pts:(()=>{const a=game.scene.getScene('AttackPhaseA'),d=game.scene.getScene('DefensePhaseA');const n=o=>o&&o.text!==undefined?Number(o.text):null;
     if(act('AttackPhaseA'))return {me:n(a.player_attack),foe:n(a.opponent_defense)};

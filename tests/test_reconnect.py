@@ -230,3 +230,89 @@ def test_check_compares_foe_attack_shown_on_screen(tmp_path, clock, screen_foe, 
     assert "沙盒 10（我方技能結算時改成 9）" in line
     kind, row = b.jr.rows[-1]
     assert kind == "check" and row["ok"] is ok and row["sim"] == [9, 8] and row["shown"] == [10, 8]
+
+
+# ── 排程執行（沒有人在旁邊）：自己重開遊戲 ──
+def test_unattended_dialog_raises_disconnected(tmp_path, clock):
+    """實例：2026-12-23 04:44 起「錯誤」視窗沒人按，空等 4.5 小時。"""
+    b = make_bot(tmp_path, [screen(True)] * 400)
+    b.restart_after = BOT.ERROR_RESTART_S
+    t = clock[0]
+    with pytest.raises(BOT.Disconnected):
+        b.server_error(screen(True))
+    assert BOT.ERROR_RESTART_S <= clock[0] - t < BOT.ERROR_RESTART_S + 5
+
+
+@pytest.fixture
+def steam_ok(monkeypatch):
+    from ulbot import launch, steam
+    did = []
+    monkeypatch.setattr(steam, "close_game", lambda log=None: did.append("close"))
+    monkeypatch.setattr(launch, "open_game", lambda log, **k: did.append("open") or True)
+    monkeypatch.setattr(launch, "snapshot", lambda p: did.append(p.name) or True)
+    return did
+
+
+def loops(r, *results):
+    seq = list(results)
+
+    def loop():
+        x = seq.pop(0)
+        if isinstance(x, Exception):
+            raise x
+        return x
+    r.loop = loop
+
+
+def test_run_relaunches_and_continues(tmp_path, clock, steam_ok):
+    r = make_runner(tmp_path, [])
+    r.unattended = True
+    loops(r, BOT.Disconnected("x"), 3)
+    assert r.run() == 3
+    assert steam_ok == ["close", "open"] and r.restarts == 1 and not r.broken
+    assert r.bot.g.calls == ["connect", ("lock", True)]
+
+
+def test_run_gives_up_after_max_restarts(tmp_path, clock, steam_ok):
+    r = make_runner(tmp_path, [])
+    r.unattended = True
+    loops(r, *[BOT.Disconnected("x")] * 5)
+    r.run()
+    assert steam_ok.count("open") == cli.MAX_RESTARTS and r.broken
+
+
+@pytest.mark.parametrize("unattended, state, opens", [(True, "ok", 1), (True, "closed", 0), (False, "ok", 0)])
+def test_lost_connection_relaunch_only_when_unattended_and_still_open(tmp_path, clock, steam_ok, monkeypatch, unattended, state, opens):
+    monkeypatch.setattr(cli, "game_state", lambda: state)
+    r = make_runner(tmp_path, [])
+    r.unattended, r.reconnect = unattended, lambda e: False
+    loops(r, websocket.WebSocketConnectionClosedException("x"), 1)
+    r.run()
+    assert steam_ok.count("open") == opens
+
+
+def test_open_or_restart(tmp_path, monkeypatch, steam_ok):
+    from ulbot import launch
+    seq = []
+
+    def open_game(log, **k):
+        x = seq.pop(0)
+        if isinstance(x, Exception):
+            raise x
+        return x
+    monkeypatch.setattr(launch, "open_game", open_game)
+    bad = lambda retry=True: launch.LaunchError("壞了", retry=retry)
+    go = lambda restart: launch.open_or_restart(lambda _m: None, tmp_path, restart)
+    seq[:] = [bad(), False]
+    assert go(True) is True and steam_ok == ["launch_failed_1.jpg", "close"]      # 重開後是我們開的
+    steam_ok.clear()
+    seq[:] = [bad(), bad()]
+    with pytest.raises(launch.LaunchError):
+        go(True)
+    assert steam_ok == ["launch_failed_1.jpg", "close", "launch_failed_2.jpg", "close"]
+    for restart, retry in ((False, True), (True, False)):       # 自己按開始的、或重開沒有用的：不關遊戲
+        steam_ok.clear()
+        seq[:] = [bad(retry)]
+        with pytest.raises(launch.LaunchError):
+            go(restart)
+        assert steam_ok == ["launch_failed_1.jpg"]

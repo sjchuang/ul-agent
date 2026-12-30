@@ -15,7 +15,7 @@ from pathlib import Path
 import tkinter as tk
 
 from ulbot import app as A
-from ulbot import cli, icons, settings
+from ulbot import autostart, cli, icons, settings
 
 if cli.WINDOWS:                                    # 找遊戲程式用的程序清單要讀得到東西
     names = cli._windows_process_names()
@@ -41,6 +41,12 @@ def fake_latest(timeout=5.0):
 A.cli.latest_version = fake_latest
 A.cli.cmd_start = lambda fg, mode="start", *a: calls.append(("start", fg, mode, *a)) or print("start called")
 settings.FILE = Path(tempfile.mkdtemp()) / "settings.json"     # 不動真的設定檔
+login = {"on": False, "err": None}                 # 登入項目：不動真的系統設定
+def fake_autostart(on):
+    if login["err"]:
+        raise RuntimeError(login["err"])
+    login["on"] = on
+autostart.set, autostart.enabled, autostart.refresh = fake_autostart, lambda: login["on"], lambda: None
 A.open_folder = lambda p: opened.append(p)
 A.GAME_POLL_S = 0.2
 A.Tooltip.DELAY_MS = 200
@@ -124,6 +130,16 @@ def s_idle():
     res["任務選路：預設最多資源，選最少打鬥存進設定，再選回來"] = (
         first == (True, False) and fewest == (False, True, "fewest")
         and (app.route_ui["resources"].value, app.route_ui["fewest"].value, settings.get("route")) == (True, False, "resources"))
+    press(app.chk_login)
+    on = (login["on"], app.chk_login.value)
+    press(app.chk_login)
+    off = (login["on"], app.chk_login.value)
+    login["err"] = "測試"
+    press(app.chk_login)
+    app.settings_win.update_idletasks()
+    res["登入時自動開啟：開、關都寫進系統；失敗時撥回去並說明原因"] = (
+        on == (True, True) and off == (False, False) and app.chk_login.value is False and "測試" in app.login_err.cget("text"))
+    login["err"] = None
     run["v"] = (4242, Path(A.RUNS) / "20261205-135024")
 
 
@@ -338,5 +354,5 @@ root.mainloop()
 
 for k, v in res.items():
     print("PASS" if v else "FAIL", k)
-assert len(res) >= 28 and all(res.values()), "視窗介面檢查沒有全過"
+assert len(res) >= 29 and all(res.values()), "視窗介面檢查沒有全過"
 print("gui test ok")

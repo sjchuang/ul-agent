@@ -47,6 +47,10 @@ Source: "README.txt"; DestDir: "{app}"; DestName: "使用說明.txt"; Flags: ign
 Name: "{autoprograms}\ulbot"; Filename: "{app}\ulbot.exe"
 Name: "{autodesktop}\ulbot"; Filename: "{app}\ulbot.exe"; Tasks: desktopicon
 
+[Registry]
+; 「登入時自動開啟 ulbot」是 ulbot 自己寫的（ulbot/autostart.py）：這裡只負責移除時清掉
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "ulbot"; Flags: uninsdeletevalue dontcreatekey
+
 [Run]
 Filename: "{app}\ulbot.exe"; Description: "{cm:LaunchProgram,ulbot}"; Flags: nowait postinstall skipifsilent
 

@@ -40,7 +40,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import settings
+from . import awake, settings
 from .paths import FROZEN, HOME, ROOT, RUNS, WINDOWS, self_cmd
 
 PIDFILE = RUNS / "ulbot.pid"
@@ -48,6 +48,8 @@ SHOT_KEEP_DAYS = 7       # 紀錄資料夾的截圖保留幾天（log.txt、game
 STOPFILE = RUNS / "ulbot.stop"     # Windows 沒有 SIGTERM：ulbot stop 寫這個檔，背景程序看到就自己結束
 QUEST_LIMIT = 2400          # 單一任務最多幾秒，超過就整個停下（避免卡住時一直耗下去）
 RECONNECT_S = 600           # 和遊戲的連線斷了：最多等這麼久讓遊戲回到任務畫面
+RETRYFILE = RUNS / "ulbot.retry"   # 排程執行因為開不了遊戲 / 斷線而沒跑完：寫這個檔，視窗（app.py）看到就提早再排一次
+MAX_RESTARTS = 2            # 排程執行：一次執行最多因為斷線重開遊戲幾次
 GAME_GONE_S = 60            # 等重新連線時，遊戲關掉超過這麼久就停止
 
 _QUEST_JS = r"""(() => {
@@ -449,6 +451,10 @@ def _running() -> int | None:
 
 
 class Runner:
+    unattended = False             # 排程執行（沒有人在旁邊）：斷線視窗沒消失、連不回去就自己重開遊戲
+    restarts = 0                   # 這次執行重開過幾次遊戲（> 0：遊戲是我們開的，解完要關）
+    broken = False                 # 重開也救不回來而停止
+
     def __init__(self, out: Path, search: bool = True):
         from .ui import bot as BOT
         from .ui import gamestate as G
@@ -461,6 +467,9 @@ class Runner:
         if info is None:
             raise SystemExit("讀不到任務畫面：請先把遊戲停在任務地圖畫面")
         self.bot = BOT.Bot(out, info["party"] or [])
+        self.unattended = os.environ.get("ULBOT_LAUNCH") == "1"
+        if self.unattended:
+            self.bot.restart_after = BOT.ERROR_RESTART_S
         self.ap_of = _quest_ap()
         self.done = 0                  # 這次執行完成的任務數（重新連線後繼續累計）
         self.lock = os.environ.get("ULBOT_NOLOCK") != "1"     # 鎖定使用者輸入（重新連線後要再鎖一次）
@@ -745,14 +754,48 @@ class Runner:
         self.log(f"!! {RECONNECT_S // 60} 分鐘內遊戲沒有回到任務畫面，停止")
         return False
 
+    def relaunch(self, why: str) -> bool:
+        """排程執行時斷線救不回來：關掉遊戲重開、走回任務畫面再接上。回傳能不能繼續。
+        打到一半的任務遊戲會問要不要繼續（loop 會按 ok）。"""
+        from . import launch, steam
+        from .ui import cdp
+        if self.restarts >= MAX_RESTARTS:
+            self.log(f"!! {why}；這次已經重開過 {self.restarts} 次遊戲，停止")
+            self.broken = True
+            return False
+        self.restarts += 1
+        self.log(f"!! {why}：重開遊戲（第 {self.restarts} 次）")
+        self.bot.jr.write("note", what="relaunch", reason=why, n=self.restarts)
+        try:
+            steam.close_game(log=lambda _m: None)
+            launch.open_or_restart(self.log, self.bot.out, restart=False)
+            self.gs.connect()
+            self.bot.g.connect()
+            if self.bot.gs is not None:
+                self.bot.gs.connect()
+            if self.lock:
+                self.bot.g.lock(True)
+        except (launch.LaunchError, steam.SteamError, subprocess.SubprocessError, StopIteration, OSError, *cdp.LOST) as e:
+            self.log(f"!! 重開遊戲後沒有接上：{e}")
+            self.broken = True
+            return False
+        return True
+
     def run(self):
-        """解任務直到沒有任務可解；和遊戲的連線斷了（遊戲重新整理、重新連線）就等它回來再接著跑。"""
+        """解任務直到沒有任務可解；和遊戲的連線斷了（遊戲重新整理、重新連線）就等它回來再接著跑。
+        排程執行時等不到就重開遊戲；遊戲被關掉則照樣停止（可能是使用者自己關的）。"""
+        from .ui.bot import Disconnected
         from .ui.cdp import LOST
         while True:
             try:
                 return self.loop()
+            except Disconnected as e:
+                if not self.relaunch(str(e)):
+                    return self.done
             except LOST as e:
-                if not self.reconnect(e):
+                if self.reconnect(e):
+                    continue
+                if not self.unattended or game_state() == "closed" or not self.relaunch("沒有回到任務畫面"):
                     return self.done
 
     def loop(self):
@@ -1026,6 +1069,7 @@ def _run(out: Path, mode: str = "start") -> int:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))      # ulbot stop → 走 finally 解除鎖定
     if WINDOWS:
         _watch_stopfile()
+    RETRYFILE.unlink(missing_ok=True)
     if mode == "record":
         rec = None
         try:
@@ -1045,12 +1089,16 @@ def _run(out: Path, mode: str = "start") -> int:
             _drop_pid()
     runner = None
     opened = finished = False                  # 遊戲是這次開的；解任務正常跑完
+    scheduled = os.environ.get("ULBOT_LAUNCH") == "1"      # 排程 / --launch：沒有人在旁邊，解完要關遊戲
+    awake.keep()                               # 執行中不讓電腦閒置睡眠（這個程序結束就恢復）
     try:
         from . import launch                   # 每次開始都自己判斷畫面：沒開就開、標題 / 大廳 / 其他畫面就走到任務畫面
         try:
-            opened = launch.open_game(lambda m: _plain_log(out, m))
+            opened = launch.open_or_restart(lambda m: _plain_log(out, m), out, restart=scheduled)
         except launch.LaunchError as e:
             _plain_log(out, f"!! 沒有開始解任務：{e}")
+            if scheduled and e.retry:
+                _ask_retry()
             return 1
         runner = Runner(out, search=os.environ.get("ULBOT_NO_SEARCH") != "1")
         if runner.lock:
@@ -1072,8 +1120,12 @@ def _run(out: Path, mode: str = "start") -> int:
     except KeyboardInterrupt:
         return 0
     finally:
-        closing = opened and finished and os.environ.get("ULBOT_LAUNCH") == "1"   # 排程 / --launch：遊戲是這次開的、也正常跑完了就關掉
-        if runner is not None and closing:     # 關之前回大廳，把成就獎勵、補償視窗按 OK 收下（還鎖著輸入）
+        broken = runner is not None and runner.broken
+        ours = opened or (runner is not None and runner.restarts > 0)
+        closing = ours and finished and scheduled      # 排程 / --launch：遊戲是這次開的、也跑完了就關掉
+        if broken:
+            _ask_retry()
+        if runner is not None and closing and not broken:     # 關之前回大廳，把成就獎勵、補償視窗按 OK 收下（還鎖著輸入）
             from . import launch
             try:
                 got = launch.collect_gifts(launch.Page(runner.bot.g), runner.log)
@@ -1094,6 +1146,23 @@ def _run(out: Path, mode: str = "start") -> int:
             except (steam.SteamError, OSError, subprocess.SubprocessError) as e:
                 _plain_log(out, f"!! {e}")
         _drop_pid()
+
+
+def _ask_retry() -> None:
+    """排程執行沒跑成：留記號給視窗（schedule.Planner 會提早再排一次）。"""
+    try:
+        RETRYFILE.write_text("", encoding="utf-8")
+    except OSError:
+        pass
+
+
+def take_retry() -> bool:
+    """上一次排程執行有沒有留下「再試一次」的記號（看過就刪掉）。"""
+    try:
+        RETRYFILE.unlink()
+    except OSError:
+        return False
+    return True
 
 
 def _plain_log(out: Path, msg: str) -> None:

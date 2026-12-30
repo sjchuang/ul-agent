@@ -298,6 +298,10 @@
   每 3 秒試著重連（`Game.connect` / `GameState.connect`），等遊戲回到任務畫面（`quest_state()` 讀得到）才接上、重新鎖定，再跑 `loop`
   （進行中的任務會「接續」）。等的時候輸入沒鎖（連線斷掉 Chromium 就解除了）。遊戲關掉超過 60 秒（`GAME_GONE_S`）或 10 分鐘（`RECONNECT_S`）沒回來就停止。
   `Bot.run` 和 `Bot.read` 裡原本吞掉所有例外的地方會把 LOST 往上丟。完成的任務數跨重連累計（`Runner.done`）。
+- 排程執行（2026-12-30；`ULBOT_LAUNCH=1`，沒有人在旁邊）：「錯誤」視窗 180 秒（`ERROR_RESTART_S`）沒消失就丟 `Disconnected`，
+  `Runner.relaunch` 關掉遊戲重開、走回任務畫面接著打，一次執行最多 2 次（`MAX_RESTARTS`）；連線中斷 10 分鐘回不來也一樣
+  （遊戲已經被關掉則照舊停止，可能是使用者自己關的）。重開過的遊戲算 ulbot 開的，解完會關。
+  起因：2026-12-23 04:44 遇到「錯誤」視窗後沒人按，空等 4.5 小時。自己按開始的執行不會重開遊戲。
 - 測試：`tests/test_reconnect.py`（假的遊戲：視窗短暫出現不解鎖、超過 15 秒解鎖再鎖回、等待中遊戲重新整理丟 LOST、重連等到任務畫面、遊戲關閉 / 逾時放棄、loop 中斷後接著跑）。
   實機只驗證了連線關閉時丟出 LOST、`connect()` 能重新接上（沒有真的讓遊戲斷線）。
 
@@ -365,7 +369,20 @@
     要自己選卡片的成就獎勵（下拉選單、OK 選了才出現）不認得：擋 30 秒就放棄，照樣關遊戲。
   - 點擊借用 Runner 還鎖著輸入的連線（`launch.Page(runner.bot.g)`），收完才解除鎖定、關遊戲。log：
     「回大廳收獎勵：任務畫面 → 返回大廳」「大廳：獎勵 / Information 視窗 → OK（第 N 個）」「大廳：收下 N 個獎勵視窗」或「大廳：沒有新的獎勵」。
-  開不了 / 走不到任務畫面：log.txt 寫「!! 沒有開始解任務：原因」，遊戲留著。
+  開不了 / 走不到任務畫面：log.txt 寫「!! 沒有開始解任務：原因（停在哪個場景）」，截圖存 `launch_failed_1.jpg`。
+  - 自己按開始的：遊戲留著。排程的（`launch.open_or_restart`）：關掉重開再試一次，還是不行就關掉遊戲並寫 `runs/ulbot.retry`，
+    視窗看到就 15 分鐘後補試（`schedule.RETRY_MIN`），連續最多 3 次。使用者正在別的畫面、啟動選項沒設好（`LaunchError.retry` 是 False）不重開。
+- 執行中不讓電腦閒置睡眠（`ulbot/awake.py`：macOS `caffeinate -i -w <pid>`、Windows `SetThreadExecutionState`）；闔上螢幕照樣會睡，
+  兩次執行之間也不擋。
+- 登入時自動開啟 ulbot（`ulbot/autostart.py`，設定視窗「排程」頁的開關）：macOS 寫 `~/Library/LaunchAgents/`、Windows 寫 HKCU 的 Run；
+  以系統裡的項目為準，不存 settings.json。只有安裝版能用。
 - Steam 啟動選項沒設好（遊戲開了但連不上）會在 30 秒後以同樣的說明結束，不會自動改設定。
 - 測試：`tests/test_schedule.py`（假時鐘、假遊戲）、`packaging/windows/test_gui.py` 的排程步驟。Windows 沒有實機測過。
 
+## 手牌翻頁（2026-12-30）
+
+手牌每頁 9 張（第 10 張在畫面邊緣也點得到），`MainA` 的 `card_page_now` / `card_page_max`、按鈕 `card_page_prev`（528,578）/
+`card_page_next`（612,578），翻頁是整排牌左右移 540（0.15 秒）；牌變少時遊戲會自己翻回來。
+0.1.26 以前不會翻頁，直接點畫面外（x=802 以上），牌沒有出去：12-19～24 有 6 次「核對不一致」是這樣來的（例如預計攻擊 43、實際 19）。
+現在 `Bot._show_card` 先翻到那張牌所在的頁再點；戰鬥階段由左到右出牌，讓後面的牌補位，少翻頁。翻不到就記 `note: page_failed`，不點。
+測試：`tests/test_play.py`。

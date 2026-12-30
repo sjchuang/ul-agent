@@ -30,10 +30,18 @@ MAP_STABLE_S = 2.4      # 任務地圖要連續出現這麼久才選路（剛切
 STALE_S = 90            # 任務中這麼久沒看到對戰 / 地圖 / 結算：任務其實已結束（戰鬥結束動畫約 35–45 秒）
 ERROR_BOX = (230, 260, 530, 360)     # 遊戲的「錯誤」視窗標題（和伺服器斷線：「再接続中です」→「請重新連線」）
 SHOT_QUALITY = 85       # 紀錄資料夾截圖的 JPEG 品質
+HAND_SHOWN = (180, 750)  # 手牌的中心 x 在這個範圍才看得到、點得到（畫面寬 760；其餘在別頁）
 ERROR_UNLOCK_S = 15     # 「錯誤」視窗這麼久沒消失就解除輸入鎖定，讓使用者自己按重新連線
+ERROR_RESTART_S = 180   # 排程執行（沒有人在旁邊）：「錯誤」視窗這麼久沒消失就重開遊戲
+
+
+class Disconnected(Exception):
+    """「錯誤」視窗一直沒消失、也沒有人處理：由 cli.Runner.relaunch 重開遊戲。"""
 
 
 class Bot:
+    restart_after = None        # 「錯誤」視窗超過幾秒就丟 Disconnected（None = 一直等人處理）
+
     def __init__(self, out: Path, party: list[int]):
         self.g = Game()
         try:
@@ -212,6 +220,31 @@ class Bot:
         st = self.read(self.shot())
         return st["hand"] if st else None
 
+    def _show_card(self, find):
+        """手牌超過一頁（9 張）時，把要出的牌翻到看得到的那一頁。find(手牌) 回傳那張牌；回傳翻頁後的牌。
+        翻不過去就回傳 None（牌在畫面外，點了也沒有用）。"""
+        for _ in range(6):
+            hand = self._hand()
+            h = find(hand) if hand else None
+            if h is None:
+                return None
+            cx = h["x"] + 27
+            if HAND_SHOWN[0] <= cx <= HAND_SHOWN[1]:
+                return h
+            try:
+                page = ((self.gs.read() if self.gs is not None else None) or {}).get("page") or {}
+            except LOST:
+                raise
+            except Exception:  # noqa: BLE001
+                page = {}
+            arrow = page.get("prev" if cx < HAND_SHOWN[0] else "next")
+            if not arrow:
+                return None
+            if not page.get("sliding"):
+                self.g.click(arrow["x"], arrow["y"], hover=0.05)
+            time.sleep(0.25)                   # 滑動 0.15 秒；_hand 會再等牌停下來
+        return None
+
     def play(self, card, flip: bool) -> bool:
         """在目前手牌中找到同樣的牌，讓需要的那一面朝上後打出。
         每次都重新讀取（出牌後手牌會往左補位）；打出後確認牌真的離開手牌，沒有就重試一次。
@@ -222,15 +255,26 @@ class Bot:
         faces = {(tuple(card["up"]), tuple(card["down"]) if card["down"] else None)}
         if card["down"]:
             faces.add((tuple(card["down"]), tuple(card["up"])))
+
+        def find(hand):
+            """同樣的牌有好幾張時，先用看得到的那張（不用翻頁）。"""
+            same = [h for h in hand if h["event"] == card["event"]
+                    and (tuple(h["up"]), tuple(h["down"]) if h["down"] else None) in faces]
+            return next((h for h in same if HAND_SHOWN[0] <= h["x"] + 27 <= HAND_SHOWN[1]), same[0] if same else None)
         for attempt in range(2):
             hand = self._hand()
             if hand is None:
                 return False
-            h = next((h for h in hand if h["event"] == card["event"]
-                      and (tuple(h["up"]), tuple(h["down"]) if h["down"] else None) in faces), None)
+            h = find(hand)
             if h is None:
                 self.log(f"  !! card not found {card['up']} {card['down']}")
                 return False
+            if not HAND_SHOWN[0] <= h["x"] + 27 <= HAND_SHOWN[1]:
+                h = self._show_card(find)
+                if h is None:
+                    self.log(f"  !! 手牌翻不到這張牌的那一頁：{card['up']} {card['down']}")
+                    self.jr.write("note", what="page_failed", card=card, flip=flip)
+                    return False
             before = self._counts()
             cx = h["x"] + 27
             turn = tuple(h["up"]) != tuple(want)
@@ -611,7 +655,7 @@ class Bot:
                       errors=(ctx or {}).get("errors"))
         self.log(f"  {phase}: pts={r['pts']} feats={r['feats']} n={len(r['plays'])} "
                  f"engine={r.get('exact')}" + (f" errors={ctx['errors'][:1]}" if ctx and ctx.get("errors") else ""))
-        for c, fl in r["plays"]:
+        for c, fl in sorted(r["plays"], key=lambda p: p[0].get("x") or 0):    # 由左到右：後面的牌會補位進第一頁，少翻頁
             self.play(c, fl)
         self.shot(f"pre_ok_{phase}")
         self.check_sim(r, phase)
@@ -749,6 +793,7 @@ class Bot:
         遊戲會先自己重新連線（「サーバーから切断されました。再接続中です。」），連不上才變成「請重新連線」，
         要有人按。等超過 ERROR_UNLOCK_S 秒就解除輸入鎖定讓使用者處理，視窗消失後再鎖回來。
         按了之後遊戲通常會重新整理：這時連線會斷（丟出 LOST），由 cli.Runner.reconnect 等遊戲回來再接上。
+        restart_after 有設（排程執行）：超過這麼久丟 Disconnected，由 cli.Runner 重開遊戲。
         until：最多等到這個時間（time.time()），到了就不等了（仍回傳 True）。
         """
         im = self.g.screenshot() if im is None else im
@@ -763,6 +808,8 @@ class Bot:
             if not P.find_buttons(self.g.screenshot(), "error_title", ERROR_BOX, thr=0.85):
                 self.log(f"「錯誤」視窗已消失（{time.time() - t0:.0f} 秒），繼續")
                 break
+            if self.restart_after is not None and time.time() - t0 > self.restart_after:
+                raise Disconnected(f"「錯誤」視窗 {time.time() - t0:.0f} 秒沒有消失")
             if self.g.locked and time.time() - t0 > ERROR_UNLOCK_S:
                 self.g.lock(False)
                 relock = True

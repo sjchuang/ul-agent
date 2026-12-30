@@ -24,6 +24,7 @@ BACK = {"Quest": "任務", "Edit": "牌組", "Compo": "合成", "Shop": "商店"
         "Option": "選項", "Match": "對戰大廳", "Raid": "Raid", "Friend": "好友"}     # 有返回按鈕、可以直接退回大廳的畫面
 BLOCKED_S = 30          # 大廳有不認得的視窗擋著：等這麼久就放棄
 LOBBY_S = 90            # 解完任務回大廳收獎勵：最多花這麼久
+HIDDEN = ('Session', 'Loader', 'MainAAssets', 'Bug')      # 一直在背景的場景：說明停在哪裡時不列
 QUIET = 6               # 大廳連續這麼多次（每次 0.5 秒）都沒有視窗，才算獎勵都收完了（視窗是一個接一個跳出來的）
 
 _NAV_JS = r"""(() => {
@@ -62,7 +63,12 @@ _NAV_JS = r"""(() => {
 
 
 class LaunchError(Exception):
-    """開不了遊戲或走不到任務畫面（訊息給使用者看）。"""
+    """開不了遊戲或走不到任務畫面（訊息給使用者看）。retry：重開遊戲再試可能會好
+    （要改設定、或使用者自己正在玩的就是 False，不能去關他的遊戲）。"""
+
+    def __init__(self, msg: str, retry: bool = False):
+        super().__init__(msg)
+        self.retry = retry
 
 
 class Page:
@@ -105,8 +111,10 @@ def goto_quest(page, log, fresh: bool, clock=time, nav_s: float = NAV_S) -> None
     """從目前的畫面走到任務畫面。fresh：遊戲是這次才開的（任何畫面都等到底）。走不到丟 LaunchError。"""
     t0 = clock.time()
     said, steady, other, blocked, pressed = None, 0, None, None, 0.0
+    last: list | None = None                         # 最後看到的場景（逾時的訊息用）
     while clock.time() - t0 < nav_s:
         st = page.state()
+        last = st and st["active"]
         now = clock.time()
         if st is None:                               # 還在載入
             clock.sleep(1.0)
@@ -133,7 +141,7 @@ def goto_quest(page, log, fresh: bool, clock=time, nav_s: float = NAV_S) -> None
             # 剛按完按鈕的轉場、載入也會走到這裡：只有遊戲本來就開著、而且一直停在別的畫面才放棄
             other = other or now
             if not fresh and said is None and now - other > OTHER_S:
-                raise LaunchError(f"遊戲停在別的畫面（{'、'.join(a for a in act if a not in ('Session', 'Loader', 'MainAAssets', 'Bug')) or '?'}），"
+                raise LaunchError(f"遊戲停在別的畫面（{'、'.join(a for a in act if a not in HIDDEN) or '?'}），"
                                   "不知道怎麼從這裡回任務畫面：不動它")
             clock.sleep(0.5)
             continue
@@ -155,7 +163,7 @@ def goto_quest(page, log, fresh: bool, clock=time, nav_s: float = NAV_S) -> None
             if st["blockers"]:
                 blocked = blocked or now
                 if now - blocked > BLOCKED_S:
-                    raise LaunchError("大廳有不認得的視窗擋著，沒有去按它：請自己關掉後再試")
+                    raise LaunchError("大廳有不認得的視窗擋著，沒有去按它：請自己關掉後再試", retry=fresh)
             clock.sleep(0.5)
             continue
         blocked = None
@@ -165,7 +173,8 @@ def goto_quest(page, log, fresh: bool, clock=time, nav_s: float = NAV_S) -> None
             page.click(st["quest"]["x"], st["quest"]["y"])
             pressed = now
         clock.sleep(0.5)
-    raise LaunchError(f"{int(nav_s)} 秒內沒有走到任務畫面")
+    at = "、".join(a for a in last if a not in HIDDEN) if last else ""
+    raise LaunchError(f"{int(nav_s)} 秒內沒有走到任務畫面（停在 {at or '載入中'}）", retry=True)
 
 
 def collect_gifts(page, log, clock=time, nav_s: float = LOBBY_S) -> int | None:
@@ -228,7 +237,7 @@ def open_game(log, clock=time, launch_s: float = LAUNCH_S) -> bool:
         if cli.needs_port_setup(state) and (not opened or clock.time() - t0 > 30):   # 剛啟動的前幾秒還看不出來
             raise LaunchError(cli.game_hint(state).replace("\n", ""))
         if clock.time() - t0 > launch_s:
-            raise LaunchError(f"{int(launch_s)} 秒內連不上遊戲：{cli.game_hint(state)}".replace("\n", ""))
+            raise LaunchError(f"{int(launch_s)} 秒內連不上遊戲：{cli.game_hint(state)}".replace("\n", ""), retry=True)
         clock.sleep(2.0)
         state = cli.game_state()
     if opened:
@@ -240,3 +249,45 @@ def open_game(log, clock=time, launch_s: float = LAUNCH_S) -> bool:
         page.close()
     clock.sleep(2.0)                                 # 任務畫面淡入
     return opened
+
+
+def snapshot(path) -> bool:
+    """存一張遊戲目前的畫面（走不到任務畫面時留著查原因）。連不上就算了。"""
+    try:
+        import cv2
+        from .ui import cdp
+        g = cdp.Game()
+        try:
+            return bool(cv2.imwrite(str(path), g.screenshot(), [cv2.IMWRITE_JPEG_QUALITY, 85]))
+        finally:
+            g.close()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def open_or_restart(log, out, restart: bool) -> bool:
+    """open_game；失敗時存截圖（out/launch_failed_1.jpg）。restart（排程，沒有人在旁邊）：把遊戲關掉重開再試一次，
+    還是不行就關掉遊戲（不留著卡住的畫面）再丟 LaunchError。不是重開能解決的（LaunchError.retry 是 False）直接丟。"""
+    from . import steam
+    try:
+        return open_game(log)
+    except LaunchError as e:
+        snapshot(out / "launch_failed_1.jpg")
+        if not (restart and e.retry):
+            raise
+        log(f"!! {e}：關掉遊戲重開，再試一次")
+    quiet = lambda _m: None
+    try:
+        steam.close_game(log=quiet)
+    except (steam.SteamError, OSError) as e:
+        raise LaunchError(str(e), retry=True) from e
+    try:
+        open_game(log)
+    except LaunchError:
+        snapshot(out / "launch_failed_2.jpg")
+        try:
+            steam.close_game(log=quiet)
+        except (steam.SteamError, OSError):
+            pass
+        raise
+    return True
