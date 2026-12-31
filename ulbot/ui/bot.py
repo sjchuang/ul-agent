@@ -827,6 +827,28 @@ class Bot:
             if not P.find_buttons(im, name, box, thr=thr):
                 return
 
+    def take_bonus(self) -> bool:
+        """結算的抽卡小遊戲（對戰的 Bonus 夠多時，按了結算 OK 之後出現）：領走目前的卡片，回傳有沒有按。
+
+        不按「下一個卡片」：那是猜骰子高低，猜錯就拿不到卡片。已經猜錯的（使用者自己玩到一半）按放棄。
+        領完遊戲會再顯示一次結算 OK。
+        """
+        if self.gs is None:
+            return False
+        try:
+            b = self.gs.bonus_button()
+        except LOST:
+            raise
+        except Exception:  # noqa: BLE001  場景切換中
+            return False
+        if not b:
+            return False
+        self.g.click(b["x"], b["y"])
+        self.log(f"結算抽卡（第 {b.get('step')} 階）→ " + ("得到卡片" if b["kind"] == "get" else "放棄（已經猜錯）")
+                 + f" {(b['x'], b['y'])}")
+        self.jr.write("bonus", action=b["kind"], step=b.get("step"), dice=b.get("dice"), reward=b.get("reward"))
+        return True
+
     def run(self, limit: float):
         t0 = time.time()
         done = None
@@ -875,6 +897,8 @@ class Bot:
                     self.g.click(*oks[0])
                     self.log(f"result screen → OK {oks[0]}")
                     self._wait_gone("result_ok", (560, 590, 760, 650), 2.0)
+                elif self.take_bonus():
+                    live = time.time()
                 # 只按「確定認得」的彈窗：有「獲得寶箱」標題、QUEST CLEAR 或 QUEST FAILED 字樣才按 OK。
                 # （其他確認視窗一律不碰；搜索任務由 cli.Runner.try_search 處理。）
                 # QUEST FAILED（全滅）的視窗留在任務清單上會擋住之後的點擊（搜索、選任務），一定要按掉。

@@ -69,6 +69,17 @@ return JSON.stringify({traps,page:{now:m.card_page_now,max:m.card_page_max,slidi
   me:[m.chara1,m.chara2,m.chara3].map((c,i)=>ch(c,i,'player_chara_card_')), foe:[m._chara1,m._chara2,m._chara3].map((c,i)=>ch(c,i,'opponent_chara_card_')),
   mine:(m.player_card||[]).filter(c=>c).map(card), theirs:(m.opponent_card||[]).filter(c=>c).map(card)})})()"""
 
+# 結算的抽卡小遊戲（Bonus 場景）：現在可以按的「得到卡片」（get）或猜錯之後的「放棄」（quit）鈕
+BONUS_JS = r"""(()=>{
+const b=game.scene.getScene('Bonus');
+if(!b||!game.scene.isActive('Bonus')||!b.input||!b.input.enabled||(b.item_zone&&b.item_zone.scene)) return 'null';
+const d=b.bonus_data||{}, w=(b.bonus_rewards||[]).find(r=>r.reward_step===d.step)||null;
+for(const kind of ['get','quit']){const o=b['btn_'+kind];
+  if(o&&o.scene&&o.visible&&o.alpha>=1&&o.input&&o.input.enabled)
+    return JSON.stringify({kind,x:Math.round(o.x+(0.5-o.originX)*o.displayWidth),y:Math.round(o.y+(0.5-o.originY)*o.displayHeight),
+      step:d.step,dice:d.dice_current,reward:w&&{type:w.reward_type,id:w.reward_id,amount:w.reward_amount}})}
+return 'null'})()"""
+
 EVENTS_JS = "JSON.stringify(game.cache.json.get('EventCards'))"
 
 
@@ -171,6 +182,11 @@ class GameState:
                        "return JSON.stringify({active:game.scene.isActive('Quest'),quest_id:q.quest.current_quest_id,"
                        "land:q.quest.current_land_id,from:q.quest.from_id,cleared:q.quest_cleared||[],"
                        "hp:[q.quest.chara1_hp,q.quest.chara2_hp,q.quest.chara3_hp]})})()")
+        return json.loads(v) if v and v != "null" else None
+
+    def bonus_button(self) -> dict | None:
+        """結算的抽卡小遊戲要按的鈕：{kind: get / quit, x, y, step, dice, reward}；不在小遊戲或動畫中是 None。"""
+        v = self._eval(BONUS_JS)
         return json.loads(v) if v and v != "null" else None
 
     def close(self):

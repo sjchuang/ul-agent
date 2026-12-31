@@ -324,6 +324,15 @@
   在 8757 張歷史截圖上：那一張 1.0，其他最高 0.23（門檻 0.8）。看到就按 OK，記 `quest end result=failed`，`Runner.loop` 當作任務已結束。
 - 測試：`tests/test_reconnect.py::test_quest_failed_popup_is_dismissed`。
 
+## 結算的抽卡小遊戲（2026-12-31）
+
+- 對戰的 Bonus 夠多時（結算資料 `bonusgame: true`），按了結算 OK 會進入 `Bonus` 場景：「下一個卡片」是猜骰子高低，
+  猜錯拿不到卡片；「得到卡片」領走目前的卡片。領完再顯示一次結算 OK。
+  12/31 20:25 停在這個畫面：`Bot.run` 不認得，90 秒後回傳 stale，`Runner.loop` 又接續同一個任務，一直重複。
+- `GameState.bonus_button` 讀場景裡可以按的鈕（只讀），`Bot.take_bonus` 一律按「得到卡片」；已經猜錯的按「放棄」，不用道具。
+- 接續同一個任務連續 3 次（`MAX_STUCK`）都是 stale 就停止，不再無限重複。
+- 測試：`tests/test_reconnect.py`（`test_bonus_game_*`、`test_loop_stops_when_stuck`）。
+
 ## 排程與自動開遊戲（2026-12-12）
 
 視窗的設定（齒輪）按鈕 → 設定視窗的「排程」：啟用、「每隔 N 小時」或「每天 HH:MM, …」。時間到就執行 `ulbot start --launch`。

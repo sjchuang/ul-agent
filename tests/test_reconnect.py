@@ -316,3 +316,67 @@ def test_open_or_restart(tmp_path, monkeypatch, steam_ok):
         with pytest.raises(launch.LaunchError):
             go(restart)
         assert steam_ok == ["launch_failed_1.jpg"]
+
+
+# ── 結算的抽卡小遊戲（Bonus 場景）──
+BLACK = np.zeros((680, 760, 3), np.uint8)
+
+
+def bonus_bot(tmp_path, buttons):
+    """buttons：每次問 bonus_button 依序回傳的值；用完之後畫面變成 QUEST FAILED（讓 run 結束）。"""
+    failed = _paste(_paste(BLACK.copy(), "quest_failed", 290, 299), "treasure_ok", 300, 358)
+    b = make_bot(tmp_path, [])
+    seq, clicks = list(buttons), []
+
+    def button():
+        x = seq.pop(0)
+        if isinstance(x, Exception):
+            raise x
+        return x
+    b.g.screenshot = lambda: BLACK if seq else failed
+    b.g.click = lambda x, y, *a, **k: clicks.append((x, y))
+    b.gs = types.SimpleNamespace(bonus_button=button, quest_info=lambda: {"quest_id": 553, "active": False})
+    b.read, b.save = lambda im: None, lambda *a: None
+    return b, clicks
+
+
+@pytest.mark.parametrize("kind, text", [("get", "得到卡片"), ("quit", "放棄")])
+def test_bonus_game_takes_card(tmp_path, clock, kind, text):
+    """實例：2026-12-31 20:25，結算停在「下一個卡片 / 得到卡片」沒人按，重複接續同一個任務 46 次以上。"""
+    btn = {"kind": kind, "x": 450, "y": 188, "step": 30, "dice": 10, "reward": {"type": 9, "id": 2, "amount": 600}}
+    b, clicks = bonus_bot(tmp_path, [None, RuntimeError("場景切換中"), btn, None])
+    assert b.run(600) == "failed"
+    assert clicks[0] == (450, 188) and len(clicks) == 2          # 只按一次，另一次是 QUEST FAILED 的 OK
+    assert any("結算抽卡" in s and text in s for s in b.logs)
+    assert ("bonus", {"action": kind, "step": 30, "dice": 10, "reward": btn["reward"]}) in b.jr.rows
+
+
+def test_bonus_game_connection_lost(tmp_path, clock):
+    b, clicks = bonus_bot(tmp_path, [ConnectionResetError()])
+    with pytest.raises(BOT.LOST):
+        b.run(60)
+    assert clicks == []
+
+
+def stuck_runner(tmp_path, results):
+    r = make_runner(tmp_path, [])
+    r.quest_state = lambda: {"current": 553, "active": False, "found": None, "ap": 2}
+    r.is_stale = lambda st: False
+    r.wait_state = lambda *a, **k: None
+    seq = list(results)
+    r.bot.server_error = lambda **k: False
+    r.bot.run = lambda limit: seq.pop(0)
+    return r, seq
+
+
+def test_loop_stops_when_stuck(tmp_path, clock):
+    r, seq = stuck_runner(tmp_path, ["stale"] * 10)
+    r.loop()
+    assert len(seq) == 10 - cli.MAX_STUCK
+    assert ("note", {"what": "stuck", "quest_id": 553, "n": cli.MAX_STUCK}) in r.bot.jr.rows
+
+
+def test_stuck_count_resets_after_progress(tmp_path, clock):
+    r, seq = stuck_runner(tmp_path, ["stale", "stale", "clear", "stale", "stale", "timeout"])
+    r.loop()
+    assert seq == [] and r.done == 1

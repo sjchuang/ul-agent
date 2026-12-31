@@ -50,6 +50,7 @@ QUEST_LIMIT = 2400          # 單一任務最多幾秒，超過就整個停下�
 RECONNECT_S = 600           # 和遊戲的連線斷了：最多等這麼久讓遊戲回到任務畫面
 RETRYFILE = RUNS / "ulbot.retry"   # 排程執行因為開不了遊戲 / 斷線而沒跑完：寫這個檔，視窗（app.py）看到就提早再排一次
 MAX_RESTARTS = 2            # 排程執行：一次執行最多因為斷線重開遊戲幾次
+MAX_STUCK = 3               # 接續同一個任務連續幾次都沒有動靜（Bot.run 回傳 stale）就停止：停在不認得的畫面，再試也一樣
 GAME_GONE_S = 60            # 等重新連線時，遊戲關掉超過這麼久就停止
 
 _QUEST_JS = r"""(() => {
@@ -799,6 +800,7 @@ class Runner:
                     return self.done
 
     def loop(self):
+        stuck = 0                      # 連續幾次 Bot.run 回傳 stale，而且遊戲還在同一個任務裡
         ended = False                  # 上一個任務剛結束：這時遊戲還回報「進行中」就是沒清掉的舊 id
         while True:
             if self.bot.server_error(until=time.time() + QUEST_LIMIT):     # 遊戲的「錯誤」視窗（和伺服器斷線）
@@ -843,11 +845,17 @@ class Runner:
                     break
                 if not self.start_row(i, row, stale=stale):
                     break
+                stuck = 0
+            elif stuck >= MAX_STUCK:
+                self.log(f"!! 任務 {st['current']} 連續 {stuck} 次沒有動靜：停在不認得的畫面，停止（請到遊戲裡處理後再開始）")
+                self.bot.jr.write("note", what="stuck", quest_id=st["current"], n=stuck)
+                break
             else:
                 self.log(f"接續進行中的任務（quest {st['current']}）")
                 self.bot.jr.write("quest", event="resume", quest_id=st["current"], ap=st["ap"])
             r = self.bot.run(QUEST_LIMIT)
             ended = r in ("clear", "ended", "stale", "failed")
+            stuck = stuck + 1 if r == "stale" else 0
             if r == "clear":
                 self.done += 1
             elif r == "timeout":
