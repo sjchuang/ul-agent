@@ -6,7 +6,7 @@
     再按 QUEST（btn_quest）→ 任務畫面（Quest）。
 遊戲本來就開著時從目前的畫面接著走。大廳進得去的畫面（牌組 Edit、合成 Compo、商店 Shop、暗房 Lot、道具 Item、圖鑑 Library、
 選項 Option、對戰大廳 Match、Raid、好友 Friend）右上角都有同一個返回按鈕（btn_back，中心 736,16；2026-12-14 實機逐一確認
-Compo / Friend 以外的八個）：按它回大廳。任務的對戰打到一半（MainA 在跑、任務畫面記著進行中的任務）就直接接著打。其他畫面（例如正在對人對戰、劇情）不動它，等到逾時就放棄。
+Compo / Friend 以外的八個）：按它回大廳。任務的對戰打到一半或停在結算（MainA 或 Result 在跑、任務畫面記著進行中的任務）就直接接著打。其他畫面（例如正在對人對戰、劇情）不動它，等到逾時就放棄。
 只按上面這幾個按鈕，別的視窗不碰。
 
 排程開的遊戲解完要關掉之前（collect_gifts）：任務畫面的返回按鈕（同一個 btn_back）回大廳，大廳一進去會檢查成就獎勵和補償，
@@ -31,8 +31,8 @@ _NAV_JS = r"""(() => {
   if (typeof game === 'undefined' || !game.scene) return 'null';
   const act = game.scene.getScenes(true).map(s => s.scene.key);
   const out = {active: act, title: null, ok: [], quest: null, ready: false, blockers: 0, back: null, duel: null};
-  const q = game.scene.getScene('Quest');           // 任務的對戰中（任務畫面不在前景，對戰場景 MainA 在跑）
-  if (q && q.quest && q.quest.current_quest_id != null && !act.includes('Quest') && act.includes('MainA')) out.duel = q.quest.current_quest_id;
+  const q = game.scene.getScene('Quest');           // 任務的對戰或結算中（任務畫面不在前景，對戰場景 MainA 或結算 Result 在跑）
+  if (q && q.quest && q.quest.current_quest_id != null && !act.includes('Quest') && (act.includes('MainA') || act.includes('Result'))) out.duel = q.quest.current_quest_id;
   const vis = o => !!(o && o.scene && o.visible && o.active);
   const u = game.scene.getScene('Unlight');
   if (act.includes('Unlight') && u && vis(u.title) && u.input.enabled && u.cameras.main.alpha === 1)

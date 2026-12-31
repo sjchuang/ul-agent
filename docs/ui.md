@@ -330,6 +330,7 @@
   猜錯拿不到卡片；「得到卡片」領走目前的卡片。領完再顯示一次結算 OK。
   12/31 20:25 停在這個畫面：`Bot.run` 不認得，90 秒後回傳 stale，`Runner.loop` 又接續同一個任務，一直重複。
 - `GameState.bonus_button` 讀場景裡可以按的鈕（只讀），`Bot.take_bonus` 一律按「得到卡片」；已經猜錯的按「放棄」，不用道具。
+- 開始時停在結算或抽卡畫面（`Result` 在跑、`MainA` 已結束）也算任務進行中，直接接著打（`launch._NAV_JS` 的 duel）。
 - 接續同一個任務連續 3 次（`MAX_STUCK`）都是 stale 就停止，不再無限重複。
 - 測試：`tests/test_reconnect.py`（`test_bonus_game_*`、`test_loop_stops_when_stuck`）。
 
