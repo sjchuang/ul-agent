@@ -1,16 +1,68 @@
 name: Windows installer
 
-# 推 v* 標籤時打包 Windows 安裝檔並附到同名 release；也可以手動執行（只上傳成 artifact）。
+# 推 v* 標籤時打包 Windows 安裝檔與 macOS dmg（arm64、x86_64），全部成功後才公開同名 release
+# （說明文字：packaging/release/<標籤>.md + footer.md）。
+# 手動執行、或在 main 改到這個檔案 / packaging/ 時只打包測試，檔案留在 artifact，不發布。
+# 名稱「Windows installer」有 install-test.yml 在等，不要改。
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+    paths: [".github/workflows/windows.yml", "packaging/**"]   # 只影響分支；推標籤一定會執行
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches pyproject.toml and has release notes
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "::error::標籤 $GITHUB_REF_NAME 和 pyproject.toml 的版本 $v 不同"; exit 1; }
+          [ -s "packaging/release/$GITHUB_REF_NAME.md" ] || { echo "::error::缺少 packaging/release/$GITHUB_REF_NAME.md"; exit 1; }
+
+  macos:
+    needs: check
+    strategy:
+      matrix:
+        include:
+          - { arch: arm64, os: macos-15 }
+          - { arch: x86_64, os: macos-15-intel }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"         # 3.11 起是 python.org 的 universal2 版，內含 Tk
+
+      - name: Build dmg (${{ matrix.arch }})
+        run: |
+          export PYTHON=$(python -c 'import sys; print(sys.executable)')
+          "$PYTHON" -m pip install -q -r requirements.txt
+          packaging/macos/build_dmg.sh ${{ matrix.arch }}
+
+      - name: Check the app inside the dmg
+        run: |
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" dist/*-macos-${{ matrix.arch }}.dmg
+          "$RUNNER_TEMP/dmg/ulbot.app/Contents/MacOS/ulbot" _selftest
+          hdiutil detach "$RUNNER_TEMP/dmg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg-${{ matrix.arch }}
+          path: dist/*.dmg
+          if-no-files-found: error
+
   build:
+    needs: check
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -122,37 +174,39 @@ jobs:
           path: dist/gui-windows.png
           if-no-files-found: ignore
 
-      - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/')
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # release 可能在標籤推上去之後才建立：最多等 10 分鐘
-          for ($i = 0; $i -lt 60; $i++) {
-            gh release view $env:GITHUB_REF_NAME *> $null
-            if ($LASTEXITCODE -eq 0) { break }
-            Start-Sleep 10
-          }
-          gh release upload $env:GITHUB_REF_NAME (Get-Item dist/*-setup.exe).FullName --clobber
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [build, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
 
-      - name: Write SHA256SUMS.txt
-        if: startsWith(github.ref, 'refs/tags/')
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dmg-*
+          path: out
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: out
+
+      - name: Publish release
         run: |
-          # install.sh / install.ps1 用這個檔核對下載。等 macOS 的 dmg 也上傳了再算（最多 10 分鐘）
-          $v = $env:GITHUB_REF_NAME.TrimStart('v')
-          $want = @("ulbot-$v-macos-arm64.dmg", "ulbot-$v-macos-x86_64.dmg", "ulbot-$v-windows-x64-setup.exe")
-          for ($i = 0; $i -lt 60; $i++) {
-            $have = gh release view $env:GITHUB_REF_NAME --json assets --jq '.assets[].name'
-            if (-not ($want | Where-Object { $have -notcontains $_ })) { break }
-            Start-Sleep 10
-          }
-          New-Item -ItemType Directory sums | Out-Null
-          foreach ($f in $want) { gh release download $env:GITHUB_REF_NAME -p $f -D sums; if ($LASTEXITCODE) { throw "缺少 $f" } }
-          $lines = foreach ($f in $want) { "$((Get-FileHash "sums/$f" -Algorithm SHA256).Hash.ToLower())  $f" }
-          [IO.File]::WriteAllText("$PWD/SHA256SUMS.txt", ($lines -join "`n") + "`n")
-          Get-Content SHA256SUMS.txt
-          gh release upload $env:GITHUB_REF_NAME SHA256SUMS.txt --clobber
+          # install.sh / install.ps1 / ulbot upgrade 用 SHA256SUMS.txt 核對下載，所以和安裝檔一起公開
+          v=${GITHUB_REF_NAME#v}
+          cd out
+          sha256sum "ulbot-$v-macos-arm64.dmg" "ulbot-$v-macos-x86_64.dmg" "ulbot-$v-windows-x64-setup.exe" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          cd ..
+          { cat "packaging/release/$GITHUB_REF_NAME.md"; echo; sed "s/{version}/$v/g" packaging/release/footer.md; } > notes.md
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" out/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" out/* --verify-tag --latest --title "ulbot $v" --notes-file notes.md
+          fi

@@ -65,11 +65,12 @@ macOS 第一次開啟被擋時到 系統設定 → 隱私權與安全性 →「�
 
 自己按開始（或 `ulbot start`）也一樣不用先開遊戲：每次開始都會先看遊戲停在哪個畫面——沒開就從 Steam 啟動，停在標題、大廳或牌組 / 商店等畫面就自己走到任務畫面，任務的對戰打到一半就接著打。自己按開始的，解完不會關遊戲。
 
+發布：改 `pyproject.toml` 的版本、寫 `packaging/release/v<版本>.md`（更新內容），提交後推 `v<版本>` 標籤。
+GitHub Actions（`.github/workflows/windows.yml`）會打包 Windows 與 macOS 兩種架構，全部成功後才公開 release（連同 `SHA256SUMS.txt`，安裝腳本靠它核對）。
+
 自己打包：
 - macOS：`packaging/macos/build_dmg.sh [arm64|x86_64|all]`（需要 submodule 與 `.venv`；Intel 版用 Rosetta），輸出在 `dist/`。
-- Windows：推 `v*` 標籤時 GitHub Actions（`.github/workflows/windows.yml`）會自動打包並附到 release，
-  三個安裝檔都到齊後再產生 `SHA256SUMS.txt`（安裝腳本靠它核對）；
-  本機則在 Windows 上執行 `packaging\windows\build.ps1`（需要 Inno Setup 6）。
+- Windows：`packaging\windows\build.ps1`（需要 submodule 與 Inno Setup 6）。
 
 ## 執行
 
